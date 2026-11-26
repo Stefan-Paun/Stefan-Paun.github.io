@@ -717,7 +717,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
    Bild gedämpft (nie heller als .82), damit kein heller Fleck die dunkle Welt bricht. */
 .probier{padding-bottom:clamp(32px,4vw,56px)}
 .probier .sec-head{padding-top:clamp(40px,5vw,72px);margin-bottom:var(--sp-m)}
-.try{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-m)}
+.try{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-m);contain:paint;padding:6px;margin:-6px} /* contain:paint: ohne das wird die Seite unter 1024px seitlich verschiebbar (WCAG 1.4.10); Rand und Gegenrand lassen dem Fokusring Platz */
 .try-a{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;border:1px solid var(--line2);border-radius:8px;background:var(--s1);color:var(--ink);text-decoration:none;overflow:hidden;transition:border-color .25s var(--ease),background .25s var(--ease)}
 .try-img{display:block;aspect-ratio:16/5;overflow:hidden;border-bottom:1px solid var(--line2);background:var(--s2)}
 .try-img img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;filter:brightness(.52) saturate(.85);transition:filter .35s var(--ease),transform .5s var(--ease)}
@@ -896,7 +896,7 @@ html:not(.js) #k-copy{display:none}
 .ma-hero{margin:0}
 .ma-light{overflow:clip;border:1px solid var(--line2);border-radius:8px;background:#050507}
 .ma-light img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
-.ma-strip{display:grid;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;outline-offset:4px}
+.ma-strip{display:grid;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;contain:paint;scroll-snap-type:x mandatory;padding-bottom:6px;outline-offset:4px}
 .ma-strip .shot{scroll-snap-align:start}
 .ma-strip:focus-visible{outline:2px solid var(--acc)}
 
