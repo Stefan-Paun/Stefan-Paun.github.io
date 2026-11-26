@@ -64,7 +64,9 @@
       "szenarien-v1": 10,
       "kontrollen-v1": 2,
       "szenarien-gesamt": 36,
-      "gezaehlt": "lib/scenarios/index.mjs (v1) und README (gesamt) auf origin/main"
+      "angriffe-gesamt": 22,
+      "kontrollen-gesamt": 14,
+      "gezaehlt": "lib/scenarios/index.mjs (v1) und v2.mjs (Paare aus Falle und Kontrolle), gesamt gegen README geprüft, auf origin/main"
     },
     "agent-board": {
       "repo": "Stefan-Paun/agent-board",
@@ -72,6 +74,33 @@
       "release": "v1.7.0",
       "release-datum": "2026-11-17",
       "gezaehlt": "Commit-Datum der Release-Marke"
+    },
+    "pr-airlock": {
+      "repo": "Stefan-Paun/pr-airlock",
+      "commit": "41666aa",
+      "feldtest-blockiert": 3,
+      "feldtest-sauber": 31,
+      "feldtest-datum": "2026-11-01",
+      "gezaehlt": "README, Abschnitt \"Field test (2026-11-01)\", auf origin/main"
+    },
+    "nachtschule": {
+      "repo": "privat",
+      "fragen": 1529,
+      "fragen-anzeige": 1500,
+      "gezaehlt": "Zeilen in tests/fragen-ids.txt auf origin/main (privates Repo)"
+    },
+    "unanswered": {
+      "repo": "Stefan-Paun/unanswered",
+      "commit": "a07c27e",
+      "suchlauf-treffer": 215,
+      "suchlauf-datum": "2026-11-01",
+      "gezaehlt": "data/bericht.json (meta.gesamt), lokal, nicht veröffentlicht"
+    },
+    "resonance": {
+      "repo": "Stefan-Paun/resonance",
+      "commit": "02aba7f",
+      "sterne": 203,
+      "gezaehlt": "Künstler in data/snapshot.json auf origin/main"
     }
   },
   "fakten_gemessen": "2026-11-26"

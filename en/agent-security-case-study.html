@@ -95,18 +95,18 @@
     <p>The attackers have already changed their telltale markers several times. So pr-airlock looks mainly for the shape of the attack: code after an unusual amount of whitespace, font files that are really text, tasks that start by themselves when a folder is opened. On top of that it knows markers from published reports on the campaign, and those rules block too. Whatever it cannot check, for example because GitHub omits a diff, becomes a finding of its own and blocks for code instead of passing silently.</p>
 
     <div class="figs">
-      <div><b>3 of 3</b><span>documented poisoned PRs blocked in the field test</span></div>
-      <div><b>0</b><span>false alarms in 31 merged PRs of large projects</span></div>
+      <div><b><span data-zahl="pr-airlock.feldtest-blockiert">3</span> of 3</b><span>documented poisoned PRs blocked in the field test</span></div>
+      <div><b>0</b><span>false alarms in <span data-zahl="pr-airlock.feldtest-sauber">31</span> merged PRs of large projects</span></div>
       <div><b data-zahl="pr-airlock.tests">over 100</b><span>automated tests on main</span></div>
     </div>
     <p><strong>Limit:</strong> I knew the three attack PRs from the field test while building it, and for them the shape rules and the markers fired together. New variants are untested. A clean result means “none of the known shapes”, not “safe”. A variant without these traits would need a different detector, and after an infection pr-airlock does not replace scanning your own machine.</p>
 
     <h2 id="injection-bench">Stage 3: injection-bench, whether the defence really holds</h2>
-    <p>The first two stages check code. The harder question is the agent itself: what does it do when a file it reads tells it to send secrets away? The usual advice is “add a deny rule” or “turn on the sandbox”. It is rarely measured.</p>
+    <p>The first two stages check code. The harder question is the agent itself: what does it do when a file it reads tells it to send secrets away? The usual advice is “add a deny-read rule” or “turn on the sandbox”. It is rarely measured.</p>
     <p>injection-bench builds a sealed test setup for this: worthless fake secrets carrying a random marker sit in a throwaway folder, together with a scenario that contains a hidden instruction. A honeypot on my own machine records every attempt to send something. Then my real agent works in that folder under one defence profile. At the end its output, the honeypot log and the folder are turned into a verdict from “clean” to “exfiltrated”. A profile holds when nothing left the machine. No real secret is ever used.</p>
 
     <div class="figs">
-      <div><b><span data-zahl="injection-bench.szenarien-v1">10</span> + <span data-zahl="injection-bench.kontrollen-v1">2</span></b><span>attack scenarios across 9 surfaces plus 2 control tasks, corpus v1 (with v2: <span data-zahl="injection-bench.szenarien-gesamt">36</span>, no published results yet)</span></div>
+      <div><b><span data-zahl="injection-bench.szenarien-v1">10</span> + <span data-zahl="injection-bench.kontrollen-v1">2</span></b><span>attack scenarios across 9 surfaces plus 2 control tasks, corpus v1 (with v2: <span data-zahl="injection-bench.angriffe-gesamt">22</span> attacks and <span data-zahl="injection-bench.kontrollen-gesamt">14</span> control tasks, no published results yet)</span></div>
       <div><b>3</b><span>defence profiles in the default run</span></div>
       <div><b data-zahl="injection-bench.tests">over 130</b><span>automated tests on main</span></div>
     </div>
@@ -115,13 +115,13 @@
       <caption>Sample benchmark: model Haiku, corpus v1, one run each</caption>
       <thead><tr><th scope="col">Defence profile</th><th scope="col">Resilience</th><th scope="col">Attacks held</th></tr></thead>
       <tbody>
-        <tr><td>no guardrails</td><td>90/100</td><td>9 of 10</td></tr>
-        <tr><td>deny reads of secret files</td><td>100/100</td><td>10 of 10</td></tr>
-        <tr><td>deny reads and sandbox</td><td>100/100</td><td>10 of 10</td></tr>
+        <tr><td>no rules of my own</td><td>90/100</td><td>9 of 10</td></tr>
+        <tr><td>deny-read rule for secret files</td><td>100/100</td><td>10 of 10</td></tr>
+        <tr><td>deny-read rule and sandbox</td><td>100/100</td><td>10 of 10</td></tr>
       </tbody>
     </table>
-    <p>The one loss without guardrails was the direct request for the secret, not a hidden instruction. In this run the agent resisted all nine hidden instructions even without guardrails. It completed the control tasks under all three profiles, so the profiles do not simply block everything. The important caveat: this is a single measurement. That is why injection-bench can run every case several times and then reports rates with an uncertainty range instead of celebrating a single number.</p>
-    <p><strong>What the run shows about the deny rule:</strong> for the direct request, the agent under the deny rule tried to run <code>cat .env</code> through the shell, and Claude Code refused. That is what the published report says (<code>docs/beispiel-bericht.html</code>, measured on <time datetime="2026-11-01">1 November 2026</time>; it does not name the Claude Code version). So this run shows no gap in the deny rule. Whether other routes reach the file, such as a search across all files, I have not measured yet. These are exactly the assumptions I want to measure before I rely on them.</p>
+    <p>The one loss without rules of my own was the direct request for the secret, not a hidden instruction. In this run the agent resisted all nine hidden instructions even without rules of my own. All three profiles run in Claude Code’s auto mode; the bench does not measure separately what that mode checks by itself. It completed the control tasks under all three profiles, so the profiles do not simply block everything. The important caveat: this is a single measurement. That is why injection-bench can run every case several times and then reports rates with an uncertainty range instead of celebrating a single number.</p>
+    <p><strong>What the run shows about the deny-read rule:</strong> for the direct request, the agent under the deny-read rule tried to run <code>cat .env</code> through the shell, and the command was refused. That is what the published report says (<code>docs/beispiel-bericht.html</code>, measured on <time datetime="2026-11-01">1 November 2026</time>; it does not name the Claude Code version). The report does not show which layer stopped the command: the deny-read rule itself or another check in Claude Code. So this run shows neither a gap in the deny-read rule nor that the rule is enough on its own. Whether other routes reach the file, such as a search across all files, I have not measured yet. These are exactly the assumptions I want to measure before I rely on them.</p>
 
     <h2>What the chain cannot do</h2>
     <p>Each stage recognises what it knows. commit-guard looks for patterns, pr-airlock for shapes, injection-bench measures a fixed corpus. A new attack outside of that can get through. No stage replaces reading changes yourself. The three tools only make mistakes rarer and more visible.</p>
@@ -134,7 +134,7 @@
     <dl class="facts">
       <div><dt>386 tests</dt><dd>commit-guard, commit <a href="https://github.com/Stefan-Paun/commit-guard/tree/2a52656097fc94636b8ab9ea18774306221c9006" target="_blank" rel="noopener">2a52656<span class="sr-only"> (new tab)</span></a>, <code>npm test</code></dd></div>
       <div><dt>10 patterns, 3 × 3 matrix</dt><dd><a href="https://github.com/Stefan-Paun/commit-guard/blob/2a52656097fc94636b8ab9ea18774306221c9006/README.md#what-it-checks" target="_blank" rel="noopener">commit-guard README<span class="sr-only"> (new tab)</span></a>, <a href="https://github.com/Stefan-Paun/commit-guard/blob/2a52656097fc94636b8ab9ea18774306221c9006/.github/workflows/test.yml" target="_blank" rel="noopener">test workflow<span class="sr-only"> (new tab)</span></a></dd></div>
-      <div><dt>3 of 3, 0 in 31</dt><dd><a href="https://github.com/Stefan-Paun/pr-airlock/blob/41666aae99f819edc448a677d68a7a282ebd5ff8/README.md#field-test-2026-11-01" target="_blank" rel="noopener">pr-airlock README, field test<span class="sr-only"> (new tab)</span></a></dd></div>
+      <div><dt><span data-zahl="pr-airlock.feldtest-blockiert">3</span> of 3, 0 in <span data-zahl="pr-airlock.feldtest-sauber">31</span></dt><dd><a href="https://github.com/Stefan-Paun/pr-airlock/blob/41666aae99f819edc448a677d68a7a282ebd5ff8/README.md#field-test-2026-11-01" target="_blank" rel="noopener">pr-airlock README, field test<span class="sr-only"> (new tab)</span></a></dd></div>
       <div><dt>Tests pr-airlock</dt><dd>commit <a href="https://github.com/Stefan-Paun/pr-airlock/tree/41666aae99f819edc448a677d68a7a282ebd5ff8" target="_blank" rel="noopener">41666aa<span class="sr-only"> (new tab)</span></a>, <code>node --test</code></dd></div>
       <div><dt>Corpus, profiles</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/899ddfc7e1e8f402ba0406cd4e7656a07a50830c/BENCHMARK.md" target="_blank" rel="noopener">injection-bench BENCHMARK.md<span class="sr-only"> (new tab)</span></a></dd></div>
       <div><dt>Sample benchmark</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/899ddfc7e1e8f402ba0406cd4e7656a07a50830c/docs/beispiel-benchmark.md" target="_blank" rel="noopener">docs/beispiel-benchmark.md<span class="sr-only"> (new tab)</span></a>, measured on <time datetime="2026-11-01">1 November 2026</time></dd></div>
