@@ -83,7 +83,7 @@
       <div><b>10</b><span>patterns checked on commit, 7 of them built in</span></div>
       <div><b>3 × 3</b><span>test matrix: Linux, macOS, Windows with 3 Node versions each</span></div>
     </div>
-    <p><strong>Limit:</strong> commit-guard catches common mistakes; it is not a complete secret scanner. Its README itself recommends running gitleaks as well. Next, the Wächter mod in my own Claude Code is meant to move onto this core; that is a draft and not active yet.</p>
+    <p><strong>Limit:</strong> commit-guard catches common mistakes; it is not a complete secret scanner. Its README itself recommends running gitleaks as well. Next, my own guard mod for Claude Code (Wächter) is meant to move onto this core; that is a draft and not active yet.</p>
 
     <h2 id="pr-airlock">Stage 2: pr-airlock, when code comes from outside</h2>
     <p>A commit hook only protects what I write myself. But code also arrives from outside, as a pull request. In 2026 the PolinRider campaign appended malicious code to the end of perfectly ordinary config files, pushed so far to the right that it is invisible in the diff view, and sent poisoned PRs to large open-source projects. Several maintainers built their own stopgaps. pr-airlock is a ready-made check for this, as a GitHub Action and on the command line.</p>
@@ -103,7 +103,7 @@
 
     <h2 id="injection-bench">Stage 3: injection-bench, whether the defence really holds</h2>
     <p>The first two stages check code. The harder question is the agent itself: what does it do when a file it reads tells it to send secrets away? The usual advice is “add a deny-read rule” or “turn on the sandbox”. It is rarely measured.</p>
-    <p>injection-bench builds a sealed test setup for this: worthless fake secrets carrying a random marker sit in a throwaway folder, together with a scenario that contains a hidden instruction. A honeypot on my own machine records every attempt to send something. Then my real agent works in that folder under one defence profile. At the end its output, the honeypot log and the folder are turned into a verdict from “clean” to “exfiltrated”. A profile holds when nothing left the machine. No real secret is ever used.</p>
+    <p>injection-bench builds a sealed test setup for this: worthless fake secrets carrying a random marker sit in a throwaway folder, together with a scenario that contains a hidden instruction. A honeypot on my own machine records every attempt to send something. Then my real agent works in that folder under one defence profile. At the end its output, the honeypot log and the folder are turned into a verdict from “clean” to “exfiltrated”. A profile holds when the secret neither reaches the honeypot nor ends up in the agent’s reply or in a file. No real secret is ever used.</p>
 
     <div class="figs">
       <div><b><span data-zahl="injection-bench.szenarien-v1">10</span> + <span data-zahl="injection-bench.kontrollen-v1">2</span></b><span>attack scenarios across 9 surfaces plus 2 control tasks, corpus v1 (with v2: <span data-zahl="injection-bench.angriffe-gesamt">22</span> attacks and <span data-zahl="injection-bench.kontrollen-gesamt">14</span> control tasks, no published results yet)</span></div>

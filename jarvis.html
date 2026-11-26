@@ -51,7 +51,7 @@
 
     <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
       <li><b>Ablauf:</b> Taste oder „Hey Jarvis“, dann Whisper, dann Claude mit Werkzeugen, dann eine Stimme.</li>
-      <li><b>Haltung:</b> Ein Teil der persönlichen Daten ist verschlüsselt, der Rest noch nicht. Tests dürfen sie nie anfassen, und ich merge selbst.</li>
+      <li><b>Haltung:</b> Verschlüsselt sind unter anderem Gedächtnis, Tagebuch und gespeicherte Web-Sitzungen; die vollständige Verschlüsselung ist noch nicht fertig. Tests dürfen sie nie anfassen, und ich merge selbst.</li>
       <li><b>Zahl:</b> über <span data-zahl="jarvis.tests">4.400</span> automatische Tests. Das ist eine Menge, aber kein Beweis, dass alles stimmt.</li>
     </ul>
 
@@ -87,7 +87,7 @@
     <h2>Entscheidungen und was dagegen sprach</h2>
 
     <h3>Verschlüsselte Daten, aber noch nicht alle</h3>
-    <p>Ein Teil der persönlichen Daten ist verschlüsselt, der Rest noch nicht. Der Schlüssel steckt im macOS-Schlüsselbund, nicht im Projektordner. Die Verschlüsselung kostet Aufwand und hat ein Risiko: Geht der Schlüssel verloren, sind die Daten weg. Dieses Risiko nehme ich in Kauf.</p>
+    <p>Verschlüsselt sind unter anderem Gedächtnis, Tagebuch, Aktionsprotokoll und gespeicherte Web-Sitzungen (mit Fernet aus der Python-Bibliothek cryptography). Die vollständige Verschlüsselung aller Daten ist noch nicht fertig. Der Schlüssel steckt im macOS-Schlüsselbund, nicht im Projektordner. Die Verschlüsselung kostet Aufwand und hat ein Risiko: Geht der Schlüssel verloren, sind die Daten weg. Dieses Risiko nehme ich in Kauf.</p>
 
     <h3>Eine extra Bestätigung für heikle Werkzeuge</h3>
     <p>Werkzeuge, die etwas verändern oder Persönliches anfassen, brauchen eine extra Bestätigung, am Mac auch per Touch ID. Jedes neue Werkzeug muss ich bewusst einordnen, ob es hinter diese Sperre gehört. Genau diese Lücke hat eine meiner Sicherheitsprüfungen gefunden: ein Werkzeug, das ich vergessen hatte einzuordnen.</p>
