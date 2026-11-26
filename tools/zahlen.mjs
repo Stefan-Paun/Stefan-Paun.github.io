@@ -4,6 +4,8 @@
 //   node tools/zahlen.mjs              misst neu (origin/main jedes Repos) und schreibt tools/zahlen.json
 //   node tools/zahlen.mjs --pruefen    vergleicht die Seite mit tools/zahlen.json, ohne Netz
 //                                      Exit 0 = Seite passt, 1 = Funde (auch Teil von tools/check.mjs)
+//   node tools/zahlen.mjs --fakten     misst nur die Kennwerte ohne Tests (siehe FAKTEN unten) und
+//                                      schreibt sie in tools/zahlen.json; die Testzahlen bleiben, wie sie sind
 //
 // Gemessen wird immer der Stand von origin/main (nach git fetch), nie ein lokaler Branch:
 //   - Node-Repos: `node --test` (wie im test-Skript der package.json) in einem frischen,
@@ -14,6 +16,13 @@
 //     gemergter, aber noch nicht getaggter Stand gilt also noch nicht als Release.
 // Auf der Seite steht "über N": N ist die Testzahl, abgerundet auf Zehner (ab 1.000 auf
 // Hunderter), und immer echt kleiner als die gemessene Zahl.
+//
+// Kennwerte ohne Tests ("fakten", Runde 2, 26.11.2026): statisch aus origin/main gelesen, nichts wird
+// ausgeführt. Auf der Seite stehen sie mit data-zahl="<id>.<feld>" (z. B. stackworks.raetsel).
+//   - stackworks: Rätsel = Dateien levels/*.lvl, Kapitel = verschiedene Kapitelnummern davor
+//   - injection-bench: Szenarien v1 = Einträge mit id in lib/scenarios/index.mjs, Kontrollen = die mit
+//     severity 'control'; Szenarien gesamt = Zahl aus dem README ("full corpus (v1 + v2, N scenarios)")
+//   - agent-board: Datum der höchsten Release-Marke (Commit-Datum des Tags)
 //
 // Die Repos werden lokal gesucht: $ZAHLEN_REPOS (Ordner mit den Klonen), sonst das Home-Verzeichnis.
 
@@ -34,6 +43,51 @@ export const PROJEKTE = [
   { id: 'unanswered', repo: 'unanswered', ordner: ['unanswered', 'ungeloest'] },
 ];
 const BESITZER = 'Stefan-Paun';
+
+// Kennwerte ohne Tests: je Projekt eine Funktion, die aus dem Repo (origin/main) liest.
+export const FAKTEN = [
+  { id: 'stackworks', repo: 'stackworks', ordner: ['stackworks', 'stapelwerk'], lies: liesStackworks },
+  { id: 'injection-bench', repo: 'injection-bench', ordner: ['injection-bench', 'pruefstand'], lies: liesInjectionBench },
+  { id: 'agent-board', repo: 'agent-board', ordner: ['agent-board'], lies: liesReleaseDatum },
+];
+
+// Reine Auswertungen (getestet in check.test.mjs): Dateiliste bzw. Quelltext rein, Kennwerte raus.
+export function zaehleLevels(dateien) {
+  const levels = dateien.map((d) => d.split('/').pop()).filter((n) => /^\d+-\d+-.+\.lvl$/.test(n));
+  return { raetsel: levels.length, kapitel: new Set(levels.map((n) => n.split('-')[0])).size };
+}
+export function zaehleSzenarien(quelltext, readme) {
+  const bloecke = quelltext.split(/\n\s*id:\s*'/).slice(1);
+  const kontrollen = bloecke.filter((b) => /severity:\s*'control'/.test(b.split(/\n\s*id:\s*'/)[0])).length;
+  const gesamt = readme.match(/full corpus \(v1 \+ v2, (\d+) scenarios\)/);
+  return { 'szenarien-v1': bloecke.length - kontrollen, 'kontrollen-v1': kontrollen, 'szenarien-gesamt': gesamt ? Number(gesamt[1]) : null };
+}
+
+function liesStackworks(repo) {
+  return { ...zaehleLevels(git(repo, 'ls-tree', '--name-only', 'origin/main', 'levels/').split('\n')), gezaehlt: 'levels/*.lvl auf origin/main' };
+}
+function liesInjectionBench(repo) {
+  const z = zaehleSzenarien(git(repo, 'show', 'origin/main:lib/scenarios/index.mjs'), git(repo, 'show', 'origin/main:README.md'));
+  if (z['szenarien-gesamt'] === null) throw new Error('injection-bench: "full corpus (v1 + v2, N scenarios)" fehlt im README');
+  return { ...z, gezaehlt: 'lib/scenarios/index.mjs (v1) und README (gesamt) auf origin/main' };
+}
+function liesReleaseDatum(repo) {
+  const marke = hoechsteRelease(repo);
+  if (!marke) throw new Error('agent-board: keine Release-Marke');
+  git(repo, 'fetch', '--quiet', 'origin', `refs/tags/${marke}:refs/tags/${marke}`);
+  return { release: marke, 'release-datum': git(repo, 'log', '-1', '--format=%cs', marke), gezaehlt: 'Commit-Datum der Release-Marke' };
+}
+
+export function missFakten(liste = FAKTEN, log = console.error) {
+  const ergebnis = {};
+  for (const f of liste) {
+    const repo = findeRepo(f);
+    git(repo, 'fetch', '--quiet', 'origin', 'main');
+    ergebnis[f.id] = { repo: `${BESITZER}/${f.repo}`, commit: git(repo, 'rev-parse', '--short=7', 'origin/main'), ...f.lies(repo) };
+    log(`${f.id}: ${JSON.stringify(ergebnis[f.id])}`);
+  }
+  return ergebnis;
+}
 
 // "über N": auf Zehner (ab 1.000 auf Hunderter) abrunden, immer echt kleiner als die Zahl.
 export function anzeige(tests) {
@@ -129,19 +183,29 @@ if (direktGestartet()) {
     for (const f of funde) console.error(f);
     if (funde.length) { console.error(`\n${funde.length} Fund(e) beim Zahlen-Abgleich.`); process.exitCode = 1; }
     else console.log('Zahlen-Abgleich in Ordnung: Seite passt zu tools/zahlen.json.');
+  } else if (args[0] === '--fakten') {
+    const pfad = join(hier, 'zahlen.json');
+    const daten = JSON.parse(readFileSync(pfad, 'utf8'));
+    daten.fakten = missFakten();
+    daten.fakten_gemessen = new Date().toISOString().slice(0, 10);
+    writeFileSync(pfad, JSON.stringify(daten, null, 2) + '\n');
+    console.log(`tools/zahlen.json: Kennwerte von ${Object.keys(daten.fakten).length} Projekten geschrieben, Testzahlen unverändert.`);
   } else if (args.length === 0) {
     const projekte = miss();
     const daten = {
       hinweis: 'Erzeugt von tools/zahlen.mjs aus origin/main der Repos. Nicht von Hand ändern, neu messen.',
       stand: new Date().toISOString().slice(0, 10),
       projekte,
+      fakten: missFakten(),
+      fakten_gemessen: new Date().toISOString().slice(0, 10),
     };
+
     writeFileSync(join(hier, 'zahlen.json'), JSON.stringify(daten, null, 2) + '\n');
     const rot = Object.entries(projekte).filter(([, e]) => e.fehlgeschlagen);
     for (const [id, e] of rot) console.error(`Achtung: ${id} hat ${e.fehlgeschlagen} rote Tests auf origin/main.`);
     console.log(`tools/zahlen.json geschrieben (${Object.keys(projekte).length} Projekte).`);
   } else {
-    console.error('Aufruf: node tools/zahlen.mjs [--pruefen [ordner]]');
+    console.error('Aufruf: node tools/zahlen.mjs [--pruefen [ordner] | --fakten]');
     process.exitCode = 2;
   }
 }

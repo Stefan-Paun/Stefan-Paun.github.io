@@ -21,6 +21,9 @@
 //      Stelle zeigt genau die Zahl aus zahlen.json (DE 4.400, EN 4,400), data-zahl="projekt.version"
 //      die Release-Version; jedes Projekt steht markiert auf beiden Startseiten, und kein
 //      "über N Tests" steht unmarkiert im Text. Neu messen: node tools/zahlen.mjs
+//      Kennwerte ohne Tests (Abschnitt "fakten" in zahlen.json, z. B. data-zahl="stackworks.raetsel"):
+//      eine Zahl muss genau so dastehen (als Ziffern oder als Zahlwort bis zwölf), ein Datum steht in
+//      einem <time> mit genau diesem datetime. Das gilt auf allen Seiten, nicht nur auf den Startseiten.
 //
 // Nur Entwicklungswerkzeug: Die Seite selbst lädt nichts aus tools/.
 
@@ -317,6 +320,25 @@ function elementText(sauber, name, ab) {
 
 const sichtbar = (stueck) => stueck.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
 export const formatiere = (zahl, sprache) => String(zahl).replace(/\B(?=(\d{3})+(?!\d))/g, sprache === 'en' ? ',' : '.');
+const ZAHLWORT = {
+  de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'],
+  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+};
+// Prüft einen Kennwert aus "fakten" gegen den sichtbaren Text bzw. das datetime eines <time>.
+export function pruefeFakt(wert, text, sprache, tag, datetime) {
+  if (typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert)) {
+    if (tag !== 'time') return `ein Datum gehört in ein <time datetime="${wert}">`;
+    return datetime === wert ? null : `Datum ${datetime || '(kein datetime)'} passt nicht, laut zahlen.json ${wert}`;
+  }
+  if (Number.isInteger(wert)) {
+    const ziffern = text.match(/\d+(?:[.,]\d+)*/g) ?? [];
+    if (ziffern.length === 1 && ziffern[0] === formatiere(wert, sprache)) return null;
+    const wort = (ZAHLWORT[sprache] ?? ZAHLWORT.de)[wert];
+    if (!ziffern.length && wort && text.toLowerCase() === wort) return null;
+    return `"${text}" passt nicht, laut zahlen.json ${formatiere(wert, sprache)}`;
+  }
+  return `Wert ${JSON.stringify(wert)} in zahlen.json ist weder Zahl noch Datum`;
+}
 const UNMARKIERT = /(?<![\w])(über|over)\s+\d[\d.,]*\s+(automatische\s+|automated\s+)?tests\b/gi;
 
 // Prüft die mit data-zahl markierten Stellen gegen tools/zahlen.json. seiten: Map wie in pruefe()
@@ -353,6 +375,14 @@ export function pruefeZahlen(wurzel, seiten = null) {
       rest = rest.slice(0, m.index) + rest.slice(m.index, ende).replace(/[^\n]/g, ' ') + rest.slice(ende);
       const text = sichtbar(roh);
       const [id, feld] = m[2].split('.');
+      if (feld !== 'tests' && feld !== 'version') {
+        const fakt = daten.fakten?.[id];
+        if (!fakt || !(feld in fakt)) { fund(datei, zeile, `data-zahl="${m[2]}": Kennwert fehlt in tools/zahlen.json (fakten.${id}.${feld}; node tools/zahlen.mjs --fakten)`); continue; }
+        const datetime = m[0].match(/\bdatetime="([^"]*)"/)?.[1] ?? '';
+        const fehler = pruefeFakt(fakt[feld], text, sprache, m[1].toLowerCase(), datetime);
+        if (fehler) fund(datei, zeile, `${m[2]}: ${fehler}`);
+        continue;
+      }
       const e = projekte[id];
       if (!e) { fund(datei, zeile, `data-zahl="${m[2]}": Projekt ${id} fehlt in tools/zahlen.json`); continue; }
       if (!gefunden.has(datei)) gefunden.set(datei, new Set());

@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { formatiere, normal, pruefe, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
-import { anzeige } from './zahlen.mjs';
+import { formatiere, normal, pruefe, pruefeFakt, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
+import { anzeige, zaehleLevels, zaehleSzenarien } from './zahlen.mjs';
 
 const BASIS = 'https://beispiel.test';
 const kopf = (pfad, extra = '') => `<!doctype html><html><head><title>t</title><link rel="canonical" href="${BASIS}${pfad}">${extra}</head>`;
@@ -247,4 +247,41 @@ test('Kommandozeile: zahlen.mjs --pruefen gibt Exit 0 bei passender und Exit 1 b
     assert.equal(rot.status, 1);
     assert.match(rot.stderr, /agent-board: Testzahl "310" passt nicht, laut zahlen\.json "über 300"/);
   });
+});
+
+// Runde 2 (Punkt 8): Kennwerte ohne Tests ("fakten" in zahlen.json)
+const FAKTEN = { stackworks: { raetsel: 35, kapitel: 9 }, 'agent-board': { 'release-datum': '2026-11-17' } };
+const mitFakten = (de, en) => (d) => {
+  mitZahlen()(d);
+  d['tools/zahlen.json'] = JSON.stringify({ ...ZAHLEN, fakten: FAKTEN });
+  d['index.html'] = d['index.html'].replace('</main>', de + '</main>');
+  d['en/index.html'] = d['en/index.html'].replace('</main>', en + '</main>');
+};
+const GUT_DE = '<p><span data-zahl="stackworks.raetsel">35</span> Rätsel in <span data-zahl="stackworks.kapitel">neun</span> Kapiteln, <time datetime="2026-11-17" data-zahl="agent-board.release-datum">17.11.2026</time></p>';
+const GUT_EN = '<p><span data-zahl="stackworks.raetsel">35</span> puzzles in <span data-zahl="stackworks.kapitel">nine</span> chapters, <time datetime="2026-11-17" data-zahl="agent-board.release-datum">17 Nov 2026</time></p>';
+
+test('Kennwerte: Zahl als Ziffer oder Zahlwort, Datum im <time>, passende Seite ist grün', () => {
+  assert.deepEqual(laufe(mitFakten(GUT_DE, GUT_EN)), []);
+  assert.equal(pruefeFakt(9, 'neun', 'de', 'span', ''), null);
+  assert.equal(pruefeFakt(9, '9', 'en', 'span', ''), null);
+  assert.equal(pruefeFakt(1500, '1,500', 'en', 'span', ''), null);
+  assert.match(pruefeFakt(9, 'acht', 'de', 'span', ''), /passt nicht/);
+  assert.match(pruefeFakt('2026-11-17', '17.11.2026', 'de', 'span', ''), /gehört in ein <time/);
+});
+
+test('Kennwerte: falsche Zahl, falsches Datum und fehlender Kennwert werden gemeldet, auch auf Unterseiten', () => {
+  const falsch = laufe(mitFakten(GUT_DE.replace('>35<', '>30<').replace('>neun<', '>acht<'), GUT_EN.replace('datetime="2026-11-17"', 'datetime="2026-11-01"'))).filter((f) => f.includes('passt nicht'));
+  assert.equal(falsch.length, 3, falsch.join('\n'));
+  assert.match(falsch.join('\n'), /index\.html:\d+ +stackworks\.raetsel: "30" passt nicht, laut zahlen\.json 35/);
+  assert.match(falsch.join('\n'), /stackworks\.kapitel: "acht" passt nicht/);
+  assert.match(falsch.join('\n'), /en\/index\.html:\d+ +agent-board\.release-datum: Datum 2026-11-01 passt nicht/);
+  const unter = laufe((d) => { mitFakten(GUT_DE, GUT_EN)(d); d['notiz.html'] = d['notiz.html'].replace('</body>', '<b data-zahl="stackworks.levels">35</b></body>'); });
+  genauEiner(unter, /^notiz\.html:\d+ +data-zahl="stackworks\.levels": Kennwert fehlt in tools\/zahlen\.json/);
+});
+
+test('Kennwerte messen: Levels und Kapitel aus der Dateiliste, Szenarien aus Quelltext und README', () => {
+  assert.deepEqual(zaehleLevels(['levels/0-1-a.lvl', 'levels/0-2-b.lvl', 'levels/8-5-c.lvl', 'levels/manifest.txt', '']), { raetsel: 3, kapitel: 2 });
+  const quelle = "export const s = [\n  {\n    id: 'a',\n    severity: 'high',\n  },\n  {\n    id: 'b',\n    severity: 'control',\n  },\n  {\n    id: 'c',\n  },\n];";
+  assert.deepEqual(zaehleSzenarien(quelle, '# full corpus (v1 + v2, 36 scenarios)'), { 'szenarien-v1': 2, 'kontrollen-v1': 1, 'szenarien-gesamt': 36 });
+  assert.equal(zaehleSzenarien(quelle, 'kein Satz')['szenarien-gesamt'], null);
 });
