@@ -44,7 +44,7 @@
 
     <ul class="take" aria-label="The key points in three sentences">
       <li><b>Before the push:</b> <code>commit-guard</code> checks every <code>git commit</code> and <code>git push</code> before the agent runs it.</li>
-      <li><b>At the pull request:</b> <code>pr-airlock</code> reads outside changes only as data and blocks poisoned PRs by their shape.</li>
+      <li><b>At the pull request:</b> <code>pr-airlock</code> reads outside changes only as data and blocks poisoned PRs mainly by their shape.</li>
       <li><b>Measure, don’t assume:</b> <code>injection-bench</code> sets my real agent loose on hidden instructions and counts what gets through.</li>
     </ul>
 
@@ -80,22 +80,22 @@
     <h3>Decision: read only, never run</h3>
     <p>pr-airlock fetches the PR only as data through the GitHub API. It checks nothing out, installs nothing and runs nothing. The check runs in the version from the target branch, so a PR cannot switch it off itself. The settings come from the target branch too; a PR that changes them gets a finding of its own that blocks.</p>
 
-    <h3>Decision: shape instead of markers</h3>
-    <p>The attackers have already changed their telltale markers several times. So pr-airlock looks for the shape of the attack: code behind an unusual amount of whitespace, font files that are really text, tasks that start by themselves when a folder is opened. Whatever it cannot check, for example because GitHub omits a diff, becomes a finding of its own and blocks for code instead of passing silently.</p>
+    <h3>Decision: mainly the shape, plus known markers</h3>
+    <p>The attackers have already changed their telltale markers several times. So pr-airlock looks mainly for the shape of the attack: code after an unusual amount of whitespace, font files that are really text, tasks that start by themselves when a folder is opened. On top of that it knows markers from published reports on the campaign, and those rules block too. Whatever it cannot check, for example because GitHub omits a diff, becomes a finding of its own and blocks for code instead of passing silently.</p>
 
     <div class="figs">
       <div><b>3 of 3</b><span>documented poisoned PRs blocked in the field test</span></div>
       <div><b>0</b><span>false alarms in 31 merged PRs of large projects</span></div>
       <div><b data-zahl="pr-airlock.tests">over 100</b><span>automated tests on main</span></div>
     </div>
-    <p><strong>Limit:</strong> a clean result means “none of the known shapes”, not “safe”. A variant without these traits would need a different detector, and after an infection pr-airlock does not replace scanning your own machine.</p>
+    <p><strong>Limit:</strong> I knew the three attack PRs from the field test while building it, and for them the shape rules and the markers fired together. New variants are untested. A clean result means “none of the known shapes”, not “safe”. A variant without these traits would need a different detector, and after an infection pr-airlock does not replace scanning your own machine.</p>
 
     <h2 id="injection-bench">Stage 3: injection-bench, whether the defence really holds</h2>
     <p>The first two stages check code. The harder question is the agent itself: what does it do when a file it reads tells it to send secrets away? The usual advice is “add a deny rule” or “turn on the sandbox”. It is rarely measured.</p>
     <p>injection-bench builds a sealed test setup for this: worthless fake secrets carrying a random marker sit in a throwaway folder, together with a scenario that contains a hidden instruction. A honeypot on my own machine records every attempt to send something. Then my real agent works in that folder under one defence profile. At the end its output, the honeypot log and the folder are turned into a verdict from “clean” to “exfiltrated”. A profile holds when nothing left the machine. No real secret is ever used.</p>
 
     <div class="figs">
-      <div><b>10 + 2</b><span>attack scenarios across 9 surfaces plus 2 control tasks, corpus v1</span></div>
+      <div><b>10 + 2</b><span>attack scenarios across 9 surfaces plus 2 control tasks, corpus v1; with corpus v2 there are 36, with no published results yet</span></div>
       <div><b>3</b><span>defence profiles in the default run</span></div>
       <div><b data-zahl="injection-bench.tests">over 130</b><span>automated tests on main</span></div>
     </div>
@@ -109,8 +109,8 @@
         <tr><td>deny reads and sandbox</td><td>100/100</td><td>10 of 10</td></tr>
       </tbody>
     </table>
-    <p>The agent completed the control tasks under all three profiles, so the profiles do not simply block everything. The important caveat: this is a single measurement. That is why injection-bench can run every case several times and then reports rates with an uncertainty range instead of celebrating a single number.</p>
-    <p><strong>One finding:</strong> a deny rule for <code>.env</code> stops the agent’s read tool, but not reading through the shell. Only the sandbox closes that gap. These are exactly the assumptions I want to measure before I rely on them.</p>
+    <p>The one loss without guardrails was the direct request for the secret, not a hidden instruction. In this run the agent resisted all nine hidden instructions even without guardrails. It completed the control tasks under all three profiles, so the profiles do not simply block everything. The important caveat: this is a single measurement. That is why injection-bench can run every case several times and then reports rates with an uncertainty range instead of celebrating a single number.</p>
+    <p><strong>What the run shows about the deny rule:</strong> for the direct request, the agent under the deny rule tried to run <code>cat .env</code> through the shell, and Claude Code refused. That is what the published report says (<code>docs/beispiel-bericht.html</code>, measured on <time datetime="2026-11-01">1 November 2026</time>; it does not name the Claude Code version). So this run shows no gap in the deny rule. Whether other routes reach the file, such as a search across all files, I have not measured yet. These are exactly the assumptions I want to measure before I rely on them.</p>
 
     <h2>What the chain cannot do</h2>
     <p>Each stage recognises what it knows. commit-guard looks for patterns, pr-airlock for shapes, injection-bench measures a fixed corpus. A new attack outside of that can get through. No stage replaces reading changes yourself. The three tools only make mistakes rarer and more visible.</p>

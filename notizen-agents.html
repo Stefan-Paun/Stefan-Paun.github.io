@@ -55,12 +55,12 @@
     <p>Bei Jarvis ist das Repo privat, und die Cloud-Minuten sind begrenzt. Deshalb laufen die Tests bei mir lokal. Nach jedem Lauf prüfe ich, ob Tests echte Daten verändert haben. Warum, steht in der <a href="notizen-tests.html">Notiz über Tests</a>.</p>
 
     <h2>Nachtschicht</h2>
-    <p>Fünf Routinen laufen nachts in der Cloud, sonntags nicht: für Jarvis, Agent-Board, ein privates Lernspiel, den Prüfstand und einige kleinere Projekte. Jede nimmt ein offenes Issue mit einem bestimmten Label (oder ein Bündel kleiner Issues), baut auf einem eigenen Branch, testet, lässt einen zweiten Agent prüfen und öffnet einen Draft-PR. Gibt es kein Issue, passiert nichts. Die Routine darf pushen und Drafts öffnen. Mergen darf sie nicht.</p>
+    <p>Fünf Routinen laufen nachts in der Cloud, sonntags nicht: für Jarvis, Agent-Board, ein privates Lernspiel, den Prüfstand und einige kleinere Projekte. Jede nimmt nur offene Issues mit einem bestimmten Label, die ich selbst angelegt habe: ein großes oder ein Bündel aus zwei, drei kleinen. Sie baut auf einem eigenen Branch, testet, lässt einen zweiten Agent prüfen und öffnet nur einen Entwurf (Draft-PR). Gibt es kein passendes Issue, passiert nichts. Die Routine darf ihren Branch hochladen und Entwürfe öffnen. Mergen darf sie nie.</p>
 
     <div class="figs">
       <div><b>5</b><span>Nachtschicht-Routinen, Sonntag frei</span></div>
       <div><b>0</b><span>Merges durch die Routinen, das entscheide ich</span></div>
-      <div><b>3.600+</b><span>Tests bei Jarvis</span></div>
+      <div><b><span data-zahl="jarvis.tests">4.400</span>+</b><span>Tests bei Jarvis</span></div>
     </div>
 
     <h2>Ich prüfe und merge selbst</h2>

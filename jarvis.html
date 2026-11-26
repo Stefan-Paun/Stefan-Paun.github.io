@@ -41,7 +41,7 @@
 
     <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
       <li><b>Ablauf:</b> Taste oder „Hey Jarvis“, dann Whisper, dann Claude mit Werkzeugen, dann eine Stimme.</li>
-      <li><b>Haltung:</b> Persönliche Daten sind verschlüsselt, Tests dürfen sie nie anfassen, und ich merge selbst.</li>
+      <li><b>Haltung:</b> Die meisten persönlichen Daten sind verschlüsselt (noch nicht alle), Tests dürfen sie nie anfassen, und ich merge selbst.</li>
       <li><b>Zahl:</b> über <span data-zahl="jarvis.tests">4.400</span> automatische Tests. Das ist eine Menge, aber kein Beweis, dass alles stimmt.</li>
     </ul>
 
@@ -69,15 +69,15 @@
     <p>Claude bekommt nicht alle Werkzeuge auf einmal. Die wichtigsten gehen in voller Beschreibung mit, der Rest steht als Ein-Zeilen-Liste da und wird bei Bedarf nachgeladen. Das spart Tokens. Dazu gibt es ein festes Budget für den Anfang jeder Anfrage. Wird eine Beschreibung zu lang, kürze ich sie. Das Limit erhöhe ich nicht.</p>
 
     <div class="figs">
-      <div><b>3.600+</b><span>automatische Tests</span></div>
+      <div><b><span data-zahl="jarvis.tests">4.400</span>+</b><span>automatische Tests</span></div>
       <div><b>1</b><span>Codebasis für Mac und Windows</span></div>
       <div><b>4</b><span>Stationen pro Anfrage</span></div>
     </div>
 
     <h2>Entscheidungen und was dagegen sprach</h2>
 
-    <h3>Verschlüsselte Daten, Schlüssel im Schlüsselbund</h3>
-    <p>Persönliche Daten liegen verschlüsselt auf dem Mac. Der Schlüssel steckt im macOS-Schlüsselbund, nicht im Projektordner. Dafür gibt es mehr Aufwand und ein Risiko: Geht der Schlüssel verloren, sind die Daten weg. Dieses Risiko nehme ich in Kauf.</p>
+    <h3>Verschlüsselte Daten, aber noch nicht alle</h3>
+    <p>Tagebuch, Gedächtnis, Schulnoten, Geld, Prüfungen und weitere persönliche Daten liegen verschlüsselt auf dem Mac. Der Schlüssel steckt im macOS-Schlüsselbund, nicht im Projektordner. Noch unverschlüsselt sind unter anderem Kamera-Fotos, der Standort-Speicher und das Sicherheitsprotokoll; Backups kopieren diese Dateien so, wie sie sind. Die Verschlüsselung kostet Aufwand und hat ein Risiko: Geht der Schlüssel verloren, sind die Daten weg. Dieses Risiko nehme ich in Kauf.</p>
 
     <h3>Eine extra Bestätigung für heikle Werkzeuge</h3>
     <p>Werkzeuge, die etwas verändern oder Persönliches anfassen, brauchen eine extra Bestätigung, am Mac auch per Touch ID. Jedes neue Werkzeug muss ich bewusst einordnen, ob es hinter diese Sperre gehört. Genau diese Lücke hat eine meiner Sicherheitsprüfungen gefunden: ein Werkzeug, das ich vergessen hatte einzuordnen.</p>
@@ -85,11 +85,11 @@
     <h3>Tests schützen die echten Daten</h3>
     <p>Die Tests laufen mit umgeleiteten Datenpfaden, damit sie nie meine echten Daten ändern. Wie ich das gelernt habe, steht in der <a href="notizen-tests.html">Notiz über Tests</a>.</p>
 
-    <h3>Tests lokal, Cloud nur nachts</h3>
-    <p>Das Repo ist privat, und die kostenlosen Rechenminuten bei GitHub sind begrenzt. Im Oktober waren sie einmal aufgebraucht. Seitdem teste ich lokal und pushe sparsam. Zusätzlich läuft nachts ein Cloud-Lauf auf Linux, die „Nachtwache“. Sie führt die Tests aus und meldet Fehler. Das fängt Dinge, die nur bei mir am Mac funktionieren. Nachteil: Der Lauf sieht keine Mac-spezifischen Tests.</p>
+    <h3>Alle Tests lokal am Mac, ein Teil auch auf GitHub</h3>
+    <p>Das Repo ist privat, und die kostenlosen Rechenminuten bei GitHub sind begrenzt. Im Oktober waren sie einmal aufgebraucht. Seitdem läuft die ganze Testreihe bei mir lokal am Mac, auch weil viele Tests die Mac-Oberfläche brauchen. Auf GitHub prüft die CI bei Pull Requests nur unter Windows. Zusätzlich läuft nachts ein Cloud-Lauf auf Linux, die „Nachtwache“. Sie führt die Tests aus, die ohne Mac auskommen, und meldet Fehler. Das fängt Dinge, die nur bei mir am Mac funktionieren. Nachteil: Mac-spezifische Tests sieht sie nicht.</p>
 
     <h3>Nachtschicht-Routine mit Draft-PRs</h3>
-    <p>Ich schreibe ein Issue und gebe ihm ein Label. Nachts nimmt eine Routine das älteste dieser Issues, baut es auf einem eigenen Branch, lässt die Tests laufen und öffnet einen Draft-PR. Sie merged nie. Das mache ich morgens selbst. Gibt es kein Issue, tut sie nichts. Mehr dazu in der <a href="notizen-agents.html">Notiz über Agents</a>.</p>
+    <p>Ich schreibe ein Issue und gebe ihm ein Label. Nachts nimmt eine Routine das älteste offene Issue mit diesem Label, das ich selbst angelegt habe, baut es auf einem eigenen Branch, lässt die Tests laufen und öffnet nur einen Entwurf (Draft-PR). Sie merged nie. Das mache ich morgens selbst. Gibt es kein Issue, tut sie nichts. Mehr dazu in der <a href="notizen-agents.html">Notiz über Agents</a>.</p>
 
     <h3>Eine Codebasis für Mac und Windows</h3>
     <p>Ich wollte keine zweite Version pflegen. Mac-Code liegt deshalb hinter einer Plattform-Schicht, und Windows läuft in der CI. Der Preis: Alles, was nur am Mac geht, muss ich sauber markieren.</p>

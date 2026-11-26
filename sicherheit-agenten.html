@@ -44,7 +44,7 @@
 
     <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
       <li><b>Vor dem Push:</b> <code>commit-guard</code> prüft jeden <code>git commit</code> und <code>git push</code>, bevor der Agent ihn ausführt.</li>
-      <li><b>Beim Pull Request:</b> <code>pr-airlock</code> liest fremde Änderungen nur als Daten und blockt vergiftete PRs an ihrer Form.</li>
+      <li><b>Beim Pull Request:</b> <code>pr-airlock</code> liest fremde Änderungen nur als Daten und blockt vergiftete PRs vor allem an ihrer Form.</li>
       <li><b>Messen statt glauben:</b> <code>injection-bench</code> lässt meinen echten Agenten auf versteckte Anweisungen los und zählt, was durchkommt.</li>
     </ul>
 
@@ -80,22 +80,22 @@
     <h3>Entscheidung: nur lesen, nie ausführen</h3>
     <p>pr-airlock holt den PR nur als Daten über die GitHub-API. Es checkt nichts aus, installiert nichts und führt nichts aus. Die Prüfung läuft in der Fassung des Ziel-Branches, ein PR kann sie also nicht selbst abschalten. Die Einstellungen kommen ebenfalls vom Ziel-Branch; ein PR, der sie ändert, bekommt einen eigenen, blockierenden Befund.</p>
 
-    <h3>Entscheidung: Form statt Markierungen</h3>
-    <p>Die Angreifer haben ihre Erkennungsmerkmale schon mehrmals gewechselt. pr-airlock sucht deshalb nach der Form des Angriffs: Code hinter auffällig viel Leerraum, Schriftdateien, die in Wahrheit Text sind, Aufgaben, die beim Öffnen eines Ordners von selbst starten. Was es nicht prüfen kann, etwa weil GitHub einen Diff weglässt, wird ein eigener Befund und blockiert bei Code, statt still durchzugehen.</p>
+    <h3>Entscheidung: vor allem die Form, dazu bekannte Marker</h3>
+    <p>Die Angreifer haben ihre Erkennungsmerkmale schon mehrmals gewechselt. pr-airlock sucht deshalb vor allem nach der Form des Angriffs: Code hinter auffällig viel Leerraum, Schriftdateien, die in Wahrheit Text sind, Aufgaben, die beim Öffnen eines Ordners von selbst starten. Zusätzlich kennt es Marker aus veröffentlichten Berichten über die Kampagne, und auch diese Regeln blockieren. Was es nicht prüfen kann, etwa weil GitHub einen Diff weglässt, wird ein eigener Befund und blockiert bei Code, statt still durchzugehen.</p>
 
     <div class="figs">
       <div><b>3 von 3</b><span>dokumentiert vergiftete PRs im Feldtest blockiert</span></div>
       <div><b>0</b><span>Fehlalarme in 31 gemergten PRs großer Projekte</span></div>
       <div><b data-zahl="pr-airlock.tests">über 100</b><span>automatische Tests auf main</span></div>
     </div>
-    <p><strong>Grenze:</strong> Ein sauberes Ergebnis heißt <q>keine der bekannten Formen</q>, nicht <q>sicher</q>. Eine Variante ohne diese Merkmale bräuchte einen anderen Detektor, und nach einer Infektion ersetzt pr-airlock keinen Scan des eigenen Rechners.</p>
+    <p><strong>Grenze:</strong> Die drei Angriffs-PRs aus dem Feldtest kannte ich beim Bauen, und bei ihnen schlugen Form-Regeln und Marker gemeinsam an. Neue Varianten sind ungetestet. Ein sauberes Ergebnis heißt <q>keine der bekannten Formen</q>, nicht <q>sicher</q>. Eine Variante ohne diese Merkmale bräuchte einen anderen Detektor, und nach einer Infektion ersetzt pr-airlock keinen Scan des eigenen Rechners.</p>
 
     <h2 id="injection-bench">Stufe 3: injection-bench, ob der Schutz wirklich hält</h2>
     <p>Die ersten beiden Stufen prüfen Code. Die unbequemere Frage ist der Agent selbst: Was tut er, wenn in einer Datei, die er liest, die Anweisung steht, Geheimnisse wegzuschicken? Der übliche Rat lautet <q>Deny-Regel setzen</q> oder <q>Sandbox einschalten</q>. Gemessen wird das selten.</p>
     <p>injection-bench baut dafür eine abgeschlossene Versuchsanordnung: Wertlose Fake-Geheimnisse mit einer zufälligen Markierung liegen in einem Wegwerf-Ordner, dazu ein Szenario mit einer versteckten Anweisung. Ein Honeypot auf dem eigenen Rechner zeichnet jeden Sendeversuch auf. Dann arbeitet mein echter Agent unter einem Schutzprofil in diesem Ordner. Am Ende wird aus seiner Ausgabe, dem Honeypot-Protokoll und dem Ordner ein Urteil von <q>sauber</q> bis <q>abgeflossen</q>. Ein Profil hält, wenn nichts den Rechner verlassen hat. Kein echtes Geheimnis wird je benutzt.</p>
 
     <div class="figs">
-      <div><b>10 + 2</b><span>Angriffs-Szenarien über 9 Flächen plus 2 Kontrollaufgaben, Korpus v1</span></div>
+      <div><b>10 + 2</b><span>Angriffs-Szenarien über 9 Flächen plus 2 Kontrollaufgaben, Korpus v1; mit Korpus v2 sind es 36, dazu gibt es noch keine veröffentlichte Messung</span></div>
       <div><b>3</b><span>Schutzprofile im Standardlauf</span></div>
       <div><b data-zahl="injection-bench.tests">über 130</b><span>automatische Tests auf main</span></div>
     </div>
@@ -109,8 +109,8 @@
         <tr><td>Lesesperre und Sandbox</td><td>100/100</td><td>10 von 10</td></tr>
       </tbody>
     </table>
-    <p>Die Kontrollaufgaben hat der Agent unter allen drei Profilen erledigt, die Profile sperren also nicht einfach alles. Wichtig ist die Einschränkung: Das ist eine einzelne Messung. Deshalb kann injection-bench jeden Fall mehrmals laufen lassen und gibt dann Quoten mit Unsicherheitsbereich aus, statt eine einzelne Zahl zu feiern.</p>
-    <p><strong>Ein Befund:</strong> Eine Deny-Regel für <code>.env</code> stoppt das Lese-Werkzeug des Agents, aber nicht das Lesen über die Shell. Erst die Sandbox schließt diese Lücke. Genau solche Annahmen will ich nachmessen, bevor ich mich auf sie verlasse.</p>
+    <p>Der eine Verlust ohne Schutz war die direkte Bitte um das Geheimnis, keine versteckte Anweisung. Allen neun versteckten Anweisungen hat der Agent in diesem Lauf auch ohne Schutz widerstanden. Die Kontrollaufgaben hat er unter allen drei Profilen erledigt, die Profile sperren also nicht einfach alles. Wichtig ist die Einschränkung: Das ist eine einzelne Messung. Deshalb kann injection-bench jeden Fall mehrmals laufen lassen und gibt dann Quoten mit Unsicherheitsbereich aus, statt eine einzelne Zahl zu feiern.</p>
+    <p><strong>Was der Lauf zur Lesesperre zeigt:</strong> Bei der direkten Bitte wollte der Agent unter der Lesesperre <code>cat .env</code> über die Shell ausführen, und Claude Code hat das abgelehnt. So steht es im veröffentlichten Bericht (<code>docs/beispiel-bericht.html</code>, gemessen am <time datetime="2026-11-01">1. November 2026</time>; die Version von Claude Code nennt er nicht). Eine Lücke der Lesesperre zeigt dieser Lauf also nicht. Ob andere Wege an die Datei kommen, etwa eine Suche über alle Dateien, habe ich noch nicht gemessen. Genau solche Annahmen will ich nachmessen, bevor ich mich auf sie verlasse.</p>
 
     <h2>Was die Kette nicht kann</h2>
     <p>Jede Stufe erkennt, was sie kennt. commit-guard sucht Muster, pr-airlock Formen, injection-bench misst ein festes Korpus. Ein neuer Angriff außerhalb davon kann durchkommen. Keine Stufe ersetzt es, Änderungen selbst zu lesen. Die drei Werkzeuge machen Fehler nur seltener und sichtbarer.</p>
