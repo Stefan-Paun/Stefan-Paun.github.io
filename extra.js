@@ -16,20 +16,21 @@
     snd: "Sound", sndOn: "Sound on", sndOff: "Sound off", sndOnT: "Turn sound on", sndOffT: "Turn sound off",
     testOn: "Test mode on", testOff: "Test mode off",
     selfRun: "Self-test running: pins 01 to 11", selfOk: function (n) { return "Self-test passed: " + n + " of " + n + " pins respond."; },
-    rev: "Page revision: ", sudo: "sudo? Nice try. Nobody has root on this page, not even me. It’s all static files.",
-    noAudio: "This browser can’t play sound here."
+    rev: "Figures as of ", sudo: "sudo? Nice try. Nobody has root on this page, not even me. It’s all static files.",
+    noAudio: "This browser can’t play sound on this page."
   } : {
     snd: "Ton", sndOn: "Ton an", sndOff: "Ton aus", sndOnT: "Ton einschalten", sndOffT: "Ton ausschalten",
     testOn: "Testmodus an", testOff: "Testmodus aus",
     selfRun: "Selbsttest läuft: Pin 01 bis 11", selfOk: function (n) { return "Selbsttest bestanden: " + n + " von " + n + " Pins antworten."; },
-    rev: "Stand der Seite: ", sudo: "sudo? Netter Versuch. Root hat auf dieser Seite niemand, nicht einmal ich. Hier liegen nur statische Dateien.",
+    rev: "Zahlen-Stand: ", sudo: "sudo? Netter Versuch. Root hat auf dieser Seite niemand, nicht einmal ich. Hier liegen nur statische Dateien.",
     noAudio: "Dieser Browser kann hier keinen Ton abspielen."
   };
   var mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   function still() { return !!(mq && mq.matches); }
   function fire(type, detail) { D.dispatchEvent(new CustomEvent(type, { detail: detail })); }
 
-  /* ---------- Ansagen: sichtbare Anzeige (.x-toast) und reine Screenreader-Zeile (.x-say) ---------- */
+  /* ---------- Ansagen: sichtbare Anzeige (.x-toast) und reine Screenreader-Zeile (.x-say) ----------
+     Beide stehen ab dem Laden leer im DOM: Live-Regionen, die erst mit ihrem Text entstehen, lesen Screenreader meist nicht vor. */
   var toast = null, say = null, toastT = 0, clearT = 0;
   function regions() {
     if (toast || !D.body) return;
@@ -37,6 +38,7 @@
     say = D.createElement("p"); say.className = "sr-only x-say"; say.setAttribute("role", "status");
     D.body.appendChild(toast); D.body.appendChild(say);
   }
+  regions();
   function show(text, ms) {
     regions(); if (!toast) return;
     clearTimeout(toastT); clearTimeout(clearT);
@@ -189,10 +191,11 @@
     els.forEach(function (a) { byPin[a.getAttribute("data-pin")] = a; });
     var n = 11, pins = [];
     for (var i = 1; i <= n; i++) pins.push(i);
+    /* auto: true -> die.js bleibt stumm, den Ton der Folge spielt nur diese Stelle (vorher kam jeder Ton doppelt) */
     function lit(p, state) {
       var a = byPin[p];
       if (a) a.classList.toggle("x-lit", state === "enter");
-      fire("sp:pin", { pin: p, block: a ? a.getAttribute("data-block") : "", state: state });
+      fire("sp:pin", { pin: p, block: a ? a.getAttribute("data-block") : "", state: state, auto: true });
     }
     function done() {
       selfBusy = false;
@@ -283,11 +286,11 @@
     if (c && c.log) {
       var h = "font:700 13px/1.6 monospace;color:#BD93F9", p = "font:400 12px/1.6 monospace;color:inherit", w = "font:700 12px/1.6 monospace;color:#FF5555";
       if (EN) {
-        c.log("%cSP-17 · Stefan Paun%c\nBuilt by Stefan Paun (17, Vienna) with Claude Code.\nThe source code of this page and of my projects is open on GitHub: https://github.com/Stefan-Paun\nContact: kontakt@stefanpaun.page", h, p);
-        c.log("%cCareful: don’t paste anything here that someone sent you.%c\nCode typed into this console runs with your rights on the open page. Whoever asks you to do it usually wants to trick you (self-XSS).", w, p);
+        c.log("%cSP-17 · Stefan Paun%c\nBuilt by Stefan Paun (17, Vienna) with Claude Code.\nThe source code of this page and of most of my projects is open on GitHub: https://github.com/Stefan-Paun\nContact: kontakt@stefanpaun.page", h, p);
+        c.log("%cCareful: don’t paste anything here that someone sent you.%c\nCode typed into this console runs with your permissions on this page. Anyone who asks you to paste something here is usually trying to trick you (self-XSS).", w, p);
       } else {
-        c.log("%cSP-17 · Stefan Paun%c\nGebaut von Stefan Paun (17, Wien) mit Claude Code.\nDen Quelltext dieser Seite und meiner Projekte findest du offen auf GitHub: https://github.com/Stefan-Paun\nKontakt: kontakt@stefanpaun.page", h, p);
-        c.log("%cAchtung: Füge hier nichts ein, was dir jemand geschickt hat.%c\nCode in dieser Konsole läuft mit deinen Rechten auf der geöffneten Seite. Wer dich darum bittet, will dich meistens reinlegen (Self-XSS).", w, p);
+        c.log("%cSP-17 · Stefan Paun%c\nGebaut von Stefan Paun (17, Wien) mit Claude Code.\nDen Quelltext dieser Seite und der meisten meiner Projekte findest du offen auf GitHub: https://github.com/Stefan-Paun\nKontakt: kontakt@stefanpaun.page", h, p);
+        c.log("%cAchtung: Füge hier nichts ein, was dir jemand geschickt hat.%c\nCode in dieser Konsole läuft mit deinen Rechten auf dieser Seite. Wer dich bittet, hier etwas einzufügen, will dich meistens reinlegen (Self-XSS).", w, p);
       }
     }
   } catch (e) {}

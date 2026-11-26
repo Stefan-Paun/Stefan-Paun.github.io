@@ -111,33 +111,95 @@
     });
   });
 
-  /* ---------- Befehlspalette (Cmd/Strg+K) ---------- */
-  var pal = $("#palette"), pq = $("#pq"), kbtn = $("#kbtn");
-  if (pal && pal.showModal) {
-    var items = $$("li", pal), sel = 0;
+  /* ---------- Suche (Cmd/Strg+K): Combobox mit Liste ----------
+     Optionen ohne fokussierbare Links (WCAG 4.1.2): das Ziel wandert beim Laden nach data-href, Enter oder Klick
+     öffnet es. aria-expanded folgt dem Zustand, aria-activedescendant zeigt nur auf einen sichtbaren Treffer.
+     Statuszeile #pl-st (role=status, ab dem Laden leer im DOM): Trefferzahl für Screenreader; bei null Treffern
+     sichtbar „Kein Treffer. Probier sudo.“ (die versteckten Befehle fängt extra.js vor diesem Enter ab). */
+  var pal = $("#palette"), pq = $("#pq"), kbtn = $("#kbtn"), plist = $("#pl");
+  if (pal && pq && plist && pal.showModal) {
+    var items = $$("li", plist), sel = 0, cntT = 0;
+    var NONE = EN ? ["No match. Try ", "."] : ["Kein Treffer. Probier ", "."];
+    var pst = document.createElement("p");
+    pst.id = "pl-st"; pst.className = "pal-st"; pst.setAttribute("role", "status");
+    plist.parentNode.insertBefore(pst, plist.nextSibling);
+    items.forEach(function (li) {
+      var a = $("a", li); if (!a) return;
+      li.setAttribute("data-href", a.getAttribute("href") || "");
+      if (a.target === "_blank") li.setAttribute("data-new", "");
+      a.removeAttribute("href"); a.removeAttribute("target"); a.removeAttribute("rel");
+    });
     var shown = function () { return items.filter(function (li) { return !li.hidden; }); };
-    var mark = function () { shown().forEach(function (li, i) { li.setAttribute("aria-selected", String(i === sel)); if (i === sel) pq.setAttribute("aria-activedescendant", li.id); }); };
-    var openPal = function () { pq.value = ""; items.forEach(function (li) { li.hidden = false; }); sel = 0; mark(); pal.showModal(); pq.focus(); fx("klick"); };
+    var mark = function () {
+      var list = shown();
+      items.forEach(function (li) { li.setAttribute("aria-selected", String(li === list[sel])); });
+      if (list[sel]) pq.setAttribute("aria-activedescendant", list[sel].id); else pq.removeAttribute("aria-activedescendant");
+      pq.setAttribute("aria-expanded", String(!!pal.open && list.length > 0));
+    };
+    var status = function (q, n) {
+      clearTimeout(cntT);
+      pst.classList.toggle("is-none", !n);
+      if (!n) {
+        var c = document.createElement("code"); c.textContent = "sudo";
+        pst.textContent = NONE[0]; pst.appendChild(c); pst.appendChild(document.createTextNode(NONE[1]));
+      } else {
+        pst.textContent = "";
+        if (q) cntT = setTimeout(function () { pst.textContent = n + (EN ? (n === 1 ? " match" : " matches") : " Treffer"); }, 450);
+      }
+    };
+    var go = function (li) {
+      var href = li && li.getAttribute("data-href");
+      if (!href) return;
+      pal.close();
+      var a = document.createElement("a"); a.href = href;
+      if (li.hasAttribute("data-new")) { a.target = "_blank"; a.rel = "noopener"; }
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    };
+    var openPal = function () {
+      pq.value = ""; items.forEach(function (li) { li.hidden = false; }); sel = 0; pq._none = false;
+      status("", items.length); pal.showModal(); pq.focus(); mark(); fx("klick");
+    };
+    pq.setAttribute("aria-expanded", "false"); pq.removeAttribute("aria-activedescendant");
     if (kbtn) kbtn.addEventListener("click", openPal);
     document.addEventListener("keydown", function (ev) {
-      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); pal.open ? pal.close() : openPal(); }
+      if ((ev.metaKey || ev.ctrlKey) && String(ev.key || "").toLowerCase() === "k") { ev.preventDefault(); pal.open ? pal.close() : openPal(); }
     });
     pq.addEventListener("input", function () {
       var q = pq.value.trim().toLowerCase();
-      items.forEach(function (li) { li.hidden = q && li.textContent.toLowerCase().indexOf(q) < 0; });
+      items.forEach(function (li) { li.hidden = !!q && li.textContent.toLowerCase().indexOf(q) < 0; });
       sel = 0; mark();
-      var none = !shown().length;
-      if (none && !pq._none) fx("fehler");   /* nur beim Wechsel auf „kein Treffer“, nicht bei jedem Tastendruck */
-      pq._none = none;
+      var n = shown().length;
+      status(q, n);
+      if (!n && !pq._none) fx("fehler");   /* nur beim Wechsel auf „kein Treffer“, nicht bei jedem Tastendruck */
+      pq._none = !n;
     });
     pq.addEventListener("keydown", function (ev) {
       var list = shown();
       if (ev.key === "ArrowDown") { ev.preventDefault(); sel = Math.min(list.length - 1, sel + 1); mark(); }
       else if (ev.key === "ArrowUp") { ev.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
-      else if (ev.key === "Enter") { ev.preventDefault(); var a = list[sel] && list[sel].querySelector("a"); if (a) { pal.close(); a.click(); } }
+      else if (ev.key === "Enter") { ev.preventDefault(); go(list[sel]); }
     });
-    pal.addEventListener("click", function (ev) { if (ev.target === pal) pal.close(); if (ev.target.closest("a")) pal.close(); });
+    pal.addEventListener("click", function (ev) {
+      if (ev.target === pal) { pal.close(); return; }
+      var li = ev.target.closest && ev.target.closest("li[data-href]");
+      if (li) go(li);
+    });
+    pal.addEventListener("close", function () { pq.setAttribute("aria-expanded", "false"); });
   }
+
+  /* ---------- Fokus in der Bühne (WCAG 2.4.3) ----------
+     Bekommt ein Element der Visitenkarte den Fokus, während die Fahrt läuft (Bühne schon ein Stück gescrollt),
+     springt die Seite an den Anfang der Bühne: dort steht die Karte ganz und sichtbar da. */
+  (function () {
+    var hostF = $("#datenblatt"), card = hostF && $(".hero-head", hostF);
+    if (!card) return;
+    card.addEventListener("focusin", function () {
+      var r = hostF.getBoundingClientRect();
+      if (r.top > -2 || r.bottom < 0) return;
+      var y = Math.round((window.pageYOffset || 0) + r.top);
+      try { window.scrollTo({ top: y, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
+    });
+  })();
 
   /* =====================================================================
      BEWEGUNG (WP3). Die Szenen S2, S3, S4 und das Finale laufen in CSS (Scroll-Zeitleisten, sheet.css).
