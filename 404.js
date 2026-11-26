@@ -8,6 +8,9 @@ if (/^\/en(\/|$)/.test(location.pathname)) {
     else el.textContent = el.dataset.en;
   }
   document.querySelector(".brand").href = "/en/";
+  for (const a of document.querySelectorAll('.topband a[href^="/#"]')) a.href = "/en/" + a.getAttribute("href").slice(1);
+  const lang = document.getElementById("tb-lang");
+  if (lang) { lang.href = "/"; lang.hreflang = "de"; lang.lang = "de"; lang.firstChild.textContent = "DE"; lang.lastChild.textContent = " – Deutsche Version"; }
   document.querySelector(".btn-p").href = "/en/";
   document.querySelector(".btn-s").href = "/en/#projekte";
   document.getElementById("f-imp").href = "/en/legal-notice.html";

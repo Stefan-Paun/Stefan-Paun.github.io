@@ -27,7 +27,7 @@
   --inl:max(var(--pad),calc((100% - var(--wrap)) / 2));
   --band-h:56px;
   --ease:cubic-bezier(.2,.8,.2,1);
-  --sec-top:clamp(56px,7vw,104px);
+  --sec-top:clamp(44px,5vw,72px);
   /* Runde 2 (N3): fünf Schriftstufen (≈96/56/28/18/14 px), eine Zahlstufe in Mono, Abstände. N4 übernimmt sie. */
   --t1:clamp(2.9rem,7.2vw,6rem);
   --t2:clamp(2.2rem,4.4vw,3.5rem);
@@ -111,7 +111,7 @@ html:not(.js) .kbtn,html:not(.js) .snd{display:none}
 /* ---------- Abschnitte: ruhige, große Überschriften auf dem Grund ---------- */
 main>section,#projekte>section{padding-inline:var(--inl)}
 .sheet,.rest,.mainp{outline:0}
-.sec-head{padding-top:var(--sec-top);margin-bottom:clamp(28px,3.4vw,48px)}
+.sec-head{padding-top:var(--sec-top);margin-bottom:clamp(20px,2.2vw,32px)}
 .sec-head h2{font:800 var(--t2)/1.04 var(--sans);font-stretch:105%;letter-spacing:-.03em}
 .sec-lede{margin-top:clamp(14px,1.6vw,22px);max-width:60ch;font-size:var(--t4);line-height:1.55;color:var(--ink2)}
 
@@ -129,7 +129,7 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 .leit{margin-top:clamp(18px,2.2vw,28px);max-width:22ch;font:500 var(--t3)/1.22 var(--sans);letter-spacing:-.01em;text-wrap:balance}
 .leit em{font-style:normal;font-weight:700;color:var(--acc)}
 .facts{display:flex;align-items:center;gap:14px;margin-top:18px;font:400 var(--t4)/1.5 var(--sans);color:var(--ink2)}
-.hava{flex:none;width:60px;height:60px;image-rendering:pixelated;border:1px solid var(--acc);border-radius:2px;background:var(--s2)}
+.hava{flex:none;width:60px;height:60px;image-rendering:pixelated;border:2px solid var(--acc);border-radius:2px;background:var(--s2)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:clamp(24px,3vw,36px)}
 .hero-contact{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:10px;font-size:.9375rem}
 .hero-contact .lnk,.actions .lnk,.links .lnk{display:inline-flex;align-items:center;min-height:44px}
@@ -199,11 +199,20 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
   .chip figcaption{order:2;margin:14px 0 0;text-align:left}
   .chip-body{width:100%}
   /* Runde 2: elf nummerierte Knöpfe in zwei Reihen unter dem Chip (Sprungmarken, sp:pin wie am Desktop) */
-  .pinout{order:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}
+  /* Runde 3: jeder Knopf zeigt Nummer und Kurzname (drei Spalten), kein leerer Streifen darunter */
+  .pinout{order:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
   .pinout li{display:block}
-  .pin{justify-content:center;min-height:44px}
-  .pin-no{width:100%;min-height:44px}
-  .pin-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}
+  .pin{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;height:100%;min-height:48px;padding:6px 10px;border:1px solid var(--line3);border-radius:4px;background:var(--s1);transition:background .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+  .pin-no{min-width:0;min-height:0;padding:0;border:0;background:none!important;font:600 .75rem/1 var(--mono);color:var(--acc)!important;box-shadow:none!important}
+  .pin-name{flex:none;padding:0;font:500 var(--t5)/1.15 var(--sans);color:var(--ink);overflow-wrap:break-word}
+  .pn-pre{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .pn-main{display:inline-block}
+  .pn-main::first-letter{text-transform:uppercase}
+  .pin:hover,.pin.is-on,.pin.x-lit{border-color:var(--acc);background:var(--s2)}
+  .pin.is-on{box-shadow:0 0 0 3px rgba(189,147,249,.22)}
+  .pin.is-here{border-color:var(--ink)}
+  .pin:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .pin:focus-visible .pin-no{outline:0}
   .pinout li:has(.pin[data-pin="1"]){order:1}.pinout li:has(.pin[data-pin="2"]){order:2}.pinout li:has(.pin[data-pin="3"]){order:3}.pinout li:has(.pin[data-pin="4"]){order:4}
   .pinout li:has(.pin[data-pin="5"]){order:5}.pinout li:has(.pin[data-pin="6"]){order:6}.pinout li:has(.pin[data-pin="7"]){order:7}.pinout li:has(.pin[data-pin="8"]){order:8}
   .pinout li:has(.pin[data-pin="9"]){order:9}.pinout li:has(.pin[data-pin="10"]){order:10}.pinout li:has(.pin[data-pin="11"]){order:11}
@@ -237,10 +246,10 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 .chip-fallback .lidf{stroke:var(--line3);stroke-width:1;fill:none}
 
 /* ---------- 2 Aussage #satz ---------- */
-.satz{padding-block:clamp(56px,8vw,112px) clamp(40px,5vw,80px);border-top:1px solid var(--line1);text-align:center;outline:0}
+.satz{padding-block:clamp(44px,5.6vw,76px) clamp(28px,3vw,44px);border-top:1px solid var(--line1);text-align:center;outline:0}
 .satz-big{max-width:16ch;margin:0 auto;font:800 var(--t1)/var(--lh-d) var(--sans);font-stretch:105%;letter-spacing:-.04em}
 .sz-line{display:block}
-.own{max-width:52ch;margin:clamp(28px,3.4vw,44px) auto 0;font-size:var(--t4);line-height:var(--lh-t);color:var(--ink2);text-wrap:balance}
+.own{max-width:52ch;margin:clamp(24px,2.4vw,32px) auto 0;font-size:var(--t4);line-height:var(--lh-t);color:var(--ink2);text-wrap:balance}
 
 /* ---------- Pin-Kasten vor Projektnamen ---------- */
 .pinlead{flex:none;display:grid;place-items:center;width:3.4rem;height:2.4rem;border:1px solid var(--acc);border-radius:2px;background:var(--s1);font:600 1rem/1 var(--mono);color:var(--ink);transition:background .2s var(--ease),color .2s var(--ease)}
@@ -302,7 +311,7 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 
 /* ---------- 4 Weitere Projekte: Kurzeinträge in zwei Spalten ---------- */
 .rest-grid{column-gap:clamp(32px,4vw,64px);padding-bottom:8px}
-.mini{display:flex;flex-direction:column;gap:4px;padding:16px 0 2px;border-top:1px solid var(--line2);outline:0;break-inside:avoid}
+.mini{display:flex;flex-direction:column;gap:2px;padding:12px 0 0;border-top:1px solid var(--line2);outline:0;break-inside:avoid}
 .mini-head{display:flex;align-items:center;gap:16px}
 .mini-head .pinlead{width:3rem;height:2.2rem;font-size:.9375rem}
 .mini h3{font:800 var(--t3)/1.1 var(--sans);letter-spacing:-.02em}
@@ -314,7 +323,7 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 .mini-meta .lnk{display:inline-flex;align-items:center;min-height:44px}
 .mini:hover .pinlead,.mini:focus-within .pinlead{background:var(--acc);color:var(--g)}
 .more{min-width:0}
-.more summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font:500 var(--t5)/1.2 var(--sans);color:var(--ink2);transition:color .2s var(--ease)}
+.more summary{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer;list-style:none;font:500 var(--t5)/1.2 var(--sans);color:var(--ink2);transition:color .2s var(--ease)}
 .more summary::-webkit-details-marker{display:none}
 .more summary::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg);transition:transform .2s var(--ease)}
 .more[open] summary::before{transform:rotate(45deg)}
@@ -360,7 +369,7 @@ details[open]::details-content{block-size:auto}
 .ln[data-kind="oss"] line{stroke-dasharray:10 4 2 4}
 .ln[data-kind="vis"] line{stroke-dasharray:16 4 1.5 4 1.5 4}
 .ln{flex:none}
-.pins-t tbody th,.pins-t td{vertical-align:middle;padding-top:4px;padding-bottom:4px}
+.pins-t tbody th,.pins-t td{vertical-align:middle;padding-top:2px;padding-bottom:2px}
 .pins-t .o-pin{width:3.6rem}
 .pins-t tbody .o-name{width:auto;font:700 1rem/1.25 var(--sans);white-space:nowrap}
 .pins-t .o-name a{display:inline-flex;align-items:center;min-height:32px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line3)}
@@ -399,9 +408,9 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .path h3{font:700 var(--t3)/1.2 var(--sans);letter-spacing:-.01em}
 .path p{margin-top:6px;font-size:var(--t5);line-height:1.55;color:var(--ink2);max-width:46ch}
 @media (min-width:1000px){
-  .path{grid-template-columns:repeat(5,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);padding-top:26px}
+  .path{grid-template-columns:repeat(5,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);padding-top:18px}
   .path::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:2px;background:var(--line2)}
-  .path li{grid-template-columns:minmax(0,1fr);border-left:0;padding:22px 0 0}
+  .path li{grid-template-columns:minmax(0,1fr);border-left:0;padding:16px 0 0}
   .path-no{grid-row:auto;margin-bottom:10px;font-size:var(--t3)}
 }
 
@@ -427,11 +436,20 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .notes .lnk{display:inline-flex;align-items:center;min-height:32px;font-weight:600}
 .notes small{display:block;color:var(--ink2);font-size:var(--t5)}
 .print-row{margin-top:22px}
-/* Desktop: Pinbelegung über die ganze Breite, darunter links Kennwerte und Revisionen (zugeklappt), rechts die Notizen */
+/* Runde 3: „Allgemeine Daten“ offen als erster Block (Sprachen, was ich selbst schreibe), auch am Handy.
+   Desktop: links Allgemeine Daten, rechts daneben Kennwerte, Revisionsverlauf und Errata zugeklappt untereinander;
+   darunter die Pinbelegung über die ganze Breite, dann die Notizen in drei Spalten. Reihenfolge im Quelltext gleich. */
+.allg-box{outline:0;padding-bottom:var(--sp-m)}
+.allg-box .d-h{margin-bottom:10px}
+.allg-box .allg{font-size:var(--t4)}
 @media (min-width:1000px){
-  .daten-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5vw,80px);align-items:start}
-  .spec-pins{grid-column:1/-1}
-  .notes{padding-top:22px}
+  .daten-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:clamp(40px,5vw,80px);align-items:start}
+  .daten-specs{display:contents}
+  .allg-box{grid-column:1;grid-row:1/span 3;padding-bottom:0}
+  #kennwerte,#jetzt,#errata{grid-column:2}
+  #kennwerte{grid-row:1}#jetzt{grid-row:2}#errata{grid-row:3;border-bottom:1px solid var(--line2)}
+  .spec-pins{grid-column:1/-1;grid-row:4;margin-top:var(--sp-m)}
+  .notes{grid-column:1/-1;grid-row:5;padding-top:22px}
   .notes ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(24px,3vw,48px)}
   .notes li{padding:8px 0}
   .print-row{margin-top:14px}
@@ -444,22 +462,38 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
   .rev td:last-child{grid-column:1/-1;grid-row:2}
 }
 
-/* ---------- 7 Kontakt: Karte und der Chip, der sich schließt ---------- */
-.kontakt-in{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding-bottom:clamp(40px,5vw,64px)}
-.kcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(20px,2.6vw,32px);padding:clamp(22px,3vw,40px);border:1px solid var(--line2);border-radius:8px;background:var(--s1)}
-.avatar{width:72px;height:72px;image-rendering:pixelated;border:1px solid var(--acc);border-radius:2px;background:var(--s2)}
+/* ---------- 7 Kontakt: zuerst die Finale-Bühne (der Chip schließt sich groß in der Mitte), dann die Karte ----------
+   Runde 3 (Schnittstelle 2): .fin-stage[data-fin-stage] ist ohne Skript, ohne WebGL und bei reduzierter Bewegung genau so
+   hoch wie ihr Inhalt. Mit Skript und Bewegung bekommt sie eine Haftstrecke, außer die.js setzt data-fin="off"
+   (kein WebGL, schwaches Gerät; P2, runde3/chip-bericht.md). Mit Strecke bekommt sie eine
+   Haftstrecke von 90svh (Handy 60svh), das Innere .fin-pin bleibt so lange in der Fenstermitte stehen. die.js nimmt den
+   Fortschritt dieser Strecke als q. */
+.fin-stage{--kc:clamp(340px,52svh,600px);--fpad:clamp(24px,2.4vw,32px);--fspan:90svh;position:relative}
+.fin-pin{display:grid;place-items:center;padding-top:var(--fpad)}
+@media (prefers-reduced-motion:no-preference){
+  html.js .fin-stage:not([data-fin="off"]){height:calc(var(--kc) + var(--fpad) + var(--fspan))}
+  html.js .fin-stage:not([data-fin="off"]) .fin-pin{position:sticky;top:calc(var(--band-h) + (100svh - var(--band-h) - var(--kc)) / 2 - var(--fpad))}
+}
+.fin-stage+.sec-head{padding-top:clamp(24px,2.4vw,32px)}
+.kontakt-in{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:clamp(40px,5vw,64px)}
+.kcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(20px,2.6vw,32px);padding:clamp(20px,2.4vw,32px);border:1px solid var(--line2);border-radius:8px;background:var(--s1)}
+.avatar{width:72px;height:72px;image-rendering:pixelated;border:2px solid var(--acc);border-radius:2px;background:var(--s2)}
 .kname{font:800 var(--t3)/1.05 var(--sans);letter-spacing:-.03em;margin-bottom:14px}
 .kcard-text p:not(.kname):not(.actions){max-width:52ch;color:var(--ink2);font-size:var(--t4);line-height:1.55}
 .kcard .actions{margin-top:22px}
 .kqr{grid-column:1/-1;display:flex;align-items:center;gap:18px;margin:0;padding-top:20px;border-top:1px solid var(--line2)}
-.kqr img{width:96px;height:96px;border-radius:3px;filter:brightness(.78)}
+/* Code zum Scannen (Runde 3): dunkle Module auf gedämpftem Blaugrau statt eines weißen Quadrats. Die Fläche kommt
+   vom Rahmen, das Bild wird mit ihr multipliziert (Weiß -> Blaugrau, Schwarz bleibt schwarz). Gelesen mit lies-qr.swift. */
+.kqr-c{display:block;flex:none;isolation:isolate;border-radius:3px;line-height:0}
+.kqr img{width:96px;height:96px;border-radius:3px}
+@media screen{.kqr-c{background:var(--ink2)}.kqr img{mix-blend-mode:multiply}}
 .kqr figcaption{font:400 var(--t5)/1.45 var(--sans);color:var(--ink2)}
-/* Fläche für das Finale (Schnittstelle 2): quadratisch; die.js hängt hier seine Leinwand ein und setzt data-die */
-.kchip{position:relative;justify-self:center;width:clamp(320px,34vw,520px);aspect-ratio:1/1;display:grid;place-items:center}
+/* Fläche für das Finale (Schnittstelle 2): quadratisch, groß in der Mitte; die.js hängt hier seine Leinwand ein und setzt data-die */
+.kchip{position:relative;justify-self:center;width:var(--kc);aspect-ratio:1/1;display:grid;place-items:center}
 .kchip>canvas{position:absolute;inset:0;width:100%;height:100%}
 .kchip-svg{width:72%}
 .kchip[data-die] .kchip-svg{opacity:0}
-@media (max-width:760px){.kchip{width:min(78vw,340px)}.kontakt-in{gap:28px}}
+@media (max-width:760px){.fin-stage{--kc:min(84vw,380px);--fspan:60svh;--fpad:28px}.fin-stage+.sec-head{padding-top:28px}}
 .kchip-svg{display:block;width:100%;height:auto}
 .kchip-svg .kp path{stroke:var(--metal);stroke-width:3;stroke-linecap:square}
 .kchip-svg .kb{fill:var(--s1);stroke:var(--line3);stroke-width:1.5}
@@ -467,14 +501,13 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .kchip-svg .kt{font:800 34px var(--sans);letter-spacing:-.02em;fill:var(--ink)}
 .kchip-svg .ks{font:500 12px var(--mono);letter-spacing:.12em;fill:var(--ink2)}
 @media (min-width:1000px){
-  .kontakt-in{grid-template-columns:minmax(0,1fr) auto}
-  .kcard{grid-template-columns:auto minmax(0,1fr) auto}
+  .kcard{grid-template-columns:auto minmax(0,1fr) auto;max-width:72rem}
   .kqr{grid-column:3;grid-row:1;flex-direction:column;align-items:flex-start;padding:0 0 0 clamp(20px,2.4vw,32px);border-top:0;border-left:1px solid var(--line2);max-width:150px}
 }
 @media (max-width:520px){.kcard{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- Fuß ---------- */
-.foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;padding:20px var(--inl) 32px;border-top:1px solid var(--line2);font:400 var(--t5)/1.5 var(--sans);color:var(--ink2)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;padding:16px var(--inl) 24px;border-top:1px solid var(--line2);font:400 var(--t5)/1.5 var(--sans);color:var(--ink2)}
 .foot .lnk{min-height:44px;display:inline-flex;align-items:center}
 
 /* ---------- Befehlspalette ---------- */
@@ -516,17 +549,12 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
    Kennwerte und große Zahlen erscheinen nur (Deckkraft), Bilder dürfen zoomen.
    ===================================================================== */
 
-/* ---------- Start: Karte blendet in gut einer Sekunde ein (reines CSS; ohne JS sofort sichtbar) ---------- */
-@keyframes sp-in{from{opacity:.01;transform:translateY(14px)}}
-@keyframes sp-fade{from{opacity:0}}
+/* ---------- Start (Runde 3): der Text steht sofort, der Auftritt gehört dem Chip ----------
+   Er „schaltet ein“: kommt aus 40 px Tiefe und wird dabei hell (Helligkeit .3 -> 1), 1,1 s, starkes Ausklingen.
+   Nur Verschiebung, keine Drehung oder Skalierung: die.js misst Pins und Gehäuse relativ zum Chip, das bleibt so gleich. */
+@keyframes chip-on{from{opacity:0;transform:translateY(40px);filter:brightness(.3)}}
 @media (prefers-reduced-motion:no-preference){
-  html.js .hero-head>*{animation:sp-in .62s var(--ease) both}
-  html.js .hero-head>.leit{animation-delay:.1s}
-  html.js .hero-head>.facts{animation-delay:.18s}
-  html.js .hero-head>.actions{animation-delay:.26s}
-  html.js .hero-head>.hero-contact{animation-delay:.34s}
-  html.js .hero-head>.jump{animation-delay:.42s}
-  html.js #chip{animation:sp-fade .9s var(--ease) .15s both}
+  html.js #chip{animation:chip-on 1.1s cubic-bezier(.16,1,.3,1) .08s both}
 }
 
 /* ---------- S1 Fahrt in den Chip ----------
@@ -534,7 +562,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
    Karte) oder .jm-narrow (schmal: Karte scrollt normal weg, angeheftet wird nur der Chip mit einer Zeile darunter).
    Nur wenn alles in ein Fenster passt und nie bei „Bewegung reduzieren“. Zeilen wechseln weich, immer nur eine
    (.is-cur), am Ende die Schlusszeile (.is-end). Ohne die Klassen: ruhige Übersicht wie oben. */
-#datenblatt.jm-wide{height:220svh}
+#datenblatt.jm-wide{height:340svh}
 /* Inneres genau 100svh hoch, oben unter der Kopfleiste (Polster): die.js misst p = -top / (Höhe Bühne - Höhe .stage).
    overflow:clip statt hidden; ResizeObserver in sheet.js schaltet die Fahrt ab, sobald der Inhalt nicht mehr passt (1.4.12). */
 .jm-wide .stage{position:sticky;top:0;height:100svh;padding-top:var(--band-h);overflow:clip}
@@ -544,7 +572,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .is-journey.j-gone .hero-head{pointer-events:none}
 .is-journey .hero-head:focus-within{opacity:1;transform:none;pointer-events:auto}
 .is-journey:has(.hero-head:focus-within) :is(.journey-box,.j-count){opacity:0}
-.jm-wide .journey-box{position:absolute;left:0;top:var(--band-h);bottom:0;width:min(38rem,41%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
+.jm-wide .journey-box{position:absolute;left:0;top:var(--band-h);bottom:0;width:min(40rem,43%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
 .is-journey .journey-box{display:grid;grid-template-areas:"j"}
 .is-journey .journey{grid-area:j;display:grid;grid-template-columns:none;grid-template-areas:"j";gap:0}
 .is-journey .j-line,.is-journey .journey-end,.is-journey .journey-lid{grid-area:j;border-top:0;padding-top:0;opacity:0;transform:translateY(14px)}
@@ -556,20 +584,22 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .jl-big{font:800 var(--t2)/1 var(--sans);font-stretch:105%;letter-spacing:-.035em}
 .jl-sub{font-size:var(--t4);line-height:1.5;color:var(--ink2);max-width:30ch}
 /* Zähler links oben: aus „SP-17“ der Karte wird der laufende Pin-Zähler (Bereich, am Ende 01 … 11 mit dem Lauflicht) */
-.jm-wide .j-count{display:flex;align-items:baseline;gap:14px;position:absolute;left:0;top:clamp(28px,6svh,64px);margin:0;font:600 var(--t4)/1 var(--mono);color:var(--ink2);opacity:0;transition:opacity .45s var(--ease)}
+.jm-wide .j-count{display:flex;align-items:center;gap:18px;position:absolute;left:0;top:clamp(28px,6svh,64px);margin:0;font:600 var(--t-num)/1 var(--mono);letter-spacing:-.03em;color:var(--ink2);opacity:0;transition:opacity .45s var(--ease)}
+.jm-wide .jc-pn{font-size:var(--t5);letter-spacing:.02em}
 .jm-wide.j-gone .j-count{opacity:1}
 .jc-pn{padding:6px 9px;border:1px solid var(--acc);border-radius:2px;background:var(--s1);color:var(--ink)}
 .jc-v{color:var(--acc);font-variant-numeric:tabular-nums}
-.jm-wide .j-line{gap:12px}
+.jm-wide .j-line{gap:18px}
 .jm-wide .j-pins{display:none}
-.jm-wide .j-kind{font:800 var(--t2)/1 var(--sans);font-stretch:105%;letter-spacing:-.035em}
-.jm-wide .j-names{font-size:var(--t4);line-height:1.5;max-width:30ch}
+.jm-wide .j-kind{font:800 clamp(3rem,4.6vw,4.75rem)/.98 var(--sans);font-stretch:105%;letter-spacing:-.04em;hyphens:auto;overflow-wrap:break-word}
+.jm-wide .j-names{font:500 var(--t3)/1.3 var(--sans);letter-spacing:-.01em;color:var(--ink2);max-width:22ch}
 .jm-wide .journey-end{font-size:var(--t2);line-height:var(--lh-d);letter-spacing:-.035em;max-width:12ch}
 
 /* Schmal (unter 1000px, vor allem Handy): Bühne ab dem Anfang angeheftet, genau ein Fenster hoch. Während der Deckel
    aufgeht, schiebt sich die Karte nach oben aus dem Bild und der Chip rückt unter die Kopfleiste (--jy aus sp:journey.p);
    dann eine Zeile je Bereich (sp:journey.block, Schnittstelle 1), am Ende „Elf Projekte“ und die elf Pin-Knöpfe. */
-#datenblatt.jm-narrow{height:calc(100svh - var(--band-h) + var(--jspan,100svh))}
+#datenblatt{--jspan:180svh}
+#datenblatt.jm-narrow{height:calc(100svh - var(--band-h) + var(--jspan))}
 .jm-narrow .stage{position:sticky;top:var(--band-h);height:calc(100svh - var(--band-h));overflow:clip}
 .jm-narrow .stage-main{padding-bottom:0;transform:translateY(var(--jy,0px))}
 .jm-narrow .journey-box{position:absolute;left:0;right:0;top:var(--jlt,0px);height:var(--jlh);padding:0;border:0;align-content:start;pointer-events:none;transform:translateY(var(--jy,0px))}
@@ -577,6 +607,11 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .jm-narrow .chip-canvas{clip-path:inset(0 0 var(--cclip,0px) 0)}
 .j-live.jm-narrow .journey-box{transition:transform .5s var(--ease)}
 .jm-narrow .chip figcaption{opacity:0!important}
+/* Erklärzeile (Runde 3): steht im Platz der Begleitzeile, solange noch kein Bereich dran ist (sheet.js: .j-cap) */
+.journey-cap{display:none}
+.jm-narrow .journey-cap{display:block;grid-area:j;margin:0;font:600 var(--t4)/1.4 var(--sans);color:var(--ink);max-width:30ch;opacity:0;transform:translateY(14px)}
+.j-live.jm-narrow .journey-cap{transition:opacity .45s var(--ease),transform .6s var(--ease)}
+.jm-narrow.j-cap .journey-cap{opacity:1;transform:none}
 .jm-narrow .j-line{gap:2px}
 .jm-narrow .j-pins{color:var(--acc)}
 .jm-narrow .j-pins{font-size:var(--t5)}
@@ -588,14 +623,14 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .j-all.jm-narrow .j-line .j-kind{font-size:var(--t4)}
 /* Handy: unter dem Chip die Zeile (feste Höhe --jlh), darunter die elf Pin-Knöpfe. Die Knöpfe des aktuellen Bereichs
    leuchten mit; am Ende läuft das Lauflicht über alle elf. Die Knöpfe liegen über der Fläche der Zeile (z-index der .pin). */
-#datenblatt{--jlh:150px}
+#datenblatt{--jlh:140px}
 @media (max-width:720px){
-  .jm-narrow .chip-body{width:min(100%,46svh);align-self:center}
+  .jm-narrow .chip-body{width:min(100%,44svh);align-self:center}
   .jm-narrow .pinout{transform:translateY(var(--jlh))}
   /* die.js blendet Pins und Bildunterschrift beim Zoomen inline aus (für die Pins am Gehäuse gedacht);
      die Knöpfe unter dem Chip bleiben stehen, die Unterschrift bleibt während der Fahrt weg */
   .jm-narrow .pinout .pin{opacity:1!important}
-  .jm-narrow .pin.is-blk .pin-no{background:var(--s2);border-color:var(--acc-h);box-shadow:0 0 0 3px rgba(189,147,249,.22)}
+  .jm-narrow .pin.is-blk{background:var(--s2);border-color:var(--acc-h);box-shadow:0 0 0 3px rgba(189,147,249,.22)}
 }
 /* Notlösung, falls die.js am Handy keine Bereiche meldet (block bleibt -1): ruhige Liste aller fünf statt einer Zeile */
 .j-all .journey .j-line{opacity:1;transform:none;grid-area:auto;display:flex;gap:10px;align-items:baseline}
@@ -613,10 +648,26 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
   .probier .sec-head{padding-top:28px}
   .mini{padding-top:12px;gap:0}
   .mini-ov{font-size:var(--t5);line-height:1.45}
-  .mini-meta .lnk,.more summary{min-height:40px}
+  .mini-meta .lnk{min-height:34px}
+  .more summary{min-height:36px}
+  /* Kontaktkarte: Avatar oben rechts in der Ecke statt in einer eigenen Zeile (Text behält die volle Breite) */
+  .kcard{position:relative;grid-template-columns:minmax(0,1fr)}
+  .kcard .avatar{position:absolute;top:18px;right:18px;width:52px;height:52px}
+  .kcard .kname{padding-right:64px;min-height:52px;display:flex;align-items:center;margin-bottom:8px}
   .path h3{font-size:var(--t4)}
   .path p{font-size:var(--t5);line-height:1.45}
-  .spec summary{min-height:52px}
+  .spec summary{min-height:56px;padding-block:16px}
+  .spec .d-h{font:600 var(--t4)/1.3 var(--sans)}
+  .allg-box .d-h{font-size:var(--t3)}
+  .allg-box .allg tr{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:14px;padding:10px 0}
+  .allg-box .allg tbody th{margin:0;font-size:var(--t5);line-height:1.45}
+  .allg-box .allg td{font-size:var(--t5);line-height:1.45;color:var(--ink)}
+  /* Runde 3: am Handy eine Zeile pro Schicht (Nummer und Titel); die Erklärsätze stehen ab 721 px */
+  .path li{padding:7px 0 7px 16px;align-items:baseline}
+  .path-no{grid-row:auto}
+  .path p{display:none}
+  .notes li{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;padding:4px 0}
+  .notes small{display:inline}
   .notes li{padding:6px 0}
   .kcard{padding:20px;gap:14px}
   .kcard .actions{margin-top:14px}
@@ -709,37 +760,42 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 @keyframes vt-out{to{opacity:0}}
 @keyframes vt-in{from{opacity:0;transform:translateY(16px)}}
 ::view-transition-old(root){animation:vt-out .16s cubic-bezier(.4,0,1,1) both}
-::view-transition-new(root){animation:vt-in .28s cubic-bezier(.2,.8,.2,1) .06s both}
+::view-transition-new(root){animation:vt-in .28s cubic-bezier(.2,.8,.2,1) .16s both}
+/* Runde 3: die Kopfleiste wechselt ohne Überblendung (auf beiden Seiten gleich gebaut), der SP-17-Kasten bleibt an seinem Platz */
+::view-transition-old(kopf){animation:none;opacity:0}
+::view-transition-new(kopf){animation:none}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 
-/* ---------- Runde 2 (N3): Band „Sofort ausprobieren.“ (ersetzt „Im Detail.“) ----------
-   Drei Kacheln für das, was direkt im Browser läuft. Höchstens ein halber Bildschirm; am Handy seitlich wischbar.
-   Bild gedämpft (nie heller als .82), damit kein heller Fleck die dunkle Welt bricht. */
+/* ---------- Band „Sofort ausprobieren.“ (Runde 3: drei kleine Bildschirme statt drei gleicher Karten) ----------
+   Kein Kartenrahmen: oben ein eigenes Vorschaubild (640x320, bewusst gewählter Ausschnitt, je unter 12 KB), darunter frei
+   Pin, Name, ein Satz. Das Bild ist gedämpft und wird beim Zeigen hell (nie heller als die dunkle Welt erlaubt: 1,0 auf
+   dunklen Motiven). Am Handy seitlich wischbar; mit Tastatur holt sheet.js die fokussierte Kachel ins Bild. */
 .probier{padding-bottom:clamp(32px,4vw,56px)}
-.probier .sec-head{padding-top:clamp(40px,5vw,72px);margin-bottom:var(--sp-m)}
+.probier .sec-head{padding-top:clamp(24px,2.6vw,36px);margin-bottom:var(--sp-m)}
 .try{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-m);contain:paint;padding:6px;margin:-6px} /* contain:paint: ohne das wird die Seite unter 1024px seitlich verschiebbar (WCAG 1.4.10); Rand und Gegenrand lassen dem Fokusring Platz */
-.try-a{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;border:1px solid var(--line2);border-radius:8px;background:var(--s1);color:var(--ink);text-decoration:none;overflow:hidden;transition:border-color .25s var(--ease),background .25s var(--ease)}
-.try-img{display:block;aspect-ratio:16/5;overflow:hidden;border-bottom:1px solid var(--line2);background:var(--s2)}
-.try-img img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;filter:brightness(.52) saturate(.85);transition:filter .35s var(--ease),transform .5s var(--ease)}
-.try-top{display:flex;align-items:center;gap:12px;padding:16px 18px 0}
+.try-a{display:grid;grid-template-rows:auto auto auto 1fr;height:100%;color:var(--ink);text-decoration:none;border-radius:6px}
+.try-img{position:relative;display:block;aspect-ratio:5/2;overflow:hidden;border:1px solid var(--line3);border-radius:6px;background:var(--s2)}
+.try-img img{width:100%;height:100%;object-fit:cover;filter:brightness(.62) saturate(.8);transition:filter .45s var(--ease),transform .7s cubic-bezier(.16,1,.3,1)}
+.try-img::after{content:"";position:absolute;inset:auto 0 0 0;height:2px;background:var(--acc);transform:scaleX(0);transform-origin:0 50%;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.try-top{display:flex;align-items:center;gap:12px;padding:16px 0 0}
 .try-n{font:800 var(--t3)/1.1 var(--sans);letter-spacing:-.02em}
-.try-t{padding:8px 18px 0;font-size:var(--t5);line-height:1.5;color:var(--ink2)}
-.try-go{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 14px}
-.try-arr{width:9px;height:9px;border-top:2px solid var(--acc);border-right:2px solid var(--acc);transform:rotate(45deg);transition:transform .25s var(--ease)}
-.try-a:hover{border-color:var(--acc);background:var(--s2)}
-.try-a:hover .try-img img{filter:brightness(.82) saturate(1);transform:scale(1.03)}
+.try-arr{width:9px;height:9px;margin-left:auto;border-top:2px solid var(--acc);border-right:2px solid var(--acc);transform:rotate(45deg);transition:transform .25s var(--ease)}
+.try-t{padding:6px 0 0;font-size:var(--t5);line-height:1.5;color:var(--ink2);max-width:40ch}
+.try-go{display:flex;align-items:center;padding:8px 0 4px}
+.try-a:hover .try-img img,.try-a:focus-visible .try-img img{filter:none;transform:scale(1.04)}
+.try-a:hover .try-img::after,.try-a:focus-visible .try-img::after{transform:none}
+.try-a:hover .try-n{color:var(--acc-h)}
 .try-a:hover .try-arr{transform:translateX(4px) rotate(45deg)}
-.try-a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.try-a:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 @media (max-width:760px){
-  .try{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:8px;margin-inline:calc(-1 * var(--inl));padding-inline:var(--inl);scroll-padding-inline:var(--inl)}
+  .try{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:8px;margin-inline:calc(-1 * var(--inl));padding-inline:var(--inl);scroll-padding-inline:var(--inl)}
   .try-i{scroll-snap-align:start}
-  .try-img{aspect-ratio:16/6}
 }
-/* Auftritt einmal beim Hereinscrollen (sheet.js setzt .is-wait, dann .is-in): Kacheln und Zeilen nacheinander */
-.try.is-wait>*,.rest-grid.is-wait .mini{opacity:0;transform:translateY(18px)}
-.try.is-wait.is-in>*,.rest-grid.is-wait.is-in .mini{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
-.try.is-wait.is-in>:nth-child(2),.rest-grid.is-wait.is-in .mini:nth-child(2){transition-delay:.1s}
-.try.is-wait.is-in>:nth-child(3),.rest-grid.is-wait.is-in .mini:nth-child(3){transition-delay:.2s}
+/* Auftritt einmal beim Hereinscrollen (sheet.js setzt .is-wait, dann .is-in): nur die Zeilen von „Weitere Projekte“ */
+.rest-grid.is-wait .mini{opacity:0;transform:translateY(18px)}
+.rest-grid.is-wait.is-in .mini{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
+.rest-grid.is-wait.is-in .mini:nth-child(2){transition-delay:.1s}
+.rest-grid.is-wait.is-in .mini:nth-child(3){transition-delay:.2s}
 .rest-grid.is-wait.is-in .mini:nth-child(4){transition-delay:.3s}
 .rest-grid.is-wait.is-in .rest-col+.rest-col .mini{transition-delay:.05s}
 .rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(2){transition-delay:.15s}

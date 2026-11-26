@@ -18,12 +18,9 @@
     if (subs.length) raf = requestAnimationFrame(frame); else last = 0;
   }
   function wake() { if (!raf && subs.length && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
-  function now() { return performance.now(); }
-  now.valueOf = now; /* funktioniert als Funktion und als Zahl */
   window.SPClock = {
     on: function (fn) { if (subs.indexOf(fn) < 0) subs.push(fn); wake(); },
-    off: function (fn) { var i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); },
-    now: now
+    off: function (fn) { var i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }
   };
   document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); });
 
@@ -59,8 +56,9 @@
     setTimeout(go, 3000); /* Notnagel, falls keine Meldung kommt */
   }
 
-  /* ---------- Scroll-Spy: aktueller Abschnitt (.is-on) und aktueller Pin (sp:here, Pin am Chip) ----------
-     Abschnitte tragen data-page (Bühne, Aussage, Hauptprojekte, jeder Kurzeintrag, Arbeitsweise, Daten, Kontakt). */
+  /* ---------- Scroll-Spy: aktueller Abschnitt (.is-on) und aktueller Pin (.is-here, aria-current) ----------
+     Abschnitte tragen data-page (Bühne, Aussage, Hauptprojekte, jeder Kurzeintrag, Arbeitsweise, Daten, Kontakt).
+     Läuft im selben Bild wie die Bewegung (onScroll unten), nicht mit eigenem Listener. */
   var pages = $$("[data-page]");
   var curPage = null, curPin = "";
   var pinEls = $$(".pin");
@@ -82,15 +80,8 @@
         a.classList.toggle("is-here", on);
         if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
       });
-      document.dispatchEvent(new CustomEvent("sp:here", { detail: { pin: pin ? +pin : 0 } }));
     }
   }
-  var tick = false, ready = false;
-  addEventListener("scroll", function () {
-    if (ready && !tick) { tick = true; requestAnimationFrame(function () { tick = false; spy(); }); }
-  }, { passive: true });
-  addEventListener("resize", function () { BAND_H = 0; if (ready) spy(); });
-  afterFirstFrame(function () { ready = true; spy(); });
 
   /* ---------- Pins: Hover/Fokus/Klick -> sp:pin (die.js hört zu) ---------- */
   var pinState = {};
@@ -210,31 +201,36 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
-  /* ---------- S1 Fahrt in den Chip ----------
-     Breit (ab 1000px): die ganze Bühne ist angeheftet (220svh), Fortschritt p wie in die.js:
-       p = -top / (Höhe Bühne - Höhe Inneres); 0–0,12 Ruhe, Titel tritt 0,06–0,22 zurück, Zeilen 1–5 passend zu den
-       Blöcken (0,30/0,45/0,55/0,65/0,75), ab 0,85 die Schlusszeile, ab 0,9 einmal das Lauflicht der Pins.
-     Schmal: die Karte scrollt normal weg (erster Bildschirm bleibt die Visitenkarte); angeheftet wird die Bühne so,
-       dass der Chip knapp unter der Kopfleiste steht und eine Zeile darunter (negative top-Lage), für 40svh. q = 0..1 über
-       diese Strecke samt Vorlauf. Passt Chip + Zeile nicht ins Fenster (z. B. Handy quer), gibt es keine Fahrt. */
+  /* ---------- S1 Fahrt in den Chip (Runde 3) ----------
+     Strecke (Schnittstelle 1): breit (ab 1000px) ist #datenblatt 340svh hoch, das Innere .stage (100svh) bleibt
+     240svh angeheftet. Schmal bleibt die Bühne ab dem Anfang angeheftet, Haftstrecke 180svh (--jspan, sheet.css).
+     Den Fortschritt p und den Bereich block meldet allein die.js (sp:journey {p, block, lid, hold, end, open}, Runde 3);
+     Zeilen hängen an block, die Deckel-Zeile an lid, die Schlusszeile an end, das Lauflicht an open (Schwellen von P2,
+     runde3/chip-bericht.md). Meldet die.js nur {p, block} (Stand Runde 2), gelten die Ersatzwerte aus JT.
+     Was sheet.js selbst aus p ableitet, steht in JT (eine Stelle zum Nachstellen):
+       Karte tritt zurück (breit/schmal), Chip rückt am Handy unter die Kopfleiste, Deckel-Zeile (nur breit) ab „lidW“,
+       Lauflicht ab „seq“ (die beiden letzten nur, wenn die.js lid/open nicht meldet).
+     Zeile: block 0–4 = Bereich; block −1 vor der Mitte = Karte bzw. Deckel, nach der Mitte = Schlusszeile.
+     Schmal vor dem Deckel: die Erklärzeile „SP-17 steht für …“ (.j-cap). Passt der Inhalt nicht ins Fenster
+     (z. B. Handy quer, vergrößerte Textabstände), gibt es keine Fahrt, sondern die ruhige Übersicht. */
+  var JT = { cardW: [0.02, 0.10], cardN: [0.01, 0.12], shift: 0.13, lidW: 0.1, seq: 0.97 };
   var host = $("#datenblatt"), stage = host && $(".stage", host), smain = host && $(".stage-main", host);
   var head = host && $(".hero-head", host), chipEl = $("#chip"), jbox = host && $(".journey-box", host);
   var jl = host ? $$(".j-line", host) : [], jend = host && $(".journey-end", host);
   var fitPins = null; /* Pin-Namen am Gehäuse passen? (unten, beim ResizeObserver) */
-  var J = { mode: "", span: 1, shift: 0, grid: false, cur: -2, a: 1, k: -1, end: false, gone: false, all: false };
-  var BOUNDS_W = [0.30, 0.45, 0.55, 0.65, 0.75, 0.85];
+  var J = { mode: "", span: 1, shift: 0, cur: -2, a: 1, k: -1, gone: false, cap: false };
   var jcount = host && $(".jc-v", host), jlid = host && $(".journey-lid", host), pinout = chipEl && $(".pinout", chipEl);
   var LID = 6; /* Zeilen-Index der Deckel-Zeile; 0–4 Bereiche, 5 Schluss, -1 keine (Karte steht) */
 
-  /* Runde 2 (N3): die Karte tritt nur über Deckkraft zurück (CSS-Variable --ha), nie visibility/display:
+  /* Die Karte tritt nur über Deckkraft zurück (CSS-Variable --ha), nie visibility/display:
      so bleibt sie in der Tab-Reihenfolge (2.4.3), :focus-within holt sie sofort zurück. */
   function resetHead() { if (host) { host.style.removeProperty("--ha"); host.classList.remove("j-gone"); } J.a = 1; J.gone = false; }
   function setMode() {
     if (!host || !stage || !smain || !jbox || !jl.length) return;
-    host.classList.remove("is-journey", "jm-wide", "jm-narrow", "j-live", "j-run", "j-all");
+    host.classList.remove("is-journey", "jm-wide", "jm-narrow", "j-live", "j-run", "j-cap");
     pinEls.forEach(function (a) { a.classList.remove("is-blk"); });
     ["--jy", "--jlt", "--cclip"].forEach(function (v) { host.style.removeProperty(v); });
-    resetHead(); J.mode = ""; J.cur = -2; J.k = -1; J.all = false;
+    resetHead(); J.mode = ""; J.cur = -2; J.k = -1; J.cap = false;
     if (REDUCE) return;
     var wide = innerWidth >= 1000, avail = innerHeight - bandH();
     host.classList.add("is-journey", wide ? "jm-wide" : "jm-narrow");
@@ -245,8 +241,7 @@
       /* Chip rückt nach oben (Abstand 8 px unter die Kopfleiste); darunter die Zeile bzw. am Handy die Pin-Knöpfe */
       var grid = pinout && getComputedStyle(pinout).display === "grid";
       J.shift = Math.max(0, chipEl.offsetTop - 8);
-      var jlh = parseFloat(getComputedStyle(host).getPropertyValue("--jlh")) || 150;
-      J.grid = grid;
+      var jlh = parseFloat(getComputedStyle(host).getPropertyValue("--jlh")) || 140;
       var lt = grid ? chipEl.offsetTop + pinout.offsetTop - 2 : chipEl.offsetTop + chipEl.offsetHeight + 12;
       var need = lt - J.shift + jlh + (grid ? pinout.offsetHeight + 8 : 0);
       if (need > avail) { host.classList.remove("is-journey", "jm-narrow"); return; }
@@ -258,7 +253,7 @@
     J.span = Math.max(1, host.offsetHeight - stage.offsetHeight);
   }
   /* Schmal: liegt ein fokussiertes Element der Bühne (Pin-Knopf, Zeile) gerade außerhalb des angehefteten Fensters,
-     an das Ende der Fahrt scrollen, wo Chip, Zeile und alle elf Knöpfe stehen (2.4.11). Die Karte regelt N2. */
+     an das Ende der Fahrt scrollen, wo Chip, Zeile und alle elf Knöpfe stehen (2.4.11). Die Karte regelt der Block oben. */
   if (host) host.addEventListener("focusin", function (e) {
     if (J.mode !== "narrow" || !stage || (head && head.contains(e.target))) return;
     var r = e.target.getBoundingClientRect(), s = stage.getBoundingClientRect();
@@ -269,41 +264,32 @@
   function goLive() { /* Übergänge der Zeilen erst nach dem ersten Bild im neuen Modus einschalten */
     if (J.mode) requestAnimationFrame(function () { requestAnimationFrame(function () { if (J.mode) host.classList.add("j-live"); }); });
   }
-  /* Fortschritt wie in die.js (readP): p = -top / (Höhe Bühne - Höhe .stage). Nur Rückfall, wenn die.js nichts meldet. */
-  function journeyP(r) {
-    var span = J.span; if (!(span > innerHeight * 0.2)) span = innerHeight;
-    return clamp(-r.top / span, 0, 1);
+  /* Letzte Meldung von die.js. Kommt (noch) keine, zählt die Lage der Bühne, und es gibt nur Karte, Deckel und Schluss. */
+  var dieJ = null;
+  document.addEventListener("sp:journey", function (e) { dieJ = e.detail || null; queue(); });
+  function readJ(r) {
+    var d = dieJ && typeof dieJ.p === "number" ? dieJ : { p: clamp(-r.top / (J.span > innerHeight * 0.2 ? J.span : innerHeight), 0, 1), block: -1 };
+    var full = typeof d.end === "boolean"; /* Runde-3-die.js: lid, end, open werden gemeldet */
+    return { p: d.p, block: typeof d.block === "number" ? d.block : -1, full: full,
+      lid: full ? +d.lid || 0 : -1, end: full ? d.end : d.p >= 0.5, open: full ? !!d.open : d.p >= JT.seq };
   }
-  function lineAt(p) {
-    var i = p >= 0.2 ? LID : -1;
-    for (var k = 0; k < BOUNDS_W.length; k++) if (p >= BOUNDS_W[k]) i = k;
-    return i;
-  }
-  /* Zeile wählen: an sp:journey (Schnittstelle 1, Desktop und Handy): block 0–4 = Bereich, sonst nach p Deckel oder
-     Schluss. Ohne Meldungen von die.js: eigene Schwellen aus demselben Fortschritt. */
-  var dieJ = null, dieBlocks = false;
-  document.addEventListener("sp:journey", function (e) {
-    dieJ = e.detail || null;
-    if (dieJ && dieJ.block >= 0) dieBlocks = true;
-    if (mReady && J.mode && host) renderJourney(host.getBoundingClientRect());
-  });
-  function pickLine(p) {
-    if (dieJ && window.SPDie) {
-      if (dieJ.block >= 0 && dieJ.block <= 4) return dieJ.block;
-      p = dieJ.p;
-      if (p >= 0.85) return 5;
-      if (J.mode === "narrow" && !dieBlocks && p >= 0.35) return 5; /* Handy, alte die.js: ruhige Liste (j-all) statt leer */
-      return p >= 0.2 ? LID : -1;
-    }
-    return lineAt(p);
+  function lineOf(d) {
+    if (d.block >= 0 && d.block <= 4) return d.block;
+    if (d.end) return 5;
+    /* Schmal steht bis zum ersten Bereich die Erklärzeile (der Deckel geht dort sichtbar am Chip auf, während der
+       Chip nach oben rückt); breit kommt mit dem Deckel die Zeile „Deckel auf.“ */
+    if (J.mode !== "wide") return -1;
+    if (d.full) return d.lid > 0 ? LID : -1;
+    return d.p >= JT.lidW ? LID : -1;
   }
   function setCount(txt) { if (jcount && jcount.textContent !== txt) jcount.textContent = txt; }
   function renderJourney(r) {
     if (!J.mode) return;
-    var p = journeyP(r), wide = J.mode === "wide";
-    if (dieJ && window.SPDie && typeof dieJ.p === "number") p = dieJ.p;
-    /* Karte: breit 0,06–0,22 aus; schmal schiebt sie sich bis 0,26 nach oben weg, der Chip rückt unter die Kopfleiste */
-    var a = wide ? 1 - sstep(0.05, 0.19, p) : 1 - sstep(0.02, 0.2, p);
+    var d = readJ(r), p = d.p, wide = J.mode === "wide";
+    /* Karte: breit blendet sie aus und rückt etwas zurück; schmal schiebt sie sich nach oben weg. Mit der die.js aus
+       Runde 3 hängt beides am Deckel (lid 0 -> 1): die Karte ist weg, bevor er ganz offen ist, der Chip steht oben,
+       wenn er offen ist. Ohne lid gelten die Ersatzwerte aus JT. */
+    var cw = wide ? JT.cardW : JT.cardN, a = d.full ? 1 - sstep(0, 0.8, d.lid) : 1 - sstep(cw[0], cw[1], p);
     if (Math.abs(a - J.a) > 0.004 || (a === 1) !== (J.a === 1)) {
       J.a = a;
       if (a >= 1) resetHead();
@@ -312,14 +298,17 @@
       if (gone !== J.gone) { J.gone = gone; host.classList.toggle("j-gone", gone); }
     }
     if (!wide) {
-      var k = clamp(p / 0.26, 0, 1);
+      var k = d.full ? sstep(0, 1, d.lid) : clamp(p / JT.shift, 0, 1);
       if (Math.abs(k - J.k) > 0.001) {
         J.k = k;
         host.style.setProperty("--jy", (-J.shift * k).toFixed(1) + "px");
         host.classList.toggle("j-run", k > 0.02);
       }
     }
-    var i = pickLine(p);
+    var i = lineOf(d);
+    /* Schmal: solange noch kein Deckel offen ist und die Karte geht, steht die Erklärzeile im Platz der Begleitzeile */
+    var cap = !wide && i === -1 && p > 0.005;
+    if (cap !== J.cap) { J.cap = cap; host.classList.toggle("j-cap", cap); }
     if (i !== J.cur) {
       J.cur = i;
       jl.forEach(function (li, n) { li.classList.toggle("is-cur", n === i); });
@@ -333,25 +322,15 @@
       if (i >= 0 && i <= 4) setCount(jl[i].querySelector(".j-pins").textContent);
       else if (i === 5 && !seq.on) setCount("Pin 01–11");
       else if (i === LID || i === -1) setCount("");
-      if (i === 5 && !J.end) { J.end = true; if (!window.SPDie) fx("szene"); }
-      if (i >= 0 && i < 4) J.end = false;
     }
-    /* Handy mit alter die.js (keine Bereiche gemeldet): in der Mitte der Fahrt die ruhige Liste aller fünf */
-    if (!wide) {
-      var all = !dieBlocks && !!(dieJ && window.SPDie) && p >= 0.35 && p < 0.85;
-      if (all !== J.all) {
-        J.all = all; host.classList.toggle("j-all", all);
-        jl.forEach(function (li, n) { li.classList.toggle("is-cur", all || n === J.cur); });
-        if (jend) jend.classList.toggle("is-end", !all && J.cur === 5);
-      }
-    }
-    /* Lauflicht ab dem offenen Chip (p >= 0,97); Abbruch, wenn p zurückfällt oder die Bühne das Fenster verlässt */
-    if (p >= 0.97) startSeq();
-    if (seq.on && (p < 0.9 || r.bottom < innerHeight * (wide ? 0.85 : 0.5))) stopSeq();
+    /* Lauflicht am Ende der Fahrt; Abbruch, wenn p zurückfällt oder die Bühne das Fenster verlässt */
+    if (d.open && i === 5) startSeq(d.full);
+    if (seq.on && (!d.open || r.bottom < innerHeight * (wide ? 0.85 : 0.5))) stopSeq();
   }
 
-  /* Lauflicht: die elf Pins leuchten einmal der Reihe nach (sp:pin enter/leave, detail.auto = true).
-     Bricht ab, sobald jemand selbst einen Pin berührt oder weiterscrollt. Einmal pro Seitenbesuch. */
+  /* Lauflicht: die elf Pins leuchten einmal der Reihe nach (sp:pin enter/leave mit detail.auto = true, die.js bleibt
+     dabei stumm). Dazu genau ein Ton zum Start („szene“), keine elf Einzeltöne. Bricht ab, sobald jemand selbst einen
+     Pin berührt oder weiterscrollt. Einmal pro Seitenbesuch. */
   var seq = { on: false, done: false, k: 0, lit: null, t: 0 };
   var pinsByNo = pinEls.slice().sort(function (x, y) { return +x.getAttribute("data-pin") - +y.getAttribute("data-pin"); });
   function sendPin(a, state) {
@@ -366,10 +345,10 @@
     setCount("Pin " + seq.lit.getAttribute("data-pin").padStart(2, "0") + " / 11");
     seq.t = setTimeout(seqStep, 130);
   }
-  function startSeq() {
+  function startSeq(dieSounds) {
     if (seq.done || REDUCE || !pinsByNo.length) return;
     seq.done = true; seq.on = true; seq.k = 0;
-    if (!window.SPDie) fx("pin"); /* die neue die.js meldet „pin“ selbst */
+    if (!dieSounds) fx("szene"); /* die.js aus Runde 3 meldet diesen einen Ton selbst (bei open) */
     seqStep();
   }
   function stopSeq(except) {
@@ -403,10 +382,13 @@
   addScene($(".path"), 0.62);
   addScene($("#kchip"), 0.4);
 
+  /* Ein einziger Scroll- und ein einziger Resize-Listener für Scroll-Spy, Fahrt und Szenen-Meldungen.
+     queue() bündelt Scrollen und Meldungen von die.js zu genau einem Durchgang pro Bild. */
   function onScroll() {
     var vh = innerHeight, r = host ? host.getBoundingClientRect() : null, i, s, b, c;
     var rs = [];
     if (!REDUCE) for (i = 0; i < scenes.length; i++) rs.push(scenes[i].el.getBoundingClientRect());
+    spy();
     if (r) renderJourney(r);
     for (i = 0; i < rs.length; i++) {
       s = scenes[i]; b = rs[i];
@@ -417,9 +399,10 @@
     }
   }
   var mTick = false, mReady = false;
-  addEventListener("scroll", function () {
+  function queue() {
     if (mReady && !mTick) { mTick = true; requestAnimationFrame(function () { mTick = false; onScroll(); }); }
-  }, { passive: true });
+  }
+  addEventListener("scroll", queue, { passive: true });
   /* Größenwechsel: neu messen nur bei anderer Breite oder deutlich anderer Höhe. Am Handy ändert die
      ein- und ausfahrende Adressleiste ständig die Fensterhöhe; das darf die angeheftete Bühne nicht verschieben. */
   var rzT = 0, rzW = 0, rzH = 0; /* Fenstermaße erst nach dem ersten Bild lesen: innerWidth erzwingt sonst ein Layout */
@@ -427,9 +410,10 @@
     if (!mReady) return;
     clearTimeout(rzT);
     rzT = setTimeout(function () {
-      if (innerWidth === rzW && Math.abs(innerHeight - rzH) < 160) return;
+      BAND_H = 0;
+      if (innerWidth === rzW && Math.abs(innerHeight - rzH) < 160) { onScroll(); return; }
       rzW = innerWidth; rzH = innerHeight;
-      BAND_H = 0; if (fitPins) fitPins(); setMode(); fitFeats(); onScroll(); goLive();
+      if (fitPins) fitPins(); setMode(); fitFeats(); onScroll(); goLive();
     }, 160);
   });
   /* Einrichten in drei kleinen Tasks hintereinander (jeder braucht ein Layout), damit keiner lang wird */
@@ -440,10 +424,10 @@
     setTimeout(function () {
       fitFeats();
       setTimeout(function () {
-        /* Bereits weit unten (Neuladen, Anker): Szenen, die schon durch sind, nicht nachträglich melden */
+        /* Bereits weit unten (Neuladen, Anker): Szenen, die schon durch sind, nicht nachträglich melden, Lauflicht nicht nachholen */
         var vh = innerHeight;
         scenes.forEach(function (s) { var b = s.el.getBoundingClientRect(); if ((vh - b.top) / (vh + b.height) >= s.at) s.armed = false; });
-        if (host && J.mode && journeyP(host.getBoundingClientRect()) >= 0.9) { J.end = true; seq.done = true; }
+        if (host && J.mode && host.getBoundingClientRect().bottom < vh) seq.done = true;
         mReady = true; onScroll(); goLive();
       }, 0);
     }, 0);
@@ -467,8 +451,9 @@
         return false;
       });
       if (tight) chipEl.classList.add("pins-list");
-      if (tight !== fitPins.was) { fitPins.was = tight; if (fitPins.seen) dispatchEvent(new Event("resize")); } /* die.js misst den Chip neu */
-      fitPins.seen = true;
+      /* die.js misst den Chip über seinen eigenen ResizeObserver neu (die Liste ändert die Höhe des Chips);
+         gibt es SPDie.remeasure (Vorschlag an P2), wird es zusätzlich gerufen. Kein künstliches resize mehr. */
+      if (tight !== fitPins.was) { fitPins.was = tight; if (window.SPDie && typeof SPDie.remeasure === "function") SPDie.remeasure(); }
     }
     fitPins = pinsFit; fitPins.was = false;
     var ro = new ResizeObserver(function () {
@@ -491,11 +476,12 @@
     if (mq.addEventListener) mq.addEventListener("change", sync);
   })();
 
-  /* ---------- Einmalige Auftritte: Kacheln „Sofort ausprobieren“ und Zeilen „Weitere Projekte“ ----------
-     Erst JS versteckt (.is-wait), beim Hereinscrollen einmal nacheinander (.is-in). Ohne JS oder reduziert: steht da. */
+  /* ---------- Einmaliger Auftritt: Zeilen „Weitere Projekte“ (eine Liste, die als Liste erscheint) ----------
+     Erst JS versteckt (.is-wait), beim Hereinscrollen einmal nacheinander (.is-in). Ohne JS oder reduziert: steht da.
+     Runde 3: das Band „Sofort ausprobieren“ steht sofort (kein Baukasten-Auftritt). */
   afterFirstFrame(function () {
     if (REDUCE || !("IntersectionObserver" in window)) return;
-    $$(".try, .rest-grid").forEach(function (g) {
+    $$(".rest-grid").forEach(function (g) {
       if (g.getBoundingClientRect().top < innerHeight) return; /* schon im Bild: nicht verstecken */
       g.classList.add("is-wait");
       var io = new IntersectionObserver(function (en) {
@@ -520,14 +506,46 @@
       var on = false;
       tr.addEventListener("pointerenter", function () {
         if (!chipSeen) return;
-        stopSeq(); on = true; pin.classList.add("is-on"); firePin(pin, "enter");
-        if (!window.SPDie) fx("pin"); /* die neue die.js meldet „pin“ selbst */
+        stopSeq(); on = true; pin.classList.add("is-on"); firePin(pin, "enter"); /* den Ton „pin“ macht die.js */
       });
       tr.addEventListener("pointerleave", function () {
         if (!on) return;
         on = false; pin.classList.remove("is-on"); firePin(pin, "leave");
       });
     });
+  })();
+
+  /* ---------- Band „Sofort ausprobieren“: Tastaturfokus holt die Kachel ins Bild (am Handy seitlich wischbar) ---------- */
+  (function () {
+    var band = $(".try"); if (!band) return;
+    band.addEventListener("focusin", function (e) {
+      var li = e.target.closest && e.target.closest(".try-i");
+      if (!li || band.scrollWidth <= band.clientWidth + 1) return;
+      var pad = parseFloat(getComputedStyle(band).paddingLeft) || 0;
+      var x = Math.max(0, Math.round(band.scrollLeft + li.getBoundingClientRect().left - band.getBoundingClientRect().left - pad));
+      try { band.scrollTo({ left: x, behavior: REDUCE ? "auto" : "smooth" }); } catch (er) { band.scrollLeft = x; }
+    });
+  })();
+
+  /* ---------- Finale-Bühne (Schnittstelle 2): die Haftstrecke steht in sheet.css (html.js, Bewegung erlaubt, nicht bei
+     data-fin="off", das die.js ohne WebGL oder auf schwachen Geräten setzt). Hier nur der Sprung zur Karte. ---------- */
+  /* Wer „Kontakt“ wählt (Kopfleiste, Suche, Anker beim Laden), landet an der Karte, nicht vor der Finale-Bühne */
+  (function () {
+    var sec = $("#kontakt"), kh = sec && $(".sec-head", sec);
+    if (!sec || !kh) return;
+    function toCard(smooth) {
+      var y = Math.round(scrollY + kh.getBoundingClientRect().top - bandH() + 1);
+      try { scrollTo({ top: y, behavior: smooth && !REDUCE ? "smooth" : "instant" }); } catch (e) { scrollTo(0, y); }
+      try { sec.focus({ preventScroll: true }); } catch (e) {}
+    }
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#kontakt"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      if (location.hash !== "#kontakt") history.pushState(null, "", "#kontakt");
+      toCard(true);
+    });
+    if (location.hash === "#kontakt") afterFirstFrame(function () { setTimeout(function () { toCard(false); }, 0); });
   })();
 
   /* ---------- Adresse kopieren ---------- */
@@ -566,28 +584,8 @@
     d.addEventListener("toggle", function () { if (mReady) fx("klick"); });
   });
 
-  /* ---------- S5 Seitenwechsel: Pin-Kasten des Projekts wandert in den Kopf der Unterseite ----------
-     Standard (CSS): der SP-17-Kasten der Kopfleiste heißt „pinbox“. Führt der Klick aus einem Projekt auf eine
-     Unterseite, bekommt kurz vor dem Wechsel stattdessen dessen Pin-Kasten den Namen. */
-  (function () {
-    var brandPn = $(".brand-pn"), lastLink = null;
-    document.addEventListener("click", function (e) {
-      var a = e.target.closest && e.target.closest("a[href]");
-      lastLink = a && a.closest(".feat, .mini") ? a : null;
-    }, true);
-    addEventListener("pageswap", function (e) {
-      if (!e.viewTransition || !lastLink || !e.activation || !e.activation.entry) return;
-      if (e.activation.entry.url !== lastLink.href) return;
-      var box = $(".pinlead", lastLink.closest(".feat, .mini"));
-      if (!box || !brandPn) return;
-      brandPn.style.viewTransitionName = "none";
-      box.style.viewTransitionName = "pinbox";
-    });
-    addEventListener("pageshow", function () {
-      if (brandPn) brandPn.style.viewTransitionName = "";
-      $$(".pinlead").forEach(function (b) { b.style.viewTransitionName = ""; });
-    });
-  })();
+  /* ---------- S5 Seitenwechsel: nur noch CSS (sheet.css, notes.css). Runde 3: kein Pin-Kasten fliegt mehr in die
+     Überschrift der Unterseite (verzerrter Block, Doppelbelichtung); die Kopfleiste steht, die Seite blendet in Folge. ---------- */
 
   /* ---------- Datenblatt drucken (das eigene Druck-Layout liefert WP4) ---------- */
   var pr = $("#drucken");
