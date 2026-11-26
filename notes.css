@@ -130,16 +130,18 @@ pre .t,pre .ty{color:#8BE9FD}pre .c,pre .com{color:var(--ink2);font-style:italic
 /* Seitenwechsel (WP3): View Transitions zur Startseite und zurück. Die Kopfleiste bleibt stehen, der SP-17-Kasten
    wandert an seinen Platz (auf der Startseite heißt er genauso). Browser ohne Unterstützung wechseln normal. */
 @view-transition{navigation:auto}
-/* Runde 2: Kopfleiste steht (gleich gebaut), der Pin-Kasten der Startseite fliegt in die Überschrift; altes Bild 160 ms aus,
-   neues 280 ms (60 ms später) aus 16 px Weg, keine Doppelbelichtung. */
+/* Runde 3: Die Kopfleiste steht (auf allen Seiten gleich gebaut) und wechselt ohne Überblendung; der SP-17-Kasten bleibt
+   an seinem Platz. Nichts fliegt in die Überschrift (das gab einen verzerrten Block). Die Seite selbst blendet in Folge:
+   altes Bild 160 ms aus, erst danach das neue 280 ms aus 16 px Weg, so liegen nie zwei Überschriften übereinander. */
 .topband{view-transition-name:kopf}
-main article>h1{view-transition-name:pinbox}
+.brand-pn{view-transition-name:pinbox}
 ::view-transition-group(*){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-::view-transition-old(pinbox),::view-transition-new(pinbox){animation-duration:.34s;height:100%;object-fit:contain;object-position:0 50%}
+::view-transition-old(kopf){animation:none;opacity:0}
+::view-transition-new(kopf){animation:none}
 @keyframes vt-out{to{opacity:0}}
 @keyframes vt-in{from{opacity:0;transform:translateY(16px)}}
 ::view-transition-old(root){animation:vt-out .16s cubic-bezier(.4,0,1,1) both}
-::view-transition-new(root){animation:vt-in .28s cubic-bezier(.2,.8,.2,1) .06s both}
+::view-transition-new(root){animation:vt-in .28s cubic-bezier(.2,.8,.2,1) .16s both}
 /* Sprungziel leuchtet einmal kurz auf (nur Farbe) */
 @keyframes tgt{0%,25%{color:var(--acc-h);text-shadow:0 0 22px rgba(189,147,249,.55)}100%{color:var(--ink);text-shadow:0 0 0 rgba(189,147,249,0)}}
 :target:is(h1,h2,h3,h4){animation:tgt 1.2s var(--ease) .12s both}

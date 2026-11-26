@@ -15,15 +15,25 @@ html{background:var(--ground);-webkit-text-size-adjust:100%;scrollbar-color:#444
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink-body);font:400 1.0625rem/1.65 var(--sans);-webkit-font-smoothing:antialiased}
 ::selection{background:#44475A;color:var(--ink)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-.nav{background:var(--ground);border-bottom:1px solid var(--hair)}
-.nav .in{width:var(--col);margin:0 auto;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px}
-.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none}
-.brand .mark{color:var(--acc);flex:none}
-.brand-pn{display:grid;place-items:center;height:28px;padding:0 8px;border:1px solid var(--acc);border-radius:2px;background:var(--ground-2);font:700 .8125rem/1 var(--mono)}
-.brand-n{font:600 .9375rem/1 var(--sans)}
-.brand:hover .brand-n{color:var(--acc-h)}
-.nav .id{margin:0;color:var(--ink-2);font:500 .75rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.nav :focus-visible{outline-offset:2px}
+/* Kopfleiste (Runde 3): dieselbe wie auf Startseite und Unterseiten (Marke links, drei Bereiche, Sprache; am Handy „Kontakt“) */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.topband{position:sticky;top:0;z-index:40;height:56px;display:flex;align-items:center;gap:8px;padding:0 max(16px,calc((100% - 1320px) / 2),3.4vw);background:var(--ground);border-bottom:1px solid var(--hair);font:500 .875rem/1 var(--sans)}
+.topband a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;color:var(--ink-2);text-decoration:none;transition:color .2s cubic-bezier(.2,.8,.2,1)}
+.topband a:hover{color:var(--ink)}
+.topband :focus-visible{outline-offset:-2px}
+.brand{margin-left:-10px;color:var(--ink)!important}
+.mark{color:var(--acc);flex:none}
+.brand-pn{display:grid;place-items:center;height:28px;padding:0 8px;border:1px solid var(--acc);border-radius:2px;background:var(--ground-2);font:700 .8125rem/1 var(--mono);color:var(--ink);letter-spacing:.02em}
+.brand-n{font:600 .9375rem/1 var(--sans);color:var(--ink)}
+.tb-nav{display:flex;margin-left:auto}
+.tb-nav a{position:relative}
+.tb-nav a::after{content:"";position:absolute;left:10px;right:10px;bottom:9px;height:1px;background:var(--acc);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.tb-nav a:hover::after,.tb-nav a:focus-visible::after{transform:scaleX(1)}
+.tb-tools{display:flex;align-items:center;margin-left:8px;padding-left:8px;border-left:1px solid var(--hair);margin-right:-10px}
+.tb-k{display:none!important}
+@media (max-width:899px){.tb-nav{display:none}.tb-tools{margin-left:auto}.tb-k{display:flex!important}}
+@media (max-width:420px){.brand-n{display:none}.topband a{padding:0 8px}}
+@media (max-width:360px){.topband .mark{display:none}.topband a{padding:0 6px}}
 main{flex:1;width:var(--col);margin:0 auto;padding:clamp(40px,8vw,88px) 0 64px}
 h1{margin:0;max-width:16ch;font:800 clamp(2.4rem,6.4vw,4.25rem)/1.02 var(--sans);font-stretch:105%;letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
 p.t{margin:20px 0 0;max-width:62ch;text-wrap:pretty}
@@ -32,7 +42,7 @@ p.t{margin:20px 0 0;max-width:62ch;text-wrap:pretty}
 .meter-svg{display:block;width:100%;height:auto;overflow:visible}
 .m-chip{fill:var(--ground-2);stroke:var(--hair-strong);stroke-width:1.5}
 .m-fase{fill:var(--ground-3)}
-.m-pins rect{fill:#FFB86C}
+.m-pins path{fill:none;stroke:#FFB86C;stroke-width:2;stroke-linecap:square}
 .m-empty{fill:none;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:3 3}
 .m-pinno{font:600 13px var(--mono);fill:var(--acc)}
 .m-lead{fill:none;stroke-width:3;stroke-linecap:round}
@@ -69,4 +79,4 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;border-top:1p
 footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);text-underline-offset:.22em}
 footer a:hover{color:var(--acc-h)}
 @media (forced-colors:active){.btn{border:2px solid ButtonText}}
-@media (max-width:520px){.nav .id{display:none}.meter figcaption{font-size:.75rem}}
+@media (max-width:520px){.meter figcaption{font-size:.75rem}}
