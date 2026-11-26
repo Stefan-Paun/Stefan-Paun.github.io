@@ -8,6 +8,9 @@
 
    Easter Eggs: Tastenfolge ↑↑↓↓←→←→BA schaltet den Testmodus des Chips (sp:test {on}); versteckte Befehle in
    der Suche (#pq, exakt eingeben und Enter): selbsttest, ton, qr, rev, sudo (englisch auch selftest, sound).
+   Eine Spur statt eines Rätsels: „Kein Treffer“ (sheet.js) nennt sudo, sudo nennt selbsttest, der Selbsttest
+   nennt die übrigen Befehle und die Tastenfolge. Jeder Befehl zeigt eine sichtbare Meldung.
+   Handy (ohne Hover, ohne Tastatur): langes Drücken auf das Signet „SP-17“ in der Kopfleiste startet den Selbsttest.
    Läuft ohne Fehler, auch wenn Elemente fehlen. Beim Laden nur Listener anmelden, keine Messungen. */
 (function () {
   "use strict";
@@ -15,14 +18,18 @@
   var T = EN ? {
     snd: "Sound", sndOn: "Sound on", sndOff: "Sound off", sndOnT: "Turn sound on", sndOffT: "Turn sound off",
     testOn: "Test mode on", testOff: "Test mode off",
-    selfRun: "Self-test running: pins 01 to 11", selfOk: function (n) { return "Self-test passed: " + n + " of " + n + " pins respond."; },
-    rev: "Figures as of ", sudo: "sudo? Nice try. Nobody has root on this page, not even me. It’s all static files.",
+    selfRun: "Self-test running: pins 01 to 11", selfOk: function (n) { return "Self-test passed: " + n + " of " + n + " pins respond. More commands: sound, qr, rev. On a keyboard: ↑↑↓↓←→←→BA"; },
+    rev: "Figures as of ", sudo: "sudo? Nice try. Nobody has root on this page, not even me. It’s all static files. Try selftest instead.",
+    sndOnCmd: "Sound on. Type sound again or use the speaker at the top to turn it off.", sndOffCmd: "Sound off.",
+    qr: "Here’s the code to scan. It leads to stefanpaun.page.",
     noAudio: "This browser can’t play sound on this page."
   } : {
     snd: "Ton", sndOn: "Ton an", sndOff: "Ton aus", sndOnT: "Ton einschalten", sndOffT: "Ton ausschalten",
     testOn: "Testmodus an", testOff: "Testmodus aus",
-    selfRun: "Selbsttest läuft: Pin 01 bis 11", selfOk: function (n) { return "Selbsttest bestanden: " + n + " von " + n + " Pins antworten."; },
-    rev: "Zahlen-Stand: ", sudo: "sudo? Netter Versuch. Root hat auf dieser Seite niemand, nicht einmal ich. Hier liegen nur statische Dateien.",
+    selfRun: "Selbsttest läuft: Pin 01 bis 11", selfOk: function (n) { return "Selbsttest bestanden: " + n + " von " + n + " Pins antworten. Weitere Befehle: ton, qr, rev. Mit Tastatur: ↑↑↓↓←→←→BA"; },
+    rev: "Zahlen-Stand: ", sudo: "sudo? Netter Versuch. Root hat auf dieser Seite niemand, nicht einmal ich. Hier liegen nur statische Dateien. Probier lieber selbsttest.",
+    sndOnCmd: "Ton an. Aus geht er mit „ton“ oder dem Lautsprecher oben.", sndOffCmd: "Ton aus.",
+    qr: "Hier ist der Code zum Scannen. Er führt zu stefanpaun.page.",
     noAudio: "Dieser Browser kann hier keinen Ton abspielen."
   };
   var mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -139,7 +146,7 @@
 
   var snd = D.getElementById("snd");
   function setSound(v) {
-    if (v && !audio()) { show(T.noAudio); return; }
+    if (v && !audio()) { show(T.noAudio); return false; }
     clearTimeout(sleepT);
     if (v) {
       on = true;
@@ -153,6 +160,7 @@
     }
     if (snd) { snd.setAttribute("aria-pressed", String(on)); snd.title = on ? T.sndOffT : T.sndOnT; }
     speak(on ? T.sndOn : T.sndOff);
+    return true;
   }
   if (snd) {
     snd.title = T.sndOnT;
@@ -199,7 +207,7 @@
     }
     function done() {
       selfBusy = false;
-      show(T.selfOk(n), 3000);
+      show(T.selfOk(n), 5200);
     }
     show(T.selfRun, 2000);
     if (still()) {
@@ -227,6 +235,7 @@
     f.classList.add("x-flash");
     setTimeout(function () { f.classList.remove("x-flash"); }, 1800);
     play("pin");
+    show(T.qr, 3200);
   }
   function rev() {
     var tm = D.querySelector("footer time");
@@ -234,9 +243,10 @@
     show(T.rev + (s || "–"), 3200);
     play("klick");
   }
+  function soundCmd() { if (setSound(!on)) show(on ? T.sndOnCmd : T.sndOffCmd, 3200); }  /* sichtbar, nicht nur für Screenreader */
   var CMDS = {
     selbsttest: selfTest, selftest: selfTest,
-    ton: function () { setSound(!on); }, sound: function () { setSound(!on); },
+    ton: soundCmd, sound: soundCmd,
     qr: toQr,
     rev: rev,
     sudo: function () { show(T.sudo, 4200); play("fehler"); }
@@ -255,6 +265,42 @@
     if (pal && pal.open && pal.close) pal.close();
     cmd();
   }, true);
+
+  /* ---------- Handy: langes Drücken auf das Signet „SP-17“ in der Kopfleiste startet den Selbsttest ----------
+     Für Finger und Stift (kein Hover, keine Tastatur nötig); die Maus hat Tastenfolge und Suche. Normales Antippen
+     bleibt der Link nach oben: Nur nach einem erkannten langen Druck wird der eine folgende Klick geschluckt, und
+     das Kontextmenü des Links (Android) bleibt zu. Bewegt sich der Finger (Scrollen), zählt es nicht.
+     iOS: Vorschau und Menü beim langen Druck schaltet sheet.css (Extras) mit -webkit-touch-callout ab. */
+  var brand = D.querySelector(".topband .brand");
+  if (brand && window.PointerEvent) {
+    var lp = { on: false, fired: false, t: 0, vis: 0, x: 0, y: 0 };
+    var lpStop = function () { clearTimeout(lp.t); clearTimeout(lp.vis); lp.on = false; brand.classList.remove("x-press"); };
+    var lpFire = function () {
+      if (!lp.on) return;
+      lpStop(); lp.fired = true;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      selfTest();
+    };
+    brand.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" || !e.isPrimary) return;
+      lpStop(); lp.on = true; lp.fired = false; lp.x = e.clientX; lp.y = e.clientY;
+      lp.vis = setTimeout(function () { if (lp.on) brand.classList.add("x-press"); }, 150);   /* erst nach einem Moment: kurzes Tippen flackert nicht */
+      lp.t = setTimeout(lpFire, 550);
+    });
+    brand.addEventListener("pointermove", function (e) {
+      if (lp.on && Math.abs(e.clientX - lp.x) + Math.abs(e.clientY - lp.y) > 10) lpStop();
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+      brand.addEventListener(t, function () {
+        if (lp.on) lpStop();
+        if (lp.fired) setTimeout(function () { lp.fired = false; }, 450);   /* nur den Klick direkt danach schlucken */
+      });
+    });
+    brand.addEventListener("contextmenu", function (e) {             /* Android meldet den langen Druck hier, oft vor dem Zeitgeber */
+      if (lp.on || lp.fired) { e.preventDefault(); lpFire(); }
+    });
+    brand.addEventListener("click", function (e) { if (lp.fired) { lp.fired = false; e.preventDefault(); } }, true);
+  }
 
   /* ---------- Druck: zugeklappte Datenblöcke öffnen, Links als Adresse ausschreiben ---------- */
   var opened = [];

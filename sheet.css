@@ -1009,16 +1009,23 @@ html:not(.js) #k-copy{display:none}
 .pal-st code{font:inherit;color:var(--acc,#BD93F9)}
 .pal-st:not(.is-none){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* Langes Drücken auf das Signet (extra.js, Handy): kein Menü und keine Linkvorschau (iOS), keine Textauswahl;
+   während des Drückens lädt sich der Kasten „SP-17“ sichtbar auf */
+.topband .brand{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.topband .brand .brand-pn{transition:box-shadow .4s var(--ease,ease)}
+.topband .brand.x-press .brand-pn{box-shadow:0 0 0 3px rgba(80,250,123,.45)}
+
 
 
 @media (prefers-reduced-motion:reduce){
   .x-toast{transform:translate(-50%,0);transition:none}
-  .kqr,.kcard{transition:none}
+  .kqr,.kcard,.topband .brand .brand-pn{transition:none}
 }
 @media (forced-colors:active){
   .x-toast{border:2px solid CanvasText}
   .x-flash{outline:3px solid Highlight;outline-offset:4px}
   .pin.x-lit .pin-no{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .topband .brand.x-press .brand-pn{outline:2px solid Highlight}
 }
 
 /* ===== Allgemeine Daten und Errata (Technische Daten) ===== */
