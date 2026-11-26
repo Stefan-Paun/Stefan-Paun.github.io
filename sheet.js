@@ -626,7 +626,8 @@
 /* ===== Projektszenen (Runde 2) =====
    Agent-Board: kurzer stummer Film der Demo (6 s, Schleife) über dem Standbild. Nur mit Skript, nie bei reduzierter
    Bewegung oder Datensparmodus; preload="none", lädt und spielt erst im Sichtfeld, hält außerhalb an, läuft höchstens
-   drei Runden (dann steht das Bild) und hat einen sichtbaren Knopf zum Anhalten (WCAG 2.2.2). */
+   drei Runden (dann steht das Bild) und hat einen sichtbaren Knopf zum Anhalten (WCAG 2.2.2). Runde 3: data-film nennt
+   je Sprache eine eigene Aufnahme (englische Seite: agent-board-nacht-en), der Knopf steht unter dem Bild. */
 (function () {
   "use strict";
   var fig = document.getElementById("ab-film");
@@ -664,7 +665,7 @@
       if (v.paused) { userStop = false; if (v.ended || rounds >= MAX) { rounds = 0; v.currentTime = 0; } go(); }
       else { userStop = true; v.pause(); }
     });
-    frame.appendChild(btn);
+    fig.appendChild(btn);   /* Runde 3: unter dem Bild neben der Bildunterschrift, verdeckt kein Raumschild */
     label();
   }
   function label() {
