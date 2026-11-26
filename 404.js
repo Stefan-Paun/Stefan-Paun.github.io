@@ -7,6 +7,7 @@ if (/^\/en(\/|$)/.test(location.pathname)) {
     if (el.hasAttribute("aria-label")) el.setAttribute("aria-label", el.dataset.en);
     else el.textContent = el.dataset.en;
   }
+  document.querySelector(".brand").href = "/en/";
   document.querySelector(".btn-p").href = "/en/";
   document.querySelector(".btn-s").href = "/en/#projekte";
   document.getElementById("f-imp").href = "/en/legal-notice.html";

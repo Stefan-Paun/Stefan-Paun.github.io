@@ -4,6 +4,7 @@
 :root{
   --ground:#191A21;--ground-2:#21222C;--ink:#F8F8F2;--ink-body:#E2E2DC;--ink-2:#9AA6D3;
   --hair:#343746;--hair-strong:#44475A;--acc:#BD93F9;--acc-h:#CDABFA;
+  --ground-3:#282A36;
   --sans:"Archivo","Helvetica Neue",Arial,sans-serif;
   --mono:"Martian Mono",ui-monospace,"SF Mono",Menlo,monospace;
   --gutter:max(22px,env(safe-area-inset-left));
@@ -16,16 +17,44 @@ body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:col
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .nav{background:var(--ground);border-bottom:1px solid var(--hair)}
 .nav .in{width:var(--col);margin:0 auto;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px}
-.nav .id{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 0;color:var(--ink-2);font:500 .75rem/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.nav .id b{font:600 .9375rem/1 var(--sans);text-transform:none;color:var(--ink)}
-.nav .id b:first-child{display:grid;place-items:center;height:28px;padding:0 8px;border:1px solid var(--acc);border-radius:2px;background:var(--ground-2);font:700 .8125rem/1 var(--mono)}
-.nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
-.nav a:hover{color:var(--ink)}
-.nav :focus-visible{outline-offset:-2px}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none}
+.brand .mark{color:var(--acc);flex:none}
+.brand-pn{display:grid;place-items:center;height:28px;padding:0 8px;border:1px solid var(--acc);border-radius:2px;background:var(--ground-2);font:700 .8125rem/1 var(--mono)}
+.brand-n{font:600 .9375rem/1 var(--sans)}
+.brand:hover .brand-n{color:var(--acc-h)}
+.nav .id{margin:0;color:var(--ink-2);font:500 .75rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.nav :focus-visible{outline-offset:2px}
 main{flex:1;width:var(--col);margin:0 auto;padding:clamp(40px,8vw,88px) 0 64px}
 h1{margin:0;max-width:16ch;font:800 clamp(2.4rem,6.4vw,4.25rem)/1.02 var(--sans);font-stretch:105%;letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
 p.t{margin:20px 0 0;max-width:62ch;text-wrap:pretty}
-.trace{display:block;width:100%;max-width:640px;height:auto;margin:36px 0 0}
+/* Messgerät: Durchgangsprüfung am leeren Pin, Anzeige „OL“ (offene Leitung) */
+.meter{margin:36px 0 0;max-width:640px}
+.meter-svg{display:block;width:100%;height:auto;overflow:visible}
+.m-chip{fill:var(--ground-2);stroke:var(--hair-strong);stroke-width:1.5}
+.m-fase{fill:var(--ground-3)}
+.m-pins rect{fill:#FFB86C}
+.m-empty{fill:none;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:3 3}
+.m-pinno{font:600 13px var(--mono);fill:var(--acc)}
+.m-lead{fill:none;stroke-width:3;stroke-linecap:round}
+.m-lead-a{stroke:var(--acc)}
+.m-lead-b{stroke:var(--ink-2)}
+.m-tip{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.m-body{fill:var(--ground-2);stroke:var(--hair-strong);stroke-width:1.5}
+.m-lcd{fill:var(--ground-3);stroke:var(--hair);stroke-width:1}
+.m-ol{font:700 46px var(--mono);fill:var(--ink);letter-spacing:.04em}
+.m-unit{font:500 14px var(--mono);fill:var(--ink-2)}
+.m-mode{font:600 11px var(--mono);fill:var(--ink-2);letter-spacing:.12em}
+.m-dial{fill:none;stroke:var(--hair-strong);stroke-width:2}
+.m-knob{stroke:var(--acc);stroke-width:4;stroke-linecap:round}
+.m-jack{fill:var(--ground);stroke:var(--hair-strong);stroke-width:1.5}
+.meter figcaption{margin-top:12px;color:var(--ink-2);font:400 .8125rem/1.5 var(--mono)}
+/* einmal beim Laden: die Spitze setzt auf, dann erscheint der Messwert. Nichts wiederholt sich. */
+@media (prefers-reduced-motion:no-preference){
+  .m-ol{animation:m-ol .5s .55s both}
+  .m-lead-a,.m-tip:not(.m-tip-b){animation:m-in .5s cubic-bezier(.2,.8,.2,1) both}
+}
+@keyframes m-ol{from{opacity:0}to{opacity:1}}
+@keyframes m-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
 table{width:100%;max-width:640px;margin:28px 0 0;border-collapse:collapse;border-top:1px solid var(--hair-strong);border-bottom:1px solid var(--hair-strong)}
 th{padding:8px 12px 8px 0;text-align:left;color:var(--ink-2);font:600 .75rem/1.2 var(--sans);font-stretch:75%;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--hair-strong)}
 td{padding:9px 12px 9px 0;border-bottom:1px solid var(--hair);font:400 .78rem/1.5 var(--mono);color:var(--ink);vertical-align:top;overflow-wrap:anywhere}
@@ -40,4 +69,4 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;border-top:1p
 footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);text-underline-offset:.22em}
 footer a:hover{color:var(--acc-h)}
 @media (forced-colors:active){.btn{border:2px solid ButtonText}}
-@media (max-width:520px){.nav .id span{display:none}}
+@media (max-width:520px){.nav .id{display:none}.meter figcaption{font-size:.75rem}}

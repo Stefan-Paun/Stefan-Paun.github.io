@@ -17,23 +17,52 @@
 </head>
 <body>
 <header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span data-de="Pin nicht belegt" data-en="Pin not connected">Pin nicht belegt</span><span data-de="Fehlercode 404" data-en="Error code 404">Fehlercode 404</span></p>
-  <a href="/" data-de="← Datenblatt SP-17" data-en="← Datasheet SP-17">← Datenblatt SP-17</a>
+  <a class="brand" href="/" aria-label="SP-17 Stefan Paun, zur Startseite" data-de="SP-17 Stefan Paun, zur Startseite" data-en="SP-17 Stefan Paun, home page">
+    <svg class="mark" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 24 L26 6"/><path d="M8 24 Q19 21 28 13"/><path d="M8 24 Q17 28 26 28"/><circle cx="8" cy="24" r="3.2" fill="currentColor" stroke="none"/></svg>
+    <b class="brand-pn">SP-17</b><span class="brand-n">Stefan Paun</span>
+  </a>
+  <p class="id"><span data-de="Fehlercode 404" data-en="Error code 404">Fehlercode 404</span></p>
 </div></header>
 
 <main>
   <section aria-labelledby="h">
     <h1 id="h" data-de="Dieser Pin ist nicht belegt." data-en="This pin is not connected.">Dieser Pin ist nicht belegt.</h1>
-    <p class="t" data-de="Die Adresse ist falsch geschrieben oder die Seite wurde verschoben. Die Projekte findest du auf der Startseite." data-en="The address is misspelled or the page has moved. You will find the projects on the home page.">Die Adresse ist falsch geschrieben oder die Seite wurde verschoben. Die Projekte findest du auf der Startseite.</p>
-    <svg class="trace" viewBox="0 0 640 40" role="img" aria-label="Eine Leiterbahn endet vor einem leeren Pin" data-de="Eine Leiterbahn endet vor einem leeren Pin" data-en="A trace ends before an empty pin" fill="none" stroke-width="2">
-      <path d="M0 20 H360" stroke="#BD93F9"/>
-      <path d="M360 20 H588" stroke="#BD93F9" stroke-dasharray="4 8" opacity=".6"/>
-      <rect x="596" y="8" width="24" height="24" stroke="#9AA6D3"/>
-      <path d="M360 10 V30" stroke="#F8F8F2"/>
-    </svg>
+    <p class="t" data-de="Ich habe nachgemessen: Unter dieser Adresse liegt nichts. Vielleicht ist sie falsch geschrieben oder die Seite ist umgezogen. Alle Projekte findest du auf der Startseite." data-en="I measured it: there is nothing at this address. Maybe it is misspelled or the page has moved. You will find all projects on the home page.">Ich habe nachgemessen: Unter dieser Adresse liegt nichts. Vielleicht ist sie falsch geschrieben oder die Seite ist umgezogen. Alle Projekte findest du auf der Startseite.</p>
+
+    <figure class="meter">
+      <svg class="meter-svg" viewBox="0 0 640 230" role="img" aria-labelledby="meter-cap" focusable="false">
+        <!-- Chip-Kante mit Pins; der gesuchte Pin ist leer -->
+        <rect class="m-chip" x="0" y="34" width="120" height="162" rx="3"/>
+        <path class="m-fase" d="M0 34h26L0 60z"/>
+        <g class="m-pins">
+          <rect x="120" y="50" width="34" height="10"/>
+          <rect x="120" y="84" width="34" height="10"/>
+          <rect x="120" y="152" width="34" height="10"/>
+        </g>
+        <rect class="m-empty" x="120.5" y="118.5" width="33" height="9"/>
+        <text class="m-pinno" x="164" y="114">404</text>
+        <!-- Messspitzen und Leitungen -->
+        <path class="m-lead m-lead-a" d="M168 123 C230 123 250 70 330 70 S430 92 452 92"/>
+        <path class="m-lead m-lead-b" d="M166 157 C240 160 260 196 340 196 S430 170 452 170"/>
+        <path class="m-tip" d="M150 123h18"/>
+        <path class="m-tip m-tip-b" d="M150 157h16"/>
+        <!-- Messgerät -->
+        <rect class="m-body" x="452" y="8" width="178" height="214" rx="14"/>
+        <rect class="m-lcd" x="470" y="26" width="142" height="68" rx="4"/>
+        <text class="m-ol" x="600" y="78" text-anchor="end">OL</text>
+        <text class="m-unit" x="478" y="44">Ω</text>
+        <text class="m-mode" x="541" y="122" text-anchor="middle" data-de="DURCHGANG" data-en="CONTINUITY">DURCHGANG</text>
+        <circle class="m-dial" cx="541" cy="170" r="30"/>
+        <path class="m-knob" d="M541 170 L541 146"/>
+        <circle class="m-jack" cx="490" cy="170" r="5"/>
+        <circle class="m-jack" cx="592" cy="170" r="5"/>
+      </svg>
+      <figcaption id="meter-cap" data-de="Durchgangsprüfung am Pin 404: Das Messgerät zeigt OL, offene Leitung." data-en="Continuity test on pin 404: the meter reads OL, open line.">Durchgangsprüfung am Pin 404: Das Messgerät zeigt OL, offene Leitung.</figcaption>
+    </figure>
+
     <table>
-      <thead><tr><th scope="col" data-de="Angefragte Adresse" data-en="Requested address">Angefragte Adresse</th><th scope="col">Status</th></tr></thead>
-      <tbody><tr><td id="addr">—</td><td data-de="nicht belegt (404)" data-en="not connected (404)">nicht belegt (404)</td></tr></tbody>
+      <thead><tr><th scope="col" data-de="Angefragte Adresse" data-en="Requested address">Angefragte Adresse</th><th scope="col" data-de="Messwert" data-en="Reading">Messwert</th></tr></thead>
+      <tbody><tr><td id="addr">—</td><td data-de="OL · offene Leitung (404)" data-en="OL · open line (404)">OL · offene Leitung (404)</td></tr></tbody>
     </table>
     <div class="cta">
       <a class="btn btn-p" href="/" data-de="Zur Startseite" data-en="Home page">Zur Startseite</a>
