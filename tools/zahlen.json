@@ -49,5 +49,30 @@
       "fehlgeschlagen": 0,
       "gezaehlt": "node --test auf origin/main"
     }
-  }
+  },
+  "fakten": {
+    "stackworks": {
+      "repo": "Stefan-Paun/stackworks",
+      "commit": "78d61e6",
+      "raetsel": 35,
+      "kapitel": 9,
+      "gezaehlt": "levels/*.lvl auf origin/main"
+    },
+    "injection-bench": {
+      "repo": "Stefan-Paun/injection-bench",
+      "commit": "bd81a0e",
+      "szenarien-v1": 10,
+      "kontrollen-v1": 2,
+      "szenarien-gesamt": 36,
+      "gezaehlt": "lib/scenarios/index.mjs (v1) und README (gesamt) auf origin/main"
+    },
+    "agent-board": {
+      "repo": "Stefan-Paun/agent-board",
+      "commit": "c279899",
+      "release": "v1.7.0",
+      "release-datum": "2026-11-17",
+      "gezaehlt": "Commit-Datum der Release-Marke"
+    }
+  },
+  "fakten_gemessen": "2026-11-26"
 }

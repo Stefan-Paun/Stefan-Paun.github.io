@@ -49,7 +49,7 @@
     </ul>
 
     <h2>The problem</h2>
-    <p>Every Claude Code hook appends one line of JSON to <code>events.jsonl</code>. Above 5 MB the board keeps only the newest lines. Two things went wrong: concurrent hooks wrote into a file that was just being rewritten, which produced half JSON lines. And the server that streams the file to the browser lost the event right after a trim, for example an <q>agent finished</q>.</p>
+    <p>Every Claude Code hook appends one line of JSON to <code>events.jsonl</code>. Above 5 MB the board keeps only the newest lines. Two things went wrong: concurrent hooks wrote into a file that was just being rewritten, which produced half JSON lines. And the server that streams the file to the browser lost the event that came right after a trim, for example the one saying an agent had finished.</p>
 
     <h2>Decision 1: a lock, but no dependency</h2>
     <p>Agent-Board has zero dependencies, and I want to keep it that way. Instead of a lock library I use the fact that creating a directory is atomic: whoever succeeds with <code>mkdir</code> first may trim and write. Everyone else waits briefly.</p>
