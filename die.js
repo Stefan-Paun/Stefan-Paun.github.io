@@ -1267,12 +1267,12 @@
   }
 
   /* ---------- Pin-Ereignisse (sheet.js ist Quelle der Wahrheit) ---------- */
-  function setPin(pin, block, state) {
+  function setPin(pin, block, state, auto) {
     var idx = pin - 1, bi = BLOCKS.indexOf(block);
     if (idx < 0 || idx > 10) return;
     if (bi < 0 && pinEls[idx]) bi = BLOCKS.indexOf(pinEls[idx].getAttribute('data-block'));
     if (state === 'enter') {
-      if (st.active !== idx) fx('pin');
+      if (st.active !== idx && !auto) fx('pin'); /* das Lauflicht der Seite (detail.auto) bleibt stumm: elf Töne in gut einer Sekunde wären zu viel */
       if (st.active >= 0 && st.active !== idx) st.pins[st.active].t = 0;
       st.active = idx; st.pins[idx].t = 1; st.focus.t = 1;
       st.blocks.forEach(function (q, k) { q.t = k === bi ? 1 : 0; });
@@ -1291,7 +1291,7 @@
   }
   document.addEventListener('sp:pin', function (e) {
     var dd = e.detail || {}; st.gotEvents = true;
-    if (typeof dd.pin === 'number') setPin(dd.pin, dd.block, dd.state);
+    if (typeof dd.pin === 'number') setPin(dd.pin, dd.block, dd.state, !!dd.auto);
   });
   function direct(state) { // Rückfall direkt am Pin, solange sheet.js keine Ereignisse schickt
     return function (e) {
