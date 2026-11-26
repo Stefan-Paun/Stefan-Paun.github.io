@@ -138,6 +138,8 @@
     };
     var status = function (q, n) {
       clearTimeout(cntT);
+      /* „Kein Treffer“ nur beim Wechsel setzen, nicht bei jedem weiteren Tastendruck (sonst liest der Screenreader es jedes Mal) */
+      if (!n && pst.classList.contains("is-none") && pst.textContent) return;
       pst.classList.toggle("is-none", !n);
       if (!n) {
         var c = document.createElement("code"); c.textContent = "sudo";
@@ -369,7 +371,7 @@
   function startSeq() {
     if (seq.done || REDUCE || !pinsByNo.length) return;
     seq.done = true; seq.on = true; seq.k = 0;
-    if (!window.SPDie) fx("pin"); /* die neue die.js meldet „pin“ selbst */
+    if (!window.SPDie) fx("pin"); /* Ton: genau einer zum Start, „szene“, den meldet die.js (sp:journey open); die elf Schritte sind auto und bleiben stumm. Nur ohne die.js hier „pin“. */
     seqStep();
   }
   function stopSeq(except) {

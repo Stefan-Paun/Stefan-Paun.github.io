@@ -23,24 +23,31 @@
      4. Zustand: Fortschritt p (0..1) aus der Lage von #datenblatt, leicht
         geglättet; Federn für Pins/Blöcke/Lampe; gezeichnet wird nur bei Änderung.
 
-   Finale (Runde 2): Kommt #kchip (Kontakt) näher als ein Bildschirm und näher
+   Finale (Runde 2/3): Kommt #kchip (Kontakt) näher als ein Bildschirm und näher
    als die Bühne, hängt die.js dieselbe Leinwand (ein WebGL-Kontext, dieselben
    Texturen) in #kchip um: Blick von oben, der Deckel senkt sich, die Gravur
-   „SP-17 / STEFAN PAUN“ entsteht, zum Schluss leuchten die elf Pins einmal.
-   Ohne WebGL bleibt dort das SVG.
+   „SP-17 / STEFAN PAUN“ entsteht Buchstabe für Buchstabe, zum Schluss läuft
+   eine Welle über die elf Pins. Ohne WebGL bleibt dort das SVG.
 
    Schnittstelle
-     liest   #datenblatt (Bühne; darin .stage = angeheftetes Inneres), #kchip
+     liest   #datenblatt (Bühne; darin .stage = angeheftetes Inneres), #kchip,
+             [data-fin-stage] um #kchip (angeheftete Finale-Bühne, falls da)
      hört    document 'sp:pin' {pin, block, state: enter|leave|select, auto}
              document 'sp:test' {on: true|false}  -> Testmodus des Chips
-     feuert  document 'sp:journey' {p, block}  bei jeder Änderung von p,
-               block 0..4 auch am Handy (sonst -1)
-             document 'sp:finale' {q}  q 0..1, ab #kchip im Fenster bis er ruhig steht
+     feuert  document 'sp:journey' {p, block, lid, hold, end, open} bei jeder Änderung von p:
+               block 0..4 (sonst -1), lid 0..1 (Deckel), hold 0..1 solange die Kamera
+               auf einem Bereich ruht (sonst -1), end ab der Schlusszeile, open ab dem
+               ganzen offenen Chip (Start des Lauflichts in sheet.js)
+             document 'sp:finale' {q}  q 0..1 über die Haftstrecke von [data-fin-stage]
+               (ohne sie: ab #kchip im Fenster bis er ruhig steht)
              document 'sp:fx' {name: 'deckel'|'szene'|'pin'}  (Klang macht extra.js)
-     stellt  window.SPDie = {progress, block}
+     stellt  window.SPDie = {progress, block, lid, hold, end, open}
      setzt   .chip.is-live, solange die Leinwand in #chip zeichnet; data-die="1"
              auf #kchip, solange sie dort zeichnet; während des Zooms CSS-Variable
-             --die-zoom (0..1) auf #chip und blendet .pin und figcaption aus.
+             --die-zoom (0..1) auf #chip und blendet .pin und figcaption aus;
+             data-fin="on"|"off" auf [data-fin-stage] (Finale läuft / kann nicht laufen).
+             Kontextverlust: is-live und data-die weg, das SVG steht; kommt der
+             Kontext zurück, baut sich der Chip neu auf.
      braucht window.SPClock (sheet.js, lädt per defer vorher)
    ========================================================================== */
 (function () {
@@ -66,7 +73,7 @@
   var nav = window.navigator || {}, conn = nav.connection || {};
   var weak = (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) || conn.saveData === true || mq('(prefers-reduced-data: reduce)');
 
-  var SPDie = window.SPDie = { progress: reduced ? 1 : 0, block: -1 };
+  var SPDie = window.SPDie = { progress: reduced ? 1 : 0, block: -1, lid: reduced ? 1 : 0, hold: -1, end: reduced, open: reduced };
 
   /* ---------- kleine Helfer ---------- */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -103,7 +110,7 @@
     active: -1,
     pulse: { px: 0, speed: 760, amp: 0, boost: false, n: 0 },     // n = Durchläufe (höchstens 2, dann Ruhe)
     pT: reduced ? 1 : 0, pv: reduced ? 1 : 0, J: null, sent: -1, blk: -1,
-    lidPrev: 0, lidDir: 0, lidFxT: 0,
+    lidPrev: 0, lidDir: 0, lidFxT: 0, openFx: false,
     dirty: true, awake: false
   };
   var i;
@@ -271,7 +278,7 @@
       for (var k = 1; k < po.pts.length; k++) po.len += Math.hypot(po.pts[k][0] - po.pts[k - 1][0], po.pts[k][1] - po.pts[k - 1][1]);
       total += po.len;
     });
-    return { i: p.i, block: p.block, polys: polys, total: total, tip: tip, pad: padW, port: route[route.length - 1] };
+    return { i: p.i, block: p.block, polys: polys, total: total, tip: tip, pad: padW, port: route[route.length - 1], leg: W(aEdge, v1) };
   }
 
   /* ======================================================================
@@ -307,6 +314,13 @@
     x.font = spec;
     try { x.letterSpacing = spacing || '0px'; } catch (e) { }
     try { x.fontStretch = stretch || 'normal'; } catch (e) { }
+  }
+  /* Grenzen zwischen den Buchstaben eines zentrierten Textes (Mitte der Lücke), aus derselben Leinwand gemessen.
+     ls = gewünschter Buchstabenabstand; zählt nur, wenn der Browser letterSpacing wirklich setzt. */
+  function glyphBounds(x, txt, cx, ls) {
+    var on = !!x.letterSpacing && x.letterSpacing !== '0px', w = x.measureText(txt).width, l = cx - w / 2, b = [];
+    for (var k = 1; k < txt.length; k++) b.push(l + x.measureText(txt.slice(0, k)).width - (on ? ls / 2 : 0));
+    return { l: l, r: l + w - (on ? ls : 0), b: b };
   }
   var MONO = '"Martian Mono", ui-monospace, Menlo, monospace';
 
@@ -517,10 +531,15 @@
       // Lasermarkierung
       var cx = b.x + s / 2, cy = b.y + s / 2;
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(248,248,242,.6)';
-      setFont(x, '800 ' + Math.round(s * .17) + 'px Archivo, "Helvetica Neue", Arial, sans-serif', (s * .006) + 'px', 'expanded');
-      x.fillText('SP-17', cx, cy - s * .03);
-      setFont(x, '500 ' + Math.max(7, s * .027) + 'px ' + MONO, '0.34em');
-      x.fillText('STEFAN PAUN', cx, cy + s * .09);
+      var fs1 = Math.round(s * .17), fs2 = Math.max(7, s * .027), y1 = cy - s * .03, y2 = cy + s * .09;
+      setFont(x, '800 ' + fs1 + 'px Archivo, "Helvetica Neue", Arial, sans-serif', (s * .006) + 'px', 'expanded');
+      x.fillText('SP-17', cx, y1);
+      var r1 = glyphBounds(x, 'SP-17', cx, s * .006);
+      setFont(x, '500 ' + fs2 + 'px ' + MONO, '0.34em');
+      x.fillText('STEFAN PAUN', cx, y2);
+      var r2 = glyphBounds(x, 'STEFAN PAUN', cx, fs2 * .34);
+      // Gravur im Finale: Grenzen zwischen den Buchstaben (Mitte der Lücke), damit jeder Buchstabe ganz erscheint
+      g.engr = { r1: r1, r2: r2, top: y1 - fs1 * .62, split: ((y1 + fs1 * .5) + (y2 - fs2 * .7)) / 2, bot: y2 + fs2 * .8 };
       x.fillStyle = 'rgba(248,248,242,.42)';
       x.textAlign = 'left'; x.fillText('© 2026', c.x + s * .045, c.y + c.h - s * .05);
       var m = 11, ms = Math.max(2, s * .0068), dx = c.x + c.w - s * .045 - m * ms, dy = c.y + c.h - s * .045 - m * ms;   // Data-Matrix-Attrappe
@@ -621,6 +640,9 @@
     'uniform float u_pb[12];',
     'uniform float u_px,u_nofs,u_focus,u_lid,u_wire,u_ww,u_act,u_pulsePx,u_pulseAmp,u_total,u_test,u_zoom,u_engr;',
     'uniform vec2 u_wseg;',
+    'uniform vec4 u_gb[4],u_ge,u_gy;',                 // Gravur: Buchstabengrenzen, Zeilen-Enden, Höhen
+    'uniform float u_fin;',                            // 1 = Finale (Pins glühen hell, mit Hof)
+    'uniform vec4 u_leg[6];',                          // Finale: Austritt der Beinchen am Gehäuserand (Pin 2i: xy, 2i+1: zw)
     'const vec3 OR=vec3(1.,.722,.424);',              // Metall: Dracula Orange #FFB86C
     'const vec3 ORH=vec3(1.,.86,.70);',
     'float rm(vec2 p,vec4 r){vec2 q=step(r.xy,p)*step(p,r.xy+r.zw);return q.x*q.y;}',
@@ -658,6 +680,7 @@
     ' float brt=clamp(pinB(id),0.,1.);',
     ' vec3 col=OR*(.56+.42*lf)*(1.-.35*u_focus*(1.-brt));',
     ' col=mix(col,ORH*(.95+.15*lf),brt*.85);',
+    ' col=mix(col,vec3(1.,.95,.86)*(1.05+.2*lf),brt*u_fin*.6);',
     ' if(abs(id-u_act)<.5&&u_pulseAmp>.01){float pf=exp(-pow((s*u_total-u_pulsePx)/16.,2.));col=mix(col,vec3(.973,.973,.949),pf*u_pulseAmp);}',
     ' return vec4(col,clamp(cov,0.,1.));}',
     /* Bonddraht: nächster Draht der Seite analytisch, scharf in jeder Nähe; Pin-Nummer aus T an der Finger-Spitze */
@@ -692,15 +715,22 @@
     ' col=mix(col,ORH,b*.8);',
     ' if(real>.5&&abs(id-u_act)<.5&&u_pulseAmp>.01){float s=u_wseg.x+(1.-h*u_wire)*u_wseg.y;float pf=exp(-pow((s*u_total-u_pulsePx)/16.,2.));col=mix(col,vec3(.973,.973,.949),pf*u_pulseAmp);}',
     ' return vec4(col,cov);}',
-    /* Gravur (Finale): Lasermarke des Deckels erscheint zeilenweise von links, u_engr 0..2 (2 = fertig).
-       Noch nicht gravierte Stellen zeigen den Deckelgrund; an der Front glüht der Laser kurz orange. */
+    /* Gravur (Finale): die Lasermarke des Deckels entsteht Zeile für Zeile, Buchstabe für Buchstabe von links.
+       u_engr 0..2 (2 = fertig). Jeder Buchstabe erscheint als Ganzes (kurz orange glühend), nie angeschnitten:
+       welcher Buchstabe ein Bildpunkt ist, sagen die gemessenen Grenzen u_gb (Zeile 1: [0], Zeile 2: [1],[2],[3].xy).
+       Noch nicht gravierte Stellen zeigen den Deckelgrund; Maske = Tinte heller als der Grund (keine Kantenreste). */
     'vec3 engr(vec3 c,vec2 q){',
-    ' if(u_engr>1.99)return c;',
-    ' float s=u_body.z,m=smoothstep(.18,.23,dot(c,vec3(.333)));',
-    ' float row=step(u_body.y+s*.56,q.y),x=(q.x-u_body.x-s*.18)/(s*.64),f=u_engr-row;',
-    ' float rv=max(step(x,f),step(1.,f));',
+    ' if(u_engr>1.99||q.y<u_gy.x||q.y>u_gy.z)return c;',
+    ' float row=step(u_gy.y,q.y),pad=u_body.z*.02;',
+    ' if(q.x<mix(u_ge.x,u_ge.z,row)-pad||q.x>mix(u_ge.y,u_ge.w,row)+pad)return c;',
+    ' vec4 X=vec4(q.x);',
+    ' float i0=dot(step(u_gb[0],X),vec4(1.));',
+    ' float i1=dot(step(u_gb[1],X),vec4(1.))+dot(step(u_gb[2],X),vec4(1.))+dot(step(u_gb[3].xy,X.xy),vec2(1.));',
+    ' float a=clamp(clamp(u_engr-row,0.,1.)*mix(5.,11.,row)-mix(i0,i1,row),0.,1.);',
+    ' float s=u_body.z;',
     ' vec3 b=mix(vec3(.169,.176,.227),vec3(.118,.122,.157),clamp((q.x-u_body.x+q.y-u_body.y)/(2.*s),0.,1.));',
-    ' return mix(c,b,m*(1.-rv))+vec3(1.,.72,.42)*m*rv*(1.-smoothstep(0.,.05,f-x))*step(f,1.)*.9;}',
+    ' float m=smoothstep(.012,.07,dot(c-b,vec3(.333)));',
+    ' return mix(c,b,m*(1.-a))+vec3(1.,.72,.42)*m*sin(3.14159*a)*.9;}',
     'void main(){',
     ' vec2 ps=v_uv*u_view;',
     ' vec2 pw=u_cam.xy+(ps-u_anchor)/u_cam.z;',                        // Bildpunkt -> Welt (Kamera)
@@ -751,6 +781,12 @@
     '   P*=pa;',
     '   o=P+(1.-P.a)*o;}',
     ' }',
+    /* Finale: Lichthof um jedes leuchtende Beinchen (Pin-Welle), dort, wo es aus dem Gehäuse tritt */
+    ' if(u_fin>.5){float hr=u_body.z*.055,hg=0.;',
+    '  for(int k=0;k<6;k++){vec4 L=u_leg[k];vec2 d1=pw-L.xy,d2=pw-L.zw;',
+    '   hg+=u_pb[2*k]*exp(-dot(d1,d1)/(hr*hr));if(k<5)hg+=u_pb[2*k+1]*exp(-dot(d2,d2)/(hr*hr));}',
+    '  hg=clamp(hg,0.,1.);vec3 hc=mix(ORH,vec3(1.,.97,.9),hg*hg);',
+    '  o=o+vec4(hc*hg*.85,hg*.85)*(1.-o.a);o.rgb+=hc*hg*.35*o.a;}',
     /* Nah dran: Ränder weich in den Seitengrund auslaufen lassen */
     ' if(u_zoom>.001){vec2 e=min(ps,u_view-ps);float vg=smoothstep(0.,56.,min(e.x,e.y));o*=mix(1.,vg,u_zoom);}',
     ' o.rgb+=(hash(ps+1.7)-.5)/200.*o.a;',
@@ -789,7 +825,7 @@
     var al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
     var U = {}, names = ['u_A', 'u_D', 'u_C', 'u_L', 'u_T'], tex = {};
     names.concat(['u_size', 'u_anchor', 'u_cam', 'u_light', 'u_die', 'u_cav', 'u_body', 'u_blk', 'u_lift', 'u_pb', 'u_px', 'u_nofs', 'u_focus',
-      'u_lid', 'u_wire', 'u_ww', 'u_act', 'u_pulsePx', 'u_pulseAmp', 'u_total', 'u_test', 'u_zoom', 'u_wseg', 'u_view', 'u_engr']).forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      'u_lid', 'u_wire', 'u_ww', 'u_act', 'u_pulsePx', 'u_pulseAmp', 'u_total', 'u_test', 'u_zoom', 'u_wseg', 'u_view', 'u_engr', 'u_gb', 'u_ge', 'u_gy', 'u_fin', 'u_leg']).forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     names.forEach(function (n, k) {
       var t = gl.createTexture(); tex[n] = t; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -831,7 +867,17 @@
         gl.uniform1f(U.u_act, s.act); gl.uniform2f(U.u_wseg, s.wseg[0], s.wseg[1]);
         gl.uniform1f(U.u_pulsePx, s.pulsePx); gl.uniform1f(U.u_pulseAmp, s.pulseAmp); gl.uniform1f(U.u_total, s.total);
         gl.uniform3f(U.u_light, s.light[0], s.light[1], s.light[2]);
-        gl.uniform1f(U.u_test, s.test); gl.uniform1f(U.u_zoom, s.zoom); gl.uniform1f(U.u_engr, s.engr);
+        gl.uniform1f(U.u_test, s.test); gl.uniform1f(U.u_zoom, s.zoom); gl.uniform1f(U.u_engr, s.engr); gl.uniform1f(U.u_fin, s.fin);
+        if (g.engr && !g.engrSet) {                            // Gravur-Grenzen ändern sich nur mit der Geometrie
+          var e = g.engr, gb = new Float32Array(16).fill(1e6);
+          e.r1.b.slice(0, 4).forEach(function (v, k) { gb[k] = v; });
+          e.r2.b.slice(0, 10).forEach(function (v, k) { gb[4 + k] = v; });
+          gl.uniform4fv(U.u_gb, gb); gl.uniform4f(U.u_ge, e.r1.l, e.r1.r, e.r2.l, e.r2.r); gl.uniform4f(U.u_gy, e.top, e.split, e.bot, 0);
+          var lg = new Float32Array(24);
+          (s.legs || []).forEach(function (L, k) { if (L && k < 12) { lg[2 * k] = L[0]; lg[2 * k + 1] = L[1]; } });
+          gl.uniform4fv(U.u_leg, lg);
+          g.engrSet = true;
+        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     };
@@ -1007,6 +1053,7 @@
       canvasEl.style.pointerEvents = 'none';
       R = (weak ? null : GLRenderer(canvasEl)) || Canvas2DRenderer(canvasEl);
       if (!R) return false;
+      if (R.kind === '2d') setFinMode('off');
     }, true];
     var compile = ['shader-start', function () { if (R.compile) { R.compile(); R.compile = null; } }, true];
     // Leinwände erst anlegen, wenn sie gebraucht werden (jede kostet beim ersten Mal Zeit im GPU-Prozess)
@@ -1034,6 +1081,7 @@
       var fresh = canvasEl.cloneNode(false); canvasEl.parentNode.replaceChild(fresh, canvasEl); canvasEl = fresh;
       R = Canvas2DRenderer(canvasEl);
       if (!R) return false;
+      setFinMode('off');
     }]);
     steps.push(['vorbelichten', function () {
       if (R.kind === '2d') { c.bakes = []; more(R.plan(c.g, c.A.c, c.bakes)); }
@@ -1047,6 +1095,7 @@
     function show() {
       if (R.setBakes) R.setBakes(c.bakes);
       st.dirty = true; built = true;
+      if (R.kind === 'webgl') setFinMode('on');
       applyJourney(st.pv, true);
       render(); wake();
       if (R.kind === 'webgl') {                                 // Texturen liegen auf der GPU: Leinwände freigeben (Speicher)
@@ -1066,6 +1115,7 @@
   }
 
   function startBuild() {
+    if (lost) return;                                          // Kontext weg: erst nach der Rückgabe neu aufbauen
     var my = ++job, p = plan(), i = 0;
     function run() {
       if (my !== job) return;                                  // neuerer Aufbau hat übernommen
@@ -1076,7 +1126,7 @@
         if (solo && n) break;
         p.at(i);
         var r = p.steps[i][1]();
-        if (r === false) { job++; return; }                    // weder WebGL noch 2D: Fallback-SVG bleibt
+        if (r === false) { job++; if (!built) setFinMode('off'); return; }   // weder WebGL noch 2D: Fallback-SVG bleibt
         if (r === WAIT) { setTimeout(run, 16); return; }       // Shader noch nicht fertig übersetzt
         i++; n++;
         if (solo || now() - t0 >= BUDGET) break;
@@ -1095,37 +1145,52 @@
   /* ======================================================================
      5. FAHRT: Fortschritt p -> Deckel, Drähte, Kamera, Leuchten
      ====================================================================== */
-  /* Kamera-Schlüssel [p, Mitte, Zoom, Zoom-Kurve, Block?]. Zwischen zwei Schlüsseln
-     weich (smoothstep), Zoom logarithmisch; von Block zu Block holt die Kamera
-     kurz etwas Abstand. Desktop und Handy fahren dieselben fünf Blöcke ab (Handy: kleinerer Zoom). */
+  /* Ablauf der Fahrt (Runde 3, Desktop und Handy gleich; Anteile von p über die ganze Haftstrecke):
+       0–0,04 Ruhe · 0,04–0,13 Deckel hebt sich · 0,09–0,17 Drähte · ab 0,115 verlässt die Kamera die Totale
+       je Bereich k (0..4) ein Abschnitt von 0,15 ab 0,13 + 0,15·k: erst Anfahrt (0,085), dann Halt (0,065,
+       Kamera ruht, die Leiterbahnen des Bereichs leuchten auf: .6 -> 1 -> .8)
+       0,88–0,95 zurück auf den ganzen Chip (ab 0,88 Schlusszeile) · ab 0,95 Ruhe, offener Chip (Lauflicht).
+     block k gilt ab der Mitte seiner Anfahrt (Bereich 0: ab 0,165) bis zur Mitte der nächsten, der letzte bis 0,88.
+     Die Kamera hängt streng an p: zwischen zwei Schlüsseln weich (smoothstep, Geschwindigkeit an den Enden 0),
+     daher kein Ruck, wenn ein Halt beginnt oder endet. */
+  var JT = { lid0: .04, lid1: .13, wire0: .09, wire1: .17, cam0: .115, b0: .13, seg: .15, app: .085, end: .88, open: .95 };
+  var BAT = [.165, .32, .47, .62, .77];                        // ab hier gilt block k
+  function holdOf(k) { var a = JT.b0 + JT.seg * k; return [a, a + JT.app, a + JT.seg]; }   // Abschnitt, Halt-Beginn, Halt-Ende
+  /* Kamera-Schlüssel [p, Mitte, Zoom, Zoom-Kurve, Block?]. Zoom logarithmisch; Kurve > 0: e^k, < 0: 1-(1-e)^|k|
+     (beide mit Geschwindigkeit 0 an den Enden); von Block zu Block holt die Kamera kurz etwas Abstand.
+     Desktop und Handy fahren dieselben fünf Blöcke ab (Handy: kleinerer Zoom). */
   var camK = null;
   function camKeys(g) {
     var bc = g.anchor, d = g.die, K;
-    K = [[0, bc, 1], [.22, bc, 1]];                        // Zoom erst, wenn der Deckel fast weg ist
+    K = [[0, bc, 1], [JT.cam0, bc, 1]];                    // Zoom erst, wenn der Deckel fast weg ist
     DIE_BLOCKS.forEach(function (b, k) {
       // Ziel etwas zur Die-Mitte gezogen: weniger (unschärferes) Gehäuse im Bild
       var c = [d.x + (.5 + (b.x + b.w / 2 - .5) * .78) * d.s, d.y + (.5 + (b.y + b.h / 2 - .5) * .78) * d.s];
-      var z = clamp(.8 * g.b.s / (Math.max(b.w, b.h) * d.s), 2, g.zmax);
-      K.push([.38 + .1 * k, c, z, k ? 1 : 1.8, true], [.42 + .1 * k, c, z, 1, true]);
+      var z = clamp(.8 * g.b.s / (Math.max(b.w, b.h) * d.s), 2, g.zmax), h = holdOf(k);
+      K.push([h[1], c, z, k ? 1 : 1.8, true], [h[2], c, z, 1, true]);   // Halt: zwei gleiche Schlüssel, Kamera steht
     });
-    K.push([.97, bc, 1, .55]);
+    K.push([JT.open, bc, 1, -1.8]);                          // zurück: schnell weit, dann ruhig ankommen
     return K;
   }
   function camAt(K, p) {
     var a = K[0], b = K[0];
     if (p > a[0]) for (var k = 1; k < K.length; k++) { a = K[k - 1]; b = K[k]; if (p <= b[0]) break; a = b; }
     if (a === b) return { x: a[1][0], y: a[1][1], z: a[2] };
-    var e = sstep(a[0], b[0], p), ez = Math.pow(e, b[3] || 1);
+    var e = sstep(a[0], b[0], p), c = b[3] || 1, ez = c > 0 ? Math.pow(e, c) : 1 - Math.pow(1 - e, -c);
     var lz = Math.log(a[2]) + (Math.log(b[2]) - Math.log(a[2])) * ez;
     if (a[4] && b[4] && a[1] !== b[1]) lz -= .3 * Math.sin(Math.PI * e);  // kurz Abstand nehmen
     return { x: a[1][0] + (b[1][0] - a[1][0]) * e, y: a[1][1] + (b[1][1] - a[1][1]) * e, z: Math.exp(lz) };
   }
-  /* Ablauf (Desktop und Handy): 0–0,12 Ruhe · 0,12–0,30 Deckel hebt sich · 0,20–0,35 Drähte ·
-     0,35–0,85 je Block 0,1 (Mitte bei 0,40 + 0,1·k) · 0,85–0,97 zurück auf den ganzen Chip */
   function journey(p) {
-    var J = { p: p, lid: sstep(.12, .30, p), wire: sstep(.20, .35, p), glow: [0, 0, 0, 0, 0], block: -1 };
-    if (p >= .35 && p < .85) J.block = Math.min(4, Math.floor((p - .35) / .1 + 1e-9));
-    for (var k = 0; k < 5; k++) J.glow[k] = sstep(.35 + .1 * k, .38 + .1 * k, p) * (1 - sstep(.42 + .1 * k, .45 + .1 * k, p));
+    var J = { p: p, lid: sstep(JT.lid0, JT.lid1, p), wire: sstep(JT.wire0, JT.wire1, p), glow: [0, 0, 0, 0, 0], block: -1, hold: -1, end: p >= JT.end, open: p >= JT.open };
+    var k;
+    if (p >= BAT[0] && p < JT.end) { k = 4; while (k > 0 && p < BAT[k]) k--; J.block = k; }
+    for (k = 0; k < 5; k++) {
+      var h = holdOf(k), t = clamp((p - h[1]) / (h[2] - h[1]), 0, 1);
+      if (p >= h[1] && p < h[2]) J.hold = t;
+      var up = sstep(h[0] + JT.app * .35, h[1], p), down = 1 - sstep(h[2], h[2] + JT.app * .5, p);
+      J.glow[k] = up * down * (.6 + .4 * sstep(0, .45, t) - .2 * sstep(.45, 1, t));
+    }
     return J;
   }
 
@@ -1158,10 +1223,14 @@
       st.lidPrev = u;
     }
     if (J.block !== st.blk) { if (J.block >= 0 && !reduced) fx('szene'); st.blk = J.block; }
+    // Lauflicht am Ende (sheet.js): genau ein Ton zum Start, einmal je Seitenbesuch (die elf Schritte bleiben stumm)
+    if (J.open && !st.openFx) { st.openFx = true; if (!quiet && !reduced) fx('szene'); }
     var pr = Math.round(p * 1e4) / 1e4;
     if (pr !== st.sent || force) {
-      st.sent = pr; SPDie.progress = pr; SPDie.block = J.block;
-      emit('sp:journey', { p: pr, block: J.block });
+      st.sent = pr;
+      var d = { p: pr, block: J.block, lid: Math.round(J.lid * 1e3) / 1e3, hold: J.hold < 0 ? -1 : Math.round(J.hold * 1e3) / 1e3, end: J.end, open: J.open };
+      SPDie.progress = pr; SPDie.block = d.block; SPDie.lid = d.lid; SPDie.hold = d.hold; SPDie.end = d.end; SPDie.open = d.open;
+      emit('sp:journey', d);
     }
     st.dirty = true;
   }
@@ -1181,18 +1250,20 @@
      6. FINALE IM KONTAKT (#kchip): dieselbe Leinwand, dieselben Texturen
      ====================================================================== */
   /* fin.on: Leinwand hängt in #kchip. fin.V: Bildfläche dort (CSS-px, Mitte, dpr) und Zoom, mit dem
-     das Gehäuse 76 % der Fläche füllt (ringsum bleiben die Beinchen sichtbar).
-     q: 0 = #kchip taucht unten im Fenster auf, 1 = er steht ruhig (Mitte im Fenster oder Seitenende).
-     Ablauf: bis 0,1 offen wie am Ende der Fahrt · 0,1–0,55 Deckel senkt sich · 0,56–0,86 Gravur
-     (erst SP-17, dann STEFAN PAUN) · ab 0,9 einmal die Pin-Welle (zeitgesteuert, 1,1 s, dann Ruhe). */
-  var fin = { on: false, V: null, qv: 0, first: true, sent: -1, armed: true, lidArmed: true, t0: 0, drawn: false };
-  var SWEEP_GAP = 85, SWEEP_LEN = 260, SWEEP_END = 10 * SWEEP_GAP + SWEEP_LEN;
+     das Gehäuse 70 % der Fläche füllt (ringsum bleiben die Beinchen und ihr Lichthof sichtbar).
+     q (Runde 3): Fortschritt über die Haftstrecke der Finale-Bühne [data-fin-stage] (0 beim Anheften, 1 beim
+     Lösen). Ohne Bühne oder ohne Haftstrecke wie in Runde 2: 0 = #kchip taucht unten auf, 1 = er steht ruhig.
+     Ablauf, alles an q (nichts läuft von selbst): bis 0,15 offen wie am Ende der Fahrt · 0,15–0,55 Deckel senkt
+     sich · 0,55–0,8 Gravur Buchstabe für Buchstabe (erst SP-17, dann STEFAN PAUN) · 0,8–0,95 eine Welle läuft
+     über die elf Pins (Pin 1 bis 11, hell mit Hof), danach glühen alle elf ruhig nach. */
+  var fin = { on: false, V: null, qv: 0, first: true, sent: -1, lidArmed: true, drawn: false };
+  var FT = { lid0: .15, lid1: .55, eng0: .55, eng1: .8, wave0: .8, wave1: .95 };
   function finView() {
     var r = kEl.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height);
     if (W < 40 || H < 40 || !G) { fin.V = null; return; }
     var dpr = Math.min(window.devicePixelRatio || 1, 2), cap = G.lite ? 1.6e6 : 2.7e6;
     while (W * H * dpr * dpr > cap && dpr > 1) dpr -= 0.25;
-    fin.V = { W: W, H: H, ax: W / 2, ay: H / 2, dpr: dpr, z: Math.min(W, H) * .76 / G.b.s };
+    fin.V = { W: W, H: H, ax: W / 2, ay: H / 2, dpr: dpr, z: Math.min(W, H) * .7 / G.b.s };
   }
   function view() {
     return fin.on && fin.V ? fin.V : { W: G.W, H: G.H, ax: G.anchor[0], ay: G.anchor[1], dpr: G.dpr };
@@ -1220,12 +1291,34 @@
   }
   function finState() {
     var q = reduced ? 1 : fin.qv;                              // reduzierte Bewegung: gleich der Endzustand
-    return { lid: 1 - sstep(.1, .55, q), engr: reduced ? 2 : 2 * clamp((q - .56) / .3, 0, 1) };
+    return { q: q, lid: 1 - sstep(FT.lid0, FT.lid1, q), engr: reduced ? 2 : 2 * clamp((q - FT.eng0) / (FT.eng1 - FT.eng0), 0, 1) };
   }
-  function sweepB(n) {                                         // Helligkeit von Pin n (1..11) in der Pin-Welle
-    if (!fin.t0) return 0;
-    var x = (now() - fin.t0 - (n - 1) * SWEEP_GAP) / SWEEP_LEN;
-    return x > 0 && x < 1 ? Math.sin(Math.PI * x) : 0;
+  /* Helligkeit von Pin n (1..11) in der Pin-Welle: Kopf der Welle läuft mit q über die Pins (Breite 2,5 Pins),
+     hinter dem Kopf bleibt jeder Pin auf .4 (am Ende glühen alle elf ruhig). */
+  function waveB(n, q) {
+    var x = clamp((q - FT.wave0) / (FT.wave1 - FT.wave0), 0, 1) * 13.5 - (n - 1);
+    if (x <= 0) return 0;
+    var b = x < 2.5 ? Math.sin(Math.PI * x / 2.5) : 0;
+    return x > 1.25 ? Math.max(b, .4) : b;
+  }
+  /* Finale-Bühne: [data-fin-stage] um #kchip; angeheftet ist das Kind der Bühne, in dem #kchip steckt.
+     Rückgabe q über die Haftstrecke oder -1 (keine Bühne oder keine Haftstrecke). */
+  function finStage() { return kEl && kEl.closest ? kEl.closest('[data-fin-stage]') : null; }
+  function stageQ(vh) {
+    var sg = finStage();
+    if (!sg) return -1;
+    var inner = kEl; while (inner.parentElement && inner.parentElement !== sg) inner = inner.parentElement;
+    var sr = sg.getBoundingClientRect(), ir = inner.getBoundingClientRect(), span = sr.height - ir.height;
+    return span > vh * .1 ? clamp((ir.top - sr.top) / span, 0, 1) : -1;
+  }
+  /* data-fin auf der Bühne: "on", sobald der WebGL-Chip steht; "off", wenn das Finale nicht laufen kann
+     (schwaches Gerät, 2D-Fassung, Aufbau gescheitert). P3 gibt die Haftstrecke nur ohne "off". Bei einem
+     Kontextverlust bleibt der Wert stehen (keine springende Seitenhöhe). */
+  var finMode = weak ? 'off' : '';
+  function setFinMode(m) { finMode = m; syncFinMode(); }
+  function syncFinMode() {
+    var sg = finMode && finStage();
+    if (sg && sg.getAttribute('data-fin') !== finMode) sg.setAttribute('data-fin', finMode);
   }
   /* Ort der Leinwand und q nachführen (nur beim Scrollen, aus dem Takt). Rückgabe: q hat sich bewegt. */
   function stepFinale(dt) {
@@ -1236,23 +1329,23 @@
       var dS = !hr ? 1e9 : hr.top > vh ? hr.top - vh : hr.bottom < 0 ? -hr.bottom : 0;
       setFin(dK < vh && dK < dS);
     }
-    var de = document.documentElement, y = window.pageYOffset || de.scrollTop || 0;
-    var restTop = kr.top - Math.max(0, de.scrollHeight - vh - y);        // Lage von #kchip am Seitenende
-    var endTop = Math.max(vh / 2 - kr.height / 2, restTop);
-    var qT = clamp((vh - kr.top) / Math.max(1, vh - endTop), 0, 1);
+    syncFinMode();
+    var qT = stageQ(vh);
+    if (qT < 0) {                                              // ohne Haftstrecke: wie in Runde 2
+      var de = document.documentElement, y = window.pageYOffset || de.scrollTop || 0;
+      var restTop = kr.top - Math.max(0, de.scrollHeight - vh - y);      // Lage von #kchip am Seitenende
+      var endTop = Math.max(vh / 2 - kr.height / 2, restTop);
+      qT = clamp((vh - kr.top) / Math.max(1, vh - endTop), 0, 1);
+    }
     var d = qT - fin.qv, quiet = fin.first;
     fin.first = false;
     if (d === 0) return false;
     if (Math.abs(d) < 4e-4 || reduced || quiet) fin.qv = qT;
     else fin.qv += d * (1 - Math.exp(-dt / 32));
     var q = fin.qv;
-    if (quiet) { fin.lidArmed = q < .1; fin.armed = q < .9; }   // Neuladen weiter unten: nichts nachholen, kein Klang
-    else if (!reduced && fin.on) {
-      if (q > .1 && fin.lidArmed) { fin.lidArmed = false; fx('deckel'); }
-      if (q >= .9 && fin.armed) { fin.armed = false; fin.t0 = now(); }
-    }
-    if (q < .05) fin.lidArmed = true;
-    if (q < .4) fin.armed = true;
+    if (quiet) fin.lidArmed = q < FT.lid0;                     // Neuladen weiter unten: nichts nachholen, kein Klang
+    else if (!reduced && fin.on && q > FT.lid0 && fin.lidArmed) { fin.lidArmed = false; fx('deckel'); }
+    if (q < FT.lid0 * .5) fin.lidArmed = true;
     var qr = Math.round(q * 1e3) / 1e3;
     if (qr !== fin.sent) { fin.sent = qr; emit('sp:finale', { q: qr }); }
     if (fin.on) st.dirty = true;
@@ -1278,7 +1371,9 @@
     o.lift = s.blocks.map(function (q, k) { return Math.max(clamp(q.x, 0, 1.3), .55 * glow[k]); });
     o.focus = Math.max(clamp(s.focus.x, 0, 1), .55 * gmax);
     o.lid = Math.max(F ? F.lid : J.lid, test); o.wire = Math.max(F ? 1 : J.wire, test); o.test = test;
-    o.engr = F ? F.engr : 2;
+    o.engr = F ? F.engr : 2; o.fin = F ? 1 : 0;
+    if (!G.legs) { G.legs = []; traces.forEach(function (t) { G.legs[t.i] = t.leg; }); }
+    o.legs = G.legs;
     o.total = tr ? tr.total : 1; o.pulsePx = s.pulse.px; o.pulseAmp = tr ? s.pulse.amp : 0;
     o.act = s.active >= 0 ? s.active : -9;
     o.wseg = tr ? [tr.polys[2].s0 / tr.total, tr.polys[2].len / tr.total] : [0, 0];
@@ -1286,7 +1381,7 @@
     for (var k = 0; k < 12; k++) o.pinB.push(test);
     traces.forEach(function (t) {
       var bi = BLOCKS.indexOf(t.block);
-      o.pinB[t.i] = Math.max(clamp(s.pins[t.i].x, 0, 1), bi >= 0 ? glow[bi] : 0, test, F ? sweepB(t.i + 1) : 0);
+      o.pinB[t.i] = Math.max(clamp(s.pins[t.i].x, 0, 1), bi >= 0 ? glow[bi] : 0, test, F ? waveB(t.i + 1, F.q) : 0);
     });
     return o;
   }
@@ -1305,7 +1400,7 @@
 
   function busy() {
     var s = st, k;
-    if (s.pulse.amp > .01 || fin.t0) return true;
+    if (s.pulse.amp > .01) return true;
     if (s.active >= 0 && !reduced && s.pulse.n < 2) return true;  // Puls läuft höchstens zweimal, dann Ruhe
     if (!s.lx.rest() || !s.ly.rest() || !s.focus.rest() || !s.test.rest()) return true;
     for (k = 0; k < 11; k++) if (!s.pins[k].rest()) return true;
@@ -1345,7 +1440,6 @@
       pu.amp = Math.min(1, pu.amp + sec * 6);
       if (pu.px > (tr ? tr.total : 300) + 260) { pu.px = -40; pu.boost = false; pu.n++; }
     } else pu.amp = Math.max(0, pu.amp - sec * 8);
-    if (fin.t0 && tn - fin.t0 > SWEEP_END) { fin.t0 = 0; s.dirty = true; }
     var b = busy();
     if (b || s.dirty || moving) render();
     if (!b && !moving) sleep();
@@ -1362,7 +1456,10 @@
     if (idx < 0 || idx > 10) return;
     if (bi < 0 && pinEls[idx]) bi = BLOCKS.indexOf(pinEls[idx].getAttribute('data-block'));
     if (state === 'enter') {
-      if (st.active !== idx && !auto) fx('pin'); /* automatische Folgen (detail.auto) bleiben stumm, ihren Ton macht der Absender */
+      /* automatische Folgen (detail.auto) bleiben hier stumm: den Selbsttest vertont extra.js selbst, das Lauflicht
+         am Ende der Fahrt (sheet.js) bekommt bewusst keine elf Einzeltöne, sondern genau einen „szene“ beim Start
+         (applyJourney, sobald open erreicht ist) */
+      if (st.active !== idx && !auto) fx('pin');
       if (st.active >= 0 && st.active !== idx) st.pins[st.active].t = 0;
       st.active = idx; st.pins[idx].t = 1; st.focus.t = 1;
       st.blocks.forEach(function (q, k) { q.t = k === bi ? 1 : 0; });
@@ -1434,7 +1531,7 @@
   } else vis.chip = vis.k = true;
   document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
 
-  var rebuildT = 0, fontsOk = false;
+  var rebuildT = 0, fontsOk = false, lost = false;
   function requestRebuild(delay) {
     clearTimeout(rebuildT);
     rebuildT = setTimeout(startBuild, delay);
@@ -1454,9 +1551,25 @@
       st.dirty = true; wake();
     }).observe(kEl);
   }
-  // Kontextverlust: einmal hier angemeldet (nicht bei jedem Aufbau neu); nach der Rückgabe alles neu aufbauen
-  canvasEl.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
-  canvasEl.addEventListener('webglcontextrestored', function () { setFin(false); R = null; built = false; requestRebuild(0); });
+  /* Kontextverlust (GPU-Reset, viele Tabs am Handy): sofort zurück auf das SVG (Bühne und Kontakt), die Leinwand
+     verstecken (Chrome zeigt dort sonst ein Platzhalterbild), nichts mehr zeichnen. Kommt der Kontext zurück, baut
+     sich der Chip neu auf. Einmal hier angemeldet (nicht bei jedem Aufbau neu). */
+  canvasEl.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault();
+    lost = true; job++;                                        // laufenden Aufbau abbrechen
+    setFin(false);
+    built = false;
+    chip.classList.remove('is-live'); live = false;
+    if (kEl) kEl.removeAttribute('data-die');
+    fin.drawn = false;
+    canvasEl.style.visibility = 'hidden';
+    fadeDom(0);                                                // Pins und Bildunterschrift wieder ganz da
+  });
+  canvasEl.addEventListener('webglcontextrestored', function () {
+    lost = false; R = null; built = false;
+    canvasEl.style.visibility = '';
+    requestRebuild(0);
+  });
 
   function boot() { // Schriften abwarten (Lasermarke, Beschriftung), höchstens 1,2 s
     var fonts = document.fonts, done = false;
@@ -1466,6 +1579,7 @@
     Promise.all([fonts.load('800 40px Archivo'), fonts.load('500 10px "Martian Mono"')]).then(go, go);
   }
   if (reduced) applyJourney(1, true);                          // Standbild: offen, sofort gemeldet
+  syncFinMode();                                               // schwaches Gerät: Finale-Bühne gleich ohne Haftstrecke
   boot();
   wake();                                                      // Startwert von p (z. B. nach Neuladen mitten in der Bühne)
 })();
