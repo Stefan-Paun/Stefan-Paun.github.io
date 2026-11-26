@@ -23,6 +23,21 @@
 .kqr:focus{outline:none}
 .kqr:focus-visible{outline:2px solid var(--acc,#BD93F9);outline-offset:4px}
 
+/* Testmodus (↑↑↓↓←→←→BA): alle Pin-Kästen in Prüfgrün, sofort sichtbar, auch bei zugeklapptem Deckel */
+.x-test .chip .pin-no{border-color:var(--green,#50FA7B);color:var(--green,#50FA7B);box-shadow:0 0 0 3px rgba(80,250,123,.16)}
+
+/* Suche: sichtbarer Fokus am Feld; Statuszeile nur bei null Treffern sichtbar, sonst nur für Screenreader */
+.palette input:focus-visible{outline:2px solid var(--acc,#BD93F9);outline-offset:-2px}
+.palette li[data-href]{cursor:pointer}
+.pal-st{margin:0;padding:14px 20px;font:500 .875rem/1.4 var(--mono,monospace);color:var(--ink2,#9AA6D3)}
+.pal-st code{font:inherit;color:var(--acc,#BD93F9)}
+.pal-st:not(.is-none){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Finale: die.js hängt die Leinwand des Chips in #kchip; solange sie dort zeichnet (data-die), weicht das SVG.
+   (Gleiche Regel kann N3 in sheet.css haben; beim Zusammenführen nur eine behalten.) */
+#kchip{position:relative}
+#kchip[data-die] .kchip-svg{visibility:hidden}
+
 @media (prefers-reduced-motion:reduce){
   .x-toast{transform:translate(-50%,0);transition:none}
   .kqr,.kcard{transition:none}

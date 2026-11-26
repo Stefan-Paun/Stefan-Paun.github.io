@@ -23,28 +23,38 @@
      4. Zustand: Fortschritt p (0..1) aus der Lage von #datenblatt, leicht
         geglättet; Federn für Pins/Blöcke/Lampe; gezeichnet wird nur bei Änderung.
 
+   Finale (Runde 2): Kommt #kchip (Kontakt) näher als ein Bildschirm und näher
+   als die Bühne, hängt die.js dieselbe Leinwand (ein WebGL-Kontext, dieselben
+   Texturen) in #kchip um: Blick von oben, der Deckel senkt sich, die Gravur
+   „SP-17 / STEFAN PAUN“ entsteht, zum Schluss leuchten die elf Pins einmal.
+   Ohne WebGL bleibt dort das SVG.
+
    Schnittstelle
-     liest   #datenblatt (Bühne; optional darin .stage = angeheftetes Inneres)
-     hört    document 'sp:pin' {pin, block, state: enter|leave|select}
+     liest   #datenblatt (Bühne; darin .stage = angeheftetes Inneres), #kchip
+     hört    document 'sp:pin' {pin, block, state: enter|leave|select, auto}
              document 'sp:test' {on: true|false}  -> Testmodus des Chips
-     feuert  document 'sp:journey' {p, block}  bei jeder Änderung von p
-             document 'sp:decap' {state:'done'} sobald der Die erstmals frei liegt
+     feuert  document 'sp:journey' {p, block}  bei jeder Änderung von p,
+               block 0..4 auch am Handy (sonst -1)
+             document 'sp:finale' {q}  q 0..1, ab #kchip im Fenster bis er ruhig steht
              document 'sp:fx' {name: 'deckel'|'szene'|'pin'}  (Klang macht extra.js)
      stellt  window.SPDie = {progress, block}
-     setzt   .chip.is-live nach dem ersten Bild; während des Zooms CSS-Variable
+     setzt   .chip.is-live, solange die Leinwand in #chip zeichnet; data-die="1"
+             auf #kchip, solange sie dort zeichnet; während des Zooms CSS-Variable
              --die-zoom (0..1) auf #chip und blendet .pin und figcaption aus.
+     braucht window.SPClock (sheet.js, lädt per defer vorher)
    ========================================================================== */
 (function () {
   'use strict';
 
-  var chip = document.getElementById('chip');
-  if (!chip) return;
+  var chip = document.getElementById('chip'), clock = window.SPClock;
+  if (!chip || !clock) return;
   var canvasEl = chip.querySelector('.chip-canvas');
   var bodyEl = chip.querySelector('.chip-body');
   var pinEls = [].slice.call(chip.querySelectorAll('.pin'));
   if (!canvasEl || !bodyEl || !pinEls.length) return;
   var host = document.getElementById('datenblatt');
   var capEl = chip.querySelector('figcaption');
+  var kEl = document.getElementById('kchip');
 
   var BLOCKS = ['agent', 'sec', 'oss', 'learn', 'vis'];
   var METAL = [255, 184, 108];                                 // Dracula Orange #FFB86C
@@ -52,6 +62,9 @@
   var reduced = mq('(prefers-reduced-motion: reduce)');
   var coarse = mq('(hover: none)') || mq('(pointer: coarse)');
   function liteNow() { return coarse || (window.innerWidth || 1e4) < 720; }
+  /* schwache Geräte: wenig Arbeitsspeicher oder Datensparmodus -> gleich die 2D-Fassung */
+  var nav = window.navigator || {}, conn = nav.connection || {};
+  var weak = (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) || conn.saveData === true || mq('(prefers-reduced-data: reduce)');
 
   var SPDie = window.SPDie = { progress: reduced ? 1 : 0, block: -1 };
 
@@ -86,12 +99,12 @@
   /* ---------- Zustand ---------- */
   var st = {
     lx: new Spring(14, 0.78), ly: new Spring(14, 0.78),   // Lampe (Offset, -1..1)
-    pins: [], blocks: [], focus: new Spring(60, 0.9), test: new Spring(26, 1),
-    active: -1, gotEvents: false,
-    pulse: { px: 0, speed: 760, amp: 0, boost: false },
+    pins: [], blocks: [], focus: new Spring(60, 0.9), test: new Spring(90, 1),
+    active: -1,
+    pulse: { px: 0, speed: 760, amp: 0, boost: false, n: 0 },     // n = Durchläufe (höchstens 2, dann Ruhe)
     pT: reduced ? 1 : 0, pv: reduced ? 1 : 0, J: null, sent: -1, blk: -1,
     lidPrev: 0, lidDir: 0, lidFxT: 0,
-    visible: false, dirty: true, awake: false
+    dirty: true, awake: false
   };
   var i;
   for (i = 0; i < 11; i++) st.pins.push(new Spring(70, 0.9));
@@ -130,7 +143,7 @@
       cav: { x: bx + rim, y: by + rim, w: s - 2 * rim, h: s - 2 * rim }, rim: rim,
       die: { x: Math.round(bx + (s - ds) / 2), y: Math.round(by + (s - ds) / 2), s: ds }, pins: []
     };
-    g.zmax = lite ? 2.1 : 4.2;
+    g.zmax = lite ? 2.6 : 4.2;                                   // Handy: Blockfahrt mit derselben 1024er-Textur
     // Die-Texturen: Zweierpotenz (Mipmaps), so groß, dass auch der nächste Kamerapunkt scharf bleibt
     var want = ds * dpr * g.zmax * .85, NA = 256, NMAX = lite ? 1024 : 2048;
     while (NA < want && NA < NMAX) NA *= 2;
@@ -601,12 +614,12 @@
     '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
     'varying vec2 v_uv;',
     'uniform sampler2D u_A,u_D,u_C,u_L,u_T;',
-    'uniform vec2 u_size,u_anchor;',
+    'uniform vec2 u_size,u_anchor,u_view;',
     'uniform vec3 u_cam,u_light;',
     'uniform vec4 u_die,u_cav,u_body,u_blk[5];',
     'uniform float u_lift[5];',
     'uniform float u_pb[12];',
-    'uniform float u_px,u_nofs,u_focus,u_lid,u_wire,u_ww,u_act,u_pulsePx,u_pulseAmp,u_total,u_test,u_zoom;',
+    'uniform float u_px,u_nofs,u_focus,u_lid,u_wire,u_ww,u_act,u_pulsePx,u_pulseAmp,u_total,u_test,u_zoom,u_engr;',
     'uniform vec2 u_wseg;',
     'const vec3 OR=vec3(1.,.722,.424);',              // Metall: Dracula Orange #FFB86C
     'const vec3 ORH=vec3(1.,.86,.70);',
@@ -679,10 +692,20 @@
     ' col=mix(col,ORH,b*.8);',
     ' if(real>.5&&abs(id-u_act)<.5&&u_pulseAmp>.01){float s=u_wseg.x+(1.-h*u_wire)*u_wseg.y;float pf=exp(-pow((s*u_total-u_pulsePx)/16.,2.));col=mix(col,vec3(.973,.973,.949),pf*u_pulseAmp);}',
     ' return vec4(col,cov);}',
+    /* Gravur (Finale): Lasermarke des Deckels erscheint zeilenweise von links, u_engr 0..2 (2 = fertig).
+       Noch nicht gravierte Stellen zeigen den Deckelgrund; an der Front glüht der Laser kurz orange. */
+    'vec3 engr(vec3 c,vec2 q){',
+    ' if(u_engr>1.99)return c;',
+    ' float s=u_body.z,m=smoothstep(.18,.23,dot(c,vec3(.333)));',
+    ' float row=step(u_body.y+s*.56,q.y),x=(q.x-u_body.x-s*.18)/(s*.64),f=u_engr-row;',
+    ' float rv=max(step(x,f),step(1.,f));',
+    ' vec3 b=mix(vec3(.169,.176,.227),vec3(.118,.122,.157),clamp((q.x-u_body.x+q.y-u_body.y)/(2.*s),0.,1.));',
+    ' return mix(c,b,m*(1.-rv))+vec3(1.,.72,.42)*m*rv*(1.-smoothstep(0.,.05,f-x))*step(f,1.)*.9;}',
     'void main(){',
-    ' vec2 ps=v_uv*u_size;',
+    ' vec2 ps=v_uv*u_view;',
     ' vec2 pw=u_cam.xy+(ps-u_anchor)/u_cam.z;',                        // Bildpunkt -> Welt (Kamera)
     ' vec2 uv=pw/u_size;',
+    ' float inW=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);',   // außerhalb der Welt (Finale-Rand): keine Textur
     ' float lf=lamp(pw);',
     ' float lift=0.;',
     ' for(int i=0;i<5;i++){lift+=rm(pw,u_blk[i])*u_lift[i];}',
@@ -694,12 +717,12 @@
     '  if(u_test>.001){vec2 gq=fract(du*32.);float gl=max(step(gq.x,.05),step(gq.y,.05));float ch=mod(floor(du.x*32.)+floor(du.y*32.),2.);',
     '   under.rgb=mix(under.rgb,vec3(.314,.98,.482),u_test*(.42*gl+.08*ch));}',
     ' }',
-    ' vec4 c=texture2D(u_C,uv);',
+    ' vec4 c=texture2D(u_C,uv)*inW;',
     ' vec2 dq=min(pw-u_cav.xy,u_cav.xy+u_cav.zw-pw);',
     ' float ao=mix(.5,1.,smoothstep(0.,16.,min(dq.x,dq.y)));',
     ' c.rgb*=(.5+.85*lf)*ao;',
     ' under=c+(1.-c.a)*under;',
-    ' vec4 tr=inDie>.5?trc(texture2D(u_D,du).rgb,lf):trc(texture2D(u_T,uv).rgb,lf);',
+    ' vec4 tr=inDie>.5?trc(texture2D(u_D,du).rgb,lf):trc(texture2D(u_T,uv).rgb*inW,lf);',
     ' under=vec4(tr.rgb,1.)*tr.a+under*(1.-tr.a);',
     ' float inCav=rm(pw,u_cav);',
     ' if(inCav>.5){vec4 w=wire(pw,lf);under=vec4(w.rgb,1.)*w.a+under*(1.-w.a);}',
@@ -709,7 +732,7 @@
     ' if(eu>.0005&&inCav>.5){vec2 so=vec2(.03,.055)*u_body.z*eu;float bl=2.+.1*u_body.z*eu;vec2 qq=pw-so;',
     '  vec2 dd=max(u_cav.xy-qq,qq-u_cav.xy-u_cav.zw);float sm=1.-smoothstep(-bl,bl,max(dd.x,dd.y));',
     '  o.rgb*=1.-sm*.7*(1.-eu);}',
-    ' vec4 L=texture2D(u_L,uv);L.rgb*=(.45+.9*lf);',
+    ' vec4 L=texture2D(u_L,uv)*inW;L.rgb*=(.45+.9*lf);',
     ' if(inCav<.5){o=L+(1.-L.a)*o;if(tr.a>0.)o=vec4(tr.rgb,1.)*tr.a+o*(1.-tr.a);}',
     ' if(eu<.9995){',
     '  vec2 pc=u_cav.xy+u_cav.zw*.5;float sc=1.+.2*eu;vec2 off=vec2(-.02,-.3)*u_body.z*eu;',
@@ -722,14 +745,14 @@
     /* Kante der Platte: unter der Oberseite sichtbar, solange sie sich hebt */
     '  vec2 q2=pc+(pw-pc-off-vec2(0.,.022*u_body.z*eu))/sc;',
     '  if(eu>.0005&&rm(q,u_cav)<.5&&rm(q2,u_cav)>.5){vec4 Wl=vec4(vec3(.12,.12,.16)*(.6+.7*lamp(q2)),1.)*pa;o=Wl+(1.-Wl.a)*o;}',
-    '  if(rm(q,u_cav)>.5){vec4 P=texture2D(u_L,q/u_size);P.rgb*=(.45+.9*lamp(q));',
+    '  if(rm(q,u_cav)>.5){vec4 P=texture2D(u_L,q/u_size);P.rgb=engr(P.rgb,q);P.rgb*=(.45+.9*lamp(q));',
     '   vec2 e=min(q-u_cav.xy,u_cav.xy+u_cav.zw-q)*sc*u_cam.z;float ed=min(e.x,e.y);',
     '   P.rgb+=vec3(.97,.97,.95)*(1.-smoothstep(0.,1.6,ed))*.4*step(.0005,eu)*P.a;',
     '   P*=pa;',
     '   o=P+(1.-P.a)*o;}',
     ' }',
     /* Nah dran: Ränder weich in den Seitengrund auslaufen lassen */
-    ' if(u_zoom>.001){vec2 e=min(ps,u_size-ps);float vg=smoothstep(0.,56.,min(e.x,e.y));o*=mix(1.,vg,u_zoom);}',
+    ' if(u_zoom>.001){vec2 e=min(ps,u_view-ps);float vg=smoothstep(0.,56.,min(e.x,e.y));o*=mix(1.,vg,u_zoom);}',
     ' o.rgb+=(hash(ps+1.7)-.5)/200.*o.a;',
     ' gl_FragColor=o;',
     '}'
@@ -752,10 +775,10 @@
         pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
       },
       ready: function () { return !par || !!gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR) || gl.isContextLost(); },
-      finish: function () { return glFinish(cv, gl, pr, vs, fs); }
+      finish: function () { return glFinish(gl, pr, vs, fs); }
     };
   }
-  function glFinish(cv, gl, pr, vs, fs) {
+  function glFinish(gl, pr, vs, fs) {
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
       [vs, fs].forEach(function (s) { if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('die.js Shader:', gl.getShaderInfoLog(s)); });
       return { failed: true };
@@ -766,7 +789,7 @@
     var al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
     var U = {}, names = ['u_A', 'u_D', 'u_C', 'u_L', 'u_T'], tex = {};
     names.concat(['u_size', 'u_anchor', 'u_cam', 'u_light', 'u_die', 'u_cav', 'u_body', 'u_blk', 'u_lift', 'u_pb', 'u_px', 'u_nofs', 'u_focus',
-      'u_lid', 'u_wire', 'u_ww', 'u_act', 'u_pulsePx', 'u_pulseAmp', 'u_total', 'u_test', 'u_zoom', 'u_wseg']).forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      'u_lid', 'u_wire', 'u_ww', 'u_act', 'u_pulsePx', 'u_pulseAmp', 'u_total', 'u_test', 'u_zoom', 'u_wseg', 'u_view', 'u_engr']).forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     names.forEach(function (n, k) {
       var t = gl.createTexture(); tex[n] = t; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -774,12 +797,10 @@
       gl.uniform1i(U[n], k);
     });
     gl.clearColor(0, 0, 0, 0);
-    var lost = false, pb = new Float32Array(12);
-    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
-    cv.addEventListener('webglcontextrestored', function () { lost = false; document.dispatchEvent(new CustomEvent('sp:die-restore')); });
+    var pb = new Float32Array(12);
     return {
       kind: 'webgl',
-      isLost: function () { return lost || gl.isContextLost(); },
+      isLost: function () { return gl.isContextLost(); },
       upload: function (name, src, premult, mip) {
         gl.activeTexture(gl.TEXTURE0 + names.indexOf(name)); gl.bindTexture(gl.TEXTURE_2D, tex[name]);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premult);
@@ -790,12 +811,13 @@
         }
       },
       draw: function (g, s) {
-        gl.viewport(0, 0, cv.width, cv.height);
+        var V = s.view;                                        // Bildfläche: #chip (Welt = Bild) oder #kchip (Finale)
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform2f(U.u_size, g.W, g.H); gl.uniform2f(U.u_anchor, g.anchor[0], g.anchor[1]);
+        gl.uniform2f(U.u_size, g.W, g.H); gl.uniform2f(U.u_view, V.W, V.H); gl.uniform2f(U.u_anchor, V.ax, V.ay);
         gl.uniform3f(U.u_cam, s.cam.x, s.cam.y, s.cam.z);
-        gl.uniform1f(U.u_px, 1 / (s.cam.z * g.dpr));
-        gl.uniform1f(U.u_nofs, Math.max(1 / g.NA, 1 / (g.die.s * g.dpr * s.cam.z)));
+        gl.uniform1f(U.u_px, 1 / (s.cam.z * V.dpr));
+        gl.uniform1f(U.u_nofs, Math.max(1 / g.NA, 1 / (g.die.s * V.dpr * s.cam.z)));
         gl.uniform4f(U.u_die, g.die.x, g.die.y, g.die.s, g.die.s);
         gl.uniform4f(U.u_cav, g.cav.x, g.cav.y, g.cav.w, g.cav.h);
         gl.uniform4f(U.u_body, g.b.x, g.b.y, g.b.s, g.tipD);
@@ -809,7 +831,7 @@
         gl.uniform1f(U.u_act, s.act); gl.uniform2f(U.u_wseg, s.wseg[0], s.wseg[1]);
         gl.uniform1f(U.u_pulsePx, s.pulsePx); gl.uniform1f(U.u_pulseAmp, s.pulseAmp); gl.uniform1f(U.u_total, s.total);
         gl.uniform3f(U.u_light, s.light[0], s.light[1], s.light[2]);
-        gl.uniform1f(U.u_test, s.test); gl.uniform1f(U.u_zoom, s.zoom);
+        gl.uniform1f(U.u_test, s.test); gl.uniform1f(U.u_zoom, s.zoom); gl.uniform1f(U.u_engr, s.engr);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     };
@@ -910,7 +932,7 @@
         x.drawImage(tex.u_C.c, 0, 0, g.W, g.H);
         x.lineJoin = 'round'; x.lineCap = 'round';
         traces.forEach(function (tr, ti) {
-          var br = s.pinBrightness[tr.i] || 0;
+          var br = s.pinB[tr.i] || 0;
           x.strokeStyle = metalCss(br, 1);
           [0, 1, 3].forEach(function (q) { var po = tr.polys[q]; x.lineWidth = po.w; strokePoly(x, po.pts); });
           if (s.wire > .001) { var w = tr.polys[2].pts; x.lineWidth = g.ww; seg(w[1], w[0], s.wire); }
@@ -983,7 +1005,7 @@
       var cs = getComputedStyle(canvasEl);
       if (cs.position === 'static') canvasEl.style.cssText += ';position:absolute;left:0;top:0;width:100%;height:100%';
       canvasEl.style.pointerEvents = 'none';
-      R = GLRenderer(canvasEl) || Canvas2DRenderer(canvasEl);
+      R = (weak ? null : GLRenderer(canvasEl)) || Canvas2DRenderer(canvasEl);
       if (!R) return false;
     }, true];
     var compile = ['shader-start', function () { if (R.compile) { R.compile(); R.compile = null; } }, true];
@@ -1019,7 +1041,8 @@
     function swap() {
       G = c.g; traces = c.traces; texC = { A: c.A, C: c.C, L: c.L, T: c.T, D: c.D };
       camK = null;
-      canvasEl.width = Math.round(G.W * G.dpr); canvasEl.height = Math.round(G.H * G.dpr);
+      if (fin.on) finView();
+      sizeCanvas();
     }
     function show() {
       if (R.setBakes) R.setBakes(c.bakes);
@@ -1074,14 +1097,10 @@
      ====================================================================== */
   /* Kamera-Schlüssel [p, Mitte, Zoom, Zoom-Kurve, Block?]. Zwischen zwei Schlüsseln
      weich (smoothstep), Zoom logarithmisch; von Block zu Block holt die Kamera
-     kurz etwas Abstand. Desktop: Blockfahrt; Handy/grober Zeiger: ein Zoom auf den Die. */
+     kurz etwas Abstand. Desktop und Handy fahren dieselben fünf Blöcke ab (Handy: kleinerer Zoom). */
   var camK = null;
   function camKeys(g) {
-    var bc = g.anchor, d = g.die, dc = [d.x + d.s / 2, d.y + d.s / 2], K;
-    if (g.lite) {
-      var a = [dc[0] - d.s * .07, dc[1] - d.s * .05], b2 = [dc[0] + d.s * .07, dc[1] + d.s * .05];
-      return [[0, bc, 1], [.22, bc, 1], [.45, a, g.zmax, 1.8], [.80, b2, g.zmax], [.97, bc, 1, .55]];
-    }
+    var bc = g.anchor, d = g.die, K;
     K = [[0, bc, 1], [.22, bc, 1]];                        // Zoom erst, wenn der Deckel fast weg ist
     DIE_BLOCKS.forEach(function (b, k) {
       // Ziel etwas zur Die-Mitte gezogen: weniger (unschärferes) Gehäuse im Bild
@@ -1101,32 +1120,34 @@
     if (a[4] && b[4] && a[1] !== b[1]) lz -= .3 * Math.sin(Math.PI * e);  // kurz Abstand nehmen
     return { x: a[1][0] + (b[1][0] - a[1][0]) * e, y: a[1][1] + (b[1][1] - a[1][1]) * e, z: Math.exp(lz) };
   }
-  /* Ablauf (Desktop): 0–0,12 Ruhe · 0,12–0,30 Deckel hebt sich · 0,20–0,35 Drähte ·
+  /* Ablauf (Desktop und Handy): 0–0,12 Ruhe · 0,12–0,30 Deckel hebt sich · 0,20–0,35 Drähte ·
      0,35–0,85 je Block 0,1 (Mitte bei 0,40 + 0,1·k) · 0,85–0,97 zurück auf den ganzen Chip */
-  function journey(p, lite) {
+  function journey(p) {
     var J = { p: p, lid: sstep(.12, .30, p), wire: sstep(.20, .35, p), glow: [0, 0, 0, 0, 0], block: -1 };
-    if (!lite) {
-      if (p >= .35 && p < .85) J.block = Math.min(4, Math.floor((p - .35) / .1 + 1e-9));
-      for (var k = 0; k < 5; k++) J.glow[k] = sstep(.35 + .1 * k, .38 + .1 * k, p) * (1 - sstep(.42 + .1 * k, .45 + .1 * k, p));
-    }
+    if (p >= .35 && p < .85) J.block = Math.min(4, Math.floor((p - .35) / .1 + 1e-9));
+    for (var k = 0; k < 5; k++) J.glow[k] = sstep(.35 + .1 * k, .38 + .1 * k, p) * (1 - sstep(.42 + .1 * k, .45 + .1 * k, p));
     return J;
   }
 
-  /* Fortschritt aus der Lage der Bühne: 0 = Seitenanfang, 1 = Bühne durchgescrollt.
-     Ist #datenblatt kaum höher als das angeheftete Innere, gilt eine Fensterhöhe als Strecke. */
+  /* Fortschritt = wie weit das angeheftete .stage in #datenblatt gewandert ist:
+     p = (Oberkante .stage - Oberkante Bühne) / (Höhe Bühne - Höhe .stage). Das gilt für jede
+     Haftlage (Desktop top:0, Handy mit eigener top-Lage) und ist 0 vor und 1 nach der Strecke.
+     Ist die Strecke kürzer als 0,2 Fensterhöhen (keine Fahrt), zählt eine Fensterhöhe ab Seitenanfang.
+     hr: Rechteck der Bühne (für die Wahl der Leinwand im Finale weiterverwendet). */
+  var stageEl = host && host.querySelector('.stage'), hr = null;
   function readP() {
-    if (reduced || !host) return reduced ? 1 : 0;
-    var r = host.getBoundingClientRect(), vh = window.innerHeight || 1;
-    var stage = host.querySelector('.stage'), sh = stage ? stage.getBoundingClientRect().height : vh;
-    var span = r.height - (sh || vh);
-    if (!(span > vh * .2)) span = vh;
-    return clamp(-r.top / span, 0, 1);
+    if (!host) return reduced ? 1 : 0;
+    hr = host.getBoundingClientRect();
+    if (reduced) return 1;
+    var vh = window.innerHeight || 1, sr = stageEl ? stageEl.getBoundingClientRect() : null;
+    var span = hr.height - (sr ? sr.height : vh);
+    if (!(span > vh * .2)) return clamp(-hr.top / vh, 0, 1);
+    return clamp((sr.top - hr.top) / span, 0, 1);
   }
 
-  var fade = 1, doneFired = false;
+  var fade = 1;
   function applyJourney(p, force, quiet) {
-    var lite = G ? G.lite : liteNow();
-    var J = st.J = journey(p, lite), tn = now();
+    var J = st.J = journey(p), tn = now();
     // Klang: Deckel beginnt sich zu heben / zu senken (einmal je Richtung)
     var u = J.lid;
     if (quiet) { st.lidPrev = u; st.lidDir = 0; st.blk = J.block; }
@@ -1137,7 +1158,6 @@
       st.lidPrev = u;
     }
     if (J.block !== st.blk) { if (J.block >= 0 && !reduced) fx('szene'); st.blk = J.block; }
-    if (Math.max(u, st.test.x) >= .999) fireDone();
     var pr = Math.round(p * 1e4) / 1e4;
     if (pr !== st.sent || force) {
       st.sent = pr; SPDie.progress = pr; SPDie.block = J.block;
@@ -1158,44 +1178,115 @@
   }
 
   /* ======================================================================
-     6. ZUSTAND -> UNIFORMS, SCHLEIFE
+     6. FINALE IM KONTAKT (#kchip): dieselbe Leinwand, dieselben Texturen
      ====================================================================== */
-  var clock = window.SPClock || (function () { // eigener Takt mit gleicher Signatur
-    var subs = [], raf = 0, lastT = 0;
-    function loop(t) {
-      raf = 0; var dt = lastT ? t - lastT : 16; lastT = t;
-      subs.slice().forEach(function (f) { f(t, dt); });
-      if (subs.length) raf = requestAnimationFrame(loop); else lastT = 0;
+  /* fin.on: Leinwand hängt in #kchip. fin.V: Bildfläche dort (CSS-px, Mitte, dpr) und Zoom, mit dem
+     das Gehäuse 76 % der Fläche füllt (ringsum bleiben die Beinchen sichtbar).
+     q: 0 = #kchip taucht unten im Fenster auf, 1 = er steht ruhig (Mitte im Fenster oder Seitenende).
+     Ablauf: bis 0,1 offen wie am Ende der Fahrt · 0,1–0,55 Deckel senkt sich · 0,56–0,86 Gravur
+     (erst SP-17, dann STEFAN PAUN) · ab 0,9 einmal die Pin-Welle (zeitgesteuert, 1,1 s, dann Ruhe). */
+  var fin = { on: false, V: null, qv: 0, first: true, sent: -1, armed: true, lidArmed: true, t0: 0, drawn: false };
+  var SWEEP_GAP = 85, SWEEP_LEN = 260, SWEEP_END = 10 * SWEEP_GAP + SWEEP_LEN;
+  function finView() {
+    var r = kEl.getBoundingClientRect(), W = Math.round(r.width), H = Math.round(r.height);
+    if (W < 40 || H < 40 || !G) { fin.V = null; return; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), cap = G.lite ? 1.6e6 : 2.7e6;
+    while (W * H * dpr * dpr > cap && dpr > 1) dpr -= 0.25;
+    fin.V = { W: W, H: H, ax: W / 2, ay: H / 2, dpr: dpr, z: Math.min(W, H) * .76 / G.b.s };
+  }
+  function view() {
+    return fin.on && fin.V ? fin.V : { W: G.W, H: G.H, ax: G.anchor[0], ay: G.anchor[1], dpr: G.dpr };
+  }
+  function sizeCanvas() {
+    var V = view(), w = Math.round(V.W * V.dpr), h = Math.round(V.H * V.dpr);
+    if (canvasEl.width !== w) canvasEl.width = w;
+    if (canvasEl.height !== h) canvasEl.height = h;
+  }
+  var live = false;                                            // .is-live auf #chip gesetzt?
+  function setFin(on) {
+    if (on === fin.on || !kEl) return;
+    if (on) { finView(); if (!fin.V) return; }
+    fin.on = on;
+    if (on) {
+      if (getComputedStyle(kEl).position === 'static') kEl.style.position = 'relative';
+      kEl.appendChild(canvasEl);
+      chip.classList.remove('is-live'); live = false;          // #chip (weit weg) zeigt wieder sein SVG
+    } else {
+      chip.insertBefore(canvasEl, chip.firstChild);
+      kEl.removeAttribute('data-die'); fin.drawn = false;
     }
-    return {
-      on: function (f) { if (subs.indexOf(f) < 0) subs.push(f); if (!raf) raf = requestAnimationFrame(loop); },
-      off: function (f) { var k = subs.indexOf(f); if (k >= 0) subs.splice(k, 1); },
-      now: now
-    };
-  })();
+    sizeCanvas(); st.dirty = true;
+    if (on) render();                                          // gleich zeichnen: data-die steht, bevor #kchip ins Bild kommt
+  }
+  function finState() {
+    var q = reduced ? 1 : fin.qv;                              // reduzierte Bewegung: gleich der Endzustand
+    return { lid: 1 - sstep(.1, .55, q), engr: reduced ? 2 : 2 * clamp((q - .56) / .3, 0, 1) };
+  }
+  function sweepB(n) {                                         // Helligkeit von Pin n (1..11) in der Pin-Welle
+    if (!fin.t0) return 0;
+    var x = (now() - fin.t0 - (n - 1) * SWEEP_GAP) / SWEEP_LEN;
+    return x > 0 && x < 1 ? Math.sin(Math.PI * x) : 0;
+  }
+  /* Ort der Leinwand und q nachführen (nur beim Scrollen, aus dem Takt). Rückgabe: q hat sich bewegt. */
+  function stepFinale(dt) {
+    if (!kEl) return false;
+    var vh = window.innerHeight || 1, kr = kEl.getBoundingClientRect();
+    if (built && R && R.kind === 'webgl' && !R.isLost()) {
+      var dK = kr.top > vh ? kr.top - vh : kr.bottom < 0 ? -kr.bottom : 0;
+      var dS = !hr ? 1e9 : hr.top > vh ? hr.top - vh : hr.bottom < 0 ? -hr.bottom : 0;
+      setFin(dK < vh && dK < dS);
+    }
+    var de = document.documentElement, y = window.pageYOffset || de.scrollTop || 0;
+    var restTop = kr.top - Math.max(0, de.scrollHeight - vh - y);        // Lage von #kchip am Seitenende
+    var endTop = Math.max(vh / 2 - kr.height / 2, restTop);
+    var qT = clamp((vh - kr.top) / Math.max(1, vh - endTop), 0, 1);
+    var d = qT - fin.qv, quiet = fin.first;
+    fin.first = false;
+    if (d === 0) return false;
+    if (Math.abs(d) < 4e-4 || reduced || quiet) fin.qv = qT;
+    else fin.qv += d * (1 - Math.exp(-dt / 32));
+    var q = fin.qv;
+    if (quiet) { fin.lidArmed = q < .1; fin.armed = q < .9; }   // Neuladen weiter unten: nichts nachholen, kein Klang
+    else if (!reduced && fin.on) {
+      if (q > .1 && fin.lidArmed) { fin.lidArmed = false; fx('deckel'); }
+      if (q >= .9 && fin.armed) { fin.armed = false; fin.t0 = now(); }
+    }
+    if (q < .05) fin.lidArmed = true;
+    if (q < .4) fin.armed = true;
+    var qr = Math.round(q * 1e3) / 1e3;
+    if (qr !== fin.sent) { fin.sent = qr; emit('sp:finale', { q: qr }); }
+    if (fin.on) st.dirty = true;
+    return true;
+  }
 
-  var last = 0, firstFrame = false;
+  /* ======================================================================
+     7. ZUSTAND -> UNIFORMS, SCHLEIFE (Takt: SPClock aus sheet.js)
+     ====================================================================== */
+  var last = 0, vis = { chip: false, k: false };
+  function shown() { return fin.on ? vis.k : vis.chip; }
 
   function uniforms() {
-    var s = st, b = G.b, ai = activeTrace(), tr = traces[ai], J = s.J || journey(s.pv, G.lite);
-    var test = clamp(s.test.x, 0, 1), webgl = R.kind === 'webgl';
+    var s = st, b = G.b, ai = activeTrace(), tr = traces[ai], J = s.J || journey(s.pv);
+    var test = clamp(s.test.x, 0, 1), webgl = R.kind === 'webgl', F = fin.on ? finState() : null, cam;
     if (!camK) camK = camKeys(G);
-    var cam = webgl && !reduced ? camAt(camK, J.p) : { x: G.anchor[0], y: G.anchor[1], z: 1 };
-    var o = { lx: s.lx.x, ly: s.ly.x, activeIdx: ai, cam: cam };
-    o.zoom = clamp((cam.z - 1) / .35, 0, 1);
+    if (F) cam = { x: G.anchor[0], y: G.anchor[1], z: fin.V.z };
+    else cam = webgl && !reduced ? camAt(camK, J.p) : { x: G.anchor[0], y: G.anchor[1], z: 1 };
+    var o = { lx: s.lx.x, ly: s.ly.x, activeIdx: ai, cam: cam, view: view() };
+    o.zoom = F ? 0 : clamp((cam.z - 1) / .35, 0, 1);
     o.light = [cam.x + s.lx.x * b.s * .62 / cam.z, cam.y + s.ly.x * b.s * .62 / cam.z, b.s * .6 / cam.z];
-    var gmax = Math.max.apply(null, J.glow);
-    o.lift = s.blocks.map(function (q, k) { return Math.max(clamp(q.x, 0, 1.3), .55 * J.glow[k]); });
+    var glow = F ? [0, 0, 0, 0, 0] : J.glow, gmax = Math.max.apply(null, glow);
+    o.lift = s.blocks.map(function (q, k) { return Math.max(clamp(q.x, 0, 1.3), .55 * glow[k]); });
     o.focus = Math.max(clamp(s.focus.x, 0, 1), .55 * gmax);
-    o.lid = Math.max(J.lid, test); o.wire = Math.max(J.wire, test); o.test = test;
+    o.lid = Math.max(F ? F.lid : J.lid, test); o.wire = Math.max(F ? 1 : J.wire, test); o.test = test;
+    o.engr = F ? F.engr : 2;
     o.total = tr ? tr.total : 1; o.pulsePx = s.pulse.px; o.pulseAmp = tr ? s.pulse.amp : 0;
     o.act = s.active >= 0 ? s.active : -9;
     o.wseg = tr ? [tr.polys[2].s0 / tr.total, tr.polys[2].len / tr.total] : [0, 0];
-    o.pinB = []; o.pinBrightness = [];
+    o.pinB = [];
     for (var k = 0; k < 12; k++) o.pinB.push(test);
     traces.forEach(function (t) {
-      var bi = BLOCKS.indexOf(t.block), v = Math.max(clamp(s.pins[t.i].x, 0, 1), bi >= 0 ? J.glow[bi] : 0, test);
-      o.pinB[t.i] = v; o.pinBrightness[t.i] = v;
+      var bi = BLOCKS.indexOf(t.block);
+      o.pinB[t.i] = Math.max(clamp(s.pins[t.i].x, 0, 1), bi >= 0 ? glow[bi] : 0, test, F ? sweepB(t.i + 1) : 0);
     });
     return o;
   }
@@ -1204,15 +1295,18 @@
     if (!built || !R || R.isLost()) return;
     var u = uniforms();
     R.draw(G, u, traces);
-    fadeDom(u.zoom);
     st.dirty = false;
-    if (!firstFrame) { firstFrame = true; chip.classList.add('is-live'); }
+    if (fin.on) { if (!fin.drawn) { fin.drawn = true; kEl.setAttribute('data-die', '1'); } }
+    else {
+      fadeDom(u.zoom);
+      if (!live) { live = true; chip.classList.add('is-live'); }
+    }
   }
 
   function busy() {
     var s = st, k;
-    if (s.active >= 0 && !reduced) return true;
-    if (s.pulse.amp > .01) return true;
+    if (s.pulse.amp > .01 || fin.t0) return true;
+    if (s.active >= 0 && !reduced && s.pulse.n < 2) return true;  // Puls läuft höchstens zweimal, dann Ruhe
     if (!s.lx.rest() || !s.ly.rest() || !s.focus.rest() || !s.test.rest()) return true;
     for (k = 0; k < 11; k++) if (!s.pins[k].rest()) return true;
     for (k = 0; k < 5; k++) if (!s.blocks[k].rest()) return true;
@@ -1239,20 +1333,21 @@
     last = tn; dt = Math.min(dt, 50);
     var sec = dt / 1000, s = st;
     var moving = stepJourney(dt);
-    if (!built || !s.visible) { if (!moving) sleep(); return; }
+    if (stepFinale(dt)) moving = true;
+    if (!built || !shown()) { if (!moving) sleep(); return; }
     s.lx.step(sec); s.ly.step(sec); s.focus.step(sec); s.test.step(sec);
     s.pins.forEach(function (q) { q.step(sec); });
     s.blocks.forEach(function (q) { q.step(sec); });
-    var pu = s.pulse;                                          // Puls: Pin -> Block, Pause, von vorn (nur solange ein Pin aktiv ist)
-    if (s.active >= 0 && !reduced) {
+    var pu = s.pulse;                                          // Puls: Pin -> Block, Pause, noch einmal, dann Ruhe
+    if (s.active >= 0 && !reduced && pu.n < 2) {
       var tr = traces[activeTrace()];
       pu.px += pu.speed * (pu.boost ? 3 : 1) * sec;
       pu.amp = Math.min(1, pu.amp + sec * 6);
-      if (pu.px > (tr ? tr.total : 300) + 260) { pu.px = -40; pu.boost = false; }
+      if (pu.px > (tr ? tr.total : 300) + 260) { pu.px = -40; pu.boost = false; pu.n++; }
     } else pu.amp = Math.max(0, pu.amp - sec * 8);
+    if (fin.t0 && tn - fin.t0 > SWEEP_END) { fin.t0 = 0; s.dirty = true; }
     var b = busy();
     if (b || s.dirty || moving) render();
-    if (s.test.x >= .999) fireDone();
     if (!b && !moving) sleep();
   }
   function wake() {
@@ -1261,22 +1356,17 @@
   }
   function sleep() { if (!st.awake) return; st.awake = false; clock.off(tick); }
 
-  function fireDone() {
-    if (doneFired) return; doneFired = true;
-    emit('sp:decap', { state: 'done' });
-  }
-
-  /* ---------- Pin-Ereignisse (sheet.js ist Quelle der Wahrheit) ---------- */
+  /* ---------- Pin-Ereignisse (sheet.js und extra.js sind die Quelle) ---------- */
   function setPin(pin, block, state, auto) {
     var idx = pin - 1, bi = BLOCKS.indexOf(block);
     if (idx < 0 || idx > 10) return;
     if (bi < 0 && pinEls[idx]) bi = BLOCKS.indexOf(pinEls[idx].getAttribute('data-block'));
     if (state === 'enter') {
-      if (st.active !== idx && !auto) fx('pin'); /* das Lauflicht der Seite (detail.auto) bleibt stumm: elf Töne in gut einer Sekunde wären zu viel */
+      if (st.active !== idx && !auto) fx('pin'); /* automatische Folgen (detail.auto) bleiben stumm, ihren Ton macht der Absender */
       if (st.active >= 0 && st.active !== idx) st.pins[st.active].t = 0;
       st.active = idx; st.pins[idx].t = 1; st.focus.t = 1;
       st.blocks.forEach(function (q, k) { q.t = k === bi ? 1 : 0; });
-      st.pulse.px = -40; st.pulse.boost = false;
+      st.pulse.px = -40; st.pulse.boost = false; st.pulse.n = 0;
       if (reduced) { st.pulse.amp = 0; st.pins[idx].snap(); st.focus.snap(); st.blocks.forEach(function (q) { q.snap(); }); }
     } else if (state === 'leave') {
       if (st.active !== idx) return;
@@ -1284,24 +1374,15 @@
       st.active = -1;
       if (reduced) { st.pins[idx].snap(); st.focus.snap(); st.blocks.forEach(function (q) { q.snap(); }); }
     } else if (state === 'select') {
-      if (st.active !== idx) setPin(pin, block, 'enter');
-      if (!reduced) { st.pulse.px = -40; st.pulse.boost = true; if (bi >= 0) st.blocks[bi].v += 5; }
+      if (st.active !== idx) setPin(pin, block, 'enter', auto);
+      if (!reduced) { st.pulse.px = -40; st.pulse.boost = true; st.pulse.n = 0; if (bi >= 0) st.blocks[bi].v += 5; }
     }
     st.dirty = true; wake();
   }
   document.addEventListener('sp:pin', function (e) {
-    var dd = e.detail || {}; st.gotEvents = true;
+    var dd = e.detail || {};
     if (typeof dd.pin === 'number') setPin(dd.pin, dd.block, dd.state, !!dd.auto);
   });
-  function direct(state) { // Rückfall direkt am Pin, solange sheet.js keine Ereignisse schickt
-    return function (e) {
-      if (st.gotEvents) return;
-      var a = e.target.closest && e.target.closest('.pin'); if (!a) return;
-      setPin(parseInt(a.getAttribute('data-pin'), 10), a.getAttribute('data-block'), state);
-    };
-  }
-  chip.addEventListener('pointerover', direct('enter')); chip.addEventListener('pointerout', direct('leave'));
-  chip.addEventListener('focusin', direct('enter')); chip.addEventListener('focusout', direct('leave'));
   chip.addEventListener('focusin', function (e) {            // fokussierter Pin bleibt sichtbar, auch nah dran
     var a = e.target.closest && e.target.closest('.pin'); if (a) a.style.opacity = '';
   });
@@ -1309,7 +1390,7 @@
     var a = e.target.closest && e.target.closest('.pin'); if (a && fade < 1) a.style.opacity = String(fade);
   });
 
-  /* ---------- Testmodus (Auslöser baut extra.js) ---------- */
+  /* ---------- Testmodus (Auslöser baut extra.js): Deckel auf, alle Bahnen hell, Prüfraster ---------- */
   document.addEventListener('sp:test', function (e) {
     st.test.t = e.detail && e.detail.on ? 1 : 0;
     if (reduced) st.test.snap();
@@ -1319,9 +1400,11 @@
   /* ---------- Mikroskop-Lampe: Zeiger / Neigung ---------- */
   var DEF = [-.22, -.26];
   window.addEventListener('pointermove', function (e) {
-    if (reduced || !built || !G) return;
-    var cr = chip.getBoundingClientRect(), b = G.b;
-    var rx = (e.clientX - (cr.left + b.x + b.s / 2)) / b.s, ry = (e.clientY - (cr.top + b.y + b.s / 2)) / b.s;
+    if (reduced || !built || !G || !shown()) return;           // Layout nur lesen, wenn der Chip zu sehen ist
+    var b = G.b, cr, cx, cy, sc;
+    if (fin.on) { cr = kEl.getBoundingClientRect(); cx = cr.left + fin.V.ax; cy = cr.top + fin.V.ay; sc = b.s * fin.V.z; }
+    else { cr = chip.getBoundingClientRect(); cx = cr.left + b.x + b.s / 2; cy = cr.top + b.y + b.s / 2; sc = b.s; }
+    var rx = (e.clientX - cx) / sc, ry = (e.clientY - cy) / sc;
     var over = Math.max(Math.abs(rx), Math.abs(ry)) - .75;     // Abstand jenseits des Chips: Lampe kehrt sanft zurück
     var wgt = clamp(1 - over / .7, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt);
     st.lx.t = DEF[0] + (clamp(rx, -.9, .9) * 1.15 - DEF[0]) * wgt;
@@ -1343,11 +1426,12 @@
 
   /* ---------- Sichtbarkeit, Größe, Start ---------- */
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (en) {
-      st.visible = en[en.length - 1].isIntersecting;
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (x) { vis[x.target === chip ? 'chip' : 'k'] = x.isIntersecting; });
       st.dirty = true; wake();
-    }, { threshold: 0.05 }).observe(chip);
-  } else st.visible = true;
+    }, { threshold: 0.05 });
+    io.observe(chip); if (kEl) io.observe(kEl);
+  } else vis.chip = vis.k = true;
   document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
 
   var rebuildT = 0, fontsOk = false;
@@ -1356,22 +1440,32 @@
     rebuildT = setTimeout(startBuild, delay);
   }
   var roSize = '';                                             // erster Rückruf meldet nur die Ausgangsgröße: kein zweiter Aufbau
-  if ('ResizeObserver' in window) new ResizeObserver(function (en) {
-    var r = en[en.length - 1].contentRect, k = Math.round(r.width) + 'x' + Math.round(r.height);
-    if (k === roSize) return;
-    roSize = k;
-    if (fontsOk) requestRebuild(built ? 140 : 0);
-  }).observe(chip);
-  document.addEventListener('sp:die-restore', function () { R = null; built = false; requestRebuild(0); });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(function (en) {
+      var r = en[en.length - 1].contentRect, k = Math.round(r.width) + 'x' + Math.round(r.height);
+      if (k === roSize) return;
+      roSize = k;
+      if (fontsOk) requestRebuild(built ? 140 : 0);
+    }).observe(chip);
+    if (kEl) new ResizeObserver(function () {                  // Finale: nur die Bildfläche anpassen, Texturen bleiben
+      if (!fin.on) return;
+      finView();
+      if (!fin.V) setFin(false); else sizeCanvas();
+      st.dirty = true; wake();
+    }).observe(kEl);
+  }
+  // Kontextverlust: einmal hier angemeldet (nicht bei jedem Aufbau neu); nach der Rückgabe alles neu aufbauen
+  canvasEl.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
+  canvasEl.addEventListener('webglcontextrestored', function () { setFin(false); R = null; built = false; requestRebuild(0); });
 
   function boot() { // Schriften abwarten (Lasermarke, Beschriftung), höchstens 1,2 s
     var fonts = document.fonts, done = false;
-    function fin() { if (done) return; done = true; fontsOk = true; requestRebuild(0); }
-    if (!fonts || !fonts.load) return fin();
-    setTimeout(fin, 1200);
-    Promise.all([fonts.load('800 40px Archivo'), fonts.load('500 10px "Martian Mono"')]).then(fin, fin);
+    function go() { if (done) return; done = true; fontsOk = true; requestRebuild(0); }
+    if (!fonts || !fonts.load) return go();
+    setTimeout(go, 1200);
+    Promise.all([fonts.load('800 40px Archivo'), fonts.load('500 10px "Martian Mono"')]).then(go, go);
   }
-  if (reduced) { applyJourney(1, true); fireDone(); }        // Standbild: offen, sofort gemeldet
+  if (reduced) applyJourney(1, true);                          // Standbild: offen, sofort gemeldet
   boot();
   wake();                                                      // Startwert von p (z. B. nach Neuladen mitten in der Bühne)
 })();
