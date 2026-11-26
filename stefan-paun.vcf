@@ -1,8 +1,11 @@
 BEGIN:VCARD
 VERSION:3.0
+PRODID:-//stefanpaun.page//Kontaktkarte//DE
 N:Paun;Stefan;;;
 FN:Stefan Paun
 EMAIL;TYPE=INTERNET:kontakt@stefanpaun.page
-URL:https://stefanpaun.page
-URL:https://github.com/Stefan-Paun
+item1.URL:https://stefanpaun.page/
+item1.X-ABLabel:Website
+item2.URL:https://github.com/Stefan-Paun
+item2.X-ABLabel:GitHub
 END:VCARD

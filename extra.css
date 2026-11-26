@@ -1,1 +1,34 @@
-/* SP-17: Stile für Ton-Schalter-Zustände, Easter Eggs und Hinweise aus extra.js. Wird von WP4 gefüllt. */
+/* SP-17 Extras (WP4): Anzeigen der Easter Eggs, Pins im Selbsttest, Sprungziel-Leuchten. Farben aus sheet.css. */
+
+/* Kleine Anzeige unten in der Mitte (Testmodus, Selbsttest, rev, sudo). Bleibt für Screenreader im Baum,
+   ist leer und unsichtbar, solange nichts zu sagen ist. */
+.x-toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:60;
+  width:max-content;max-width:min(34rem,calc(100% - 32px));margin:0;padding:12px 16px 12px 14px;
+  border:1px solid var(--line3,#44475A);border-left:3px solid var(--acc,#BD93F9);border-radius:6px;
+  background:var(--s3,#343746);color:var(--ink,#F8F8F2);
+  font:500 .8125rem/1.5 var(--mono,monospace);letter-spacing:.01em;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+  opacity:0;transform:translate(-50%,8px);pointer-events:none;
+  transition:opacity .32s var(--ease,ease),transform .42s var(--ease,ease)}
+.x-toast.is-on{opacity:1;transform:translate(-50%,0)}
+.x-toast:empty{padding:0;border:0;box-shadow:none}
+
+/* Selbsttest: Pin leuchtet wie beim Zeigen mit der Maus */
+.pin.x-lit .pin-no{background:var(--acc,#BD93F9);color:var(--g,#191A21)}
+.pin.x-lit .pin-name{color:var(--ink,#F8F8F2)}
+
+/* Befehl „qr“: Kontaktcode leuchtet kurz auf */
+.kqr,.kcard{transition:box-shadow .5s var(--ease,ease)}
+.x-flash{box-shadow:0 0 0 2px var(--acc,#BD93F9),0 0 0 8px rgba(189,147,249,.18);border-radius:6px}
+.kqr:focus{outline:none}
+.kqr:focus-visible{outline:2px solid var(--acc,#BD93F9);outline-offset:4px}
+
+@media (prefers-reduced-motion:reduce){
+  .x-toast{transform:translate(-50%,0);transition:none}
+  .kqr,.kcard{transition:none}
+}
+@media (forced-colors:active){
+  .x-toast{border:2px solid CanvasText}
+  .x-flash{outline:3px solid Highlight;outline-offset:4px}
+  .pin.x-lit .pin-no{forced-color-adjust:none;background:Highlight;color:HighlightText}
+}
