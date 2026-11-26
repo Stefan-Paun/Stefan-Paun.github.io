@@ -118,5 +118,14 @@ main li::marker{color:var(--acc)}
 /* Code-Blöcke: Dracula-Syntaxfarben, falls ein Block ausgezeichnet ist (Kommentare gedämpft statt #6272A4) */
 pre .k,pre .kw{color:#FF79C6}pre .s,pre .str{color:#F1FA8C}pre .f,pre .fn{color:#50FA7B}pre .n,pre .num{color:#BD93F9}
 pre .t,pre .ty{color:#8BE9FD}pre .c,pre .com{color:var(--ink2);font-style:italic}pre .p,pre .par{color:#FFB86C}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Seitenwechsel (WP3): View Transitions zur Startseite und zurück. Die Kopfleiste bleibt stehen, der SP-17-Kasten
+   wandert an seinen Platz (auf der Startseite heißt er genauso). Browser ohne Unterstützung wechseln normal. */
+@view-transition{navigation:auto}
+.nav{view-transition-name:kopf}
+.nav .id b:first-child{view-transition-name:pinbox}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+/* Sprungziel leuchtet einmal kurz auf (nur Farbe) */
+@keyframes tgt{0%,25%{color:var(--acc-h);text-shadow:0 0 22px rgba(189,147,249,.55)}100%{color:var(--ink);text-shadow:0 0 0 rgba(189,147,249,0)}}
+:target:is(h1,h2,h3,h4){animation:tgt 1.2s var(--ease) .12s both}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}@view-transition{navigation:none}}
 @media (max-width:520px){.nav .id span{display:none}}

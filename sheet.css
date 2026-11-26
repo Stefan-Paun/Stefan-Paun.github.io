@@ -137,12 +137,7 @@ h1{font:800 clamp(2.9rem,13.4vw,6rem)/.95 var(--sans);font-stretch:105%;letter-s
 .j-pins{font:500 .75rem/1.3 var(--mono);color:var(--ink2);letter-spacing:.04em}
 .j-kind{font:700 1.0625rem/1.3 var(--sans);color:var(--ink)}
 .j-names{font-size:.9375rem;line-height:1.45;color:var(--ink2)}
-#datenblatt.is-journey{height:var(--journey-h,220svh)}
-#datenblatt.is-journey .stage{position:sticky;top:var(--band-h);height:calc(100svh - var(--band-h));overflow:hidden}
-#datenblatt.is-journey .j-line:not(.is-cur){visibility:hidden}
-#datenblatt.is-journey .journey-end:not(.is-end){visibility:hidden}
 @media (max-width:760px){
-  #datenblatt{--journey-h:130svh}
   .journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
   .j-line:first-child{grid-column:1/-1}
   .journey-box{gap:16px}
@@ -191,8 +186,8 @@ h1{font:800 clamp(2.9rem,13.4vw,6rem)/.95 var(--sans);font-stretch:105%;letter-s
 
 /* Statisches Gehäuse (ohne JS/WebGL) */
 .chip-fallback .pk{fill:var(--s1);stroke:var(--line3);stroke-width:1}
-.chip-fallback .pk1{fill:none}
-.chip-fallback .dieo{fill:var(--g);stroke:var(--line2);stroke-width:1}
+.chip-fallback .pk1{fill:none;stroke:var(--metal);stroke-width:1.5}
+.chip-fallback .dieo{fill:var(--g);stroke:var(--metal);stroke-opacity:.55;stroke-width:1.5}
 .chip-fallback .blk rect{fill:rgba(189,147,249,.05);stroke:var(--acc);stroke-width:1}
 .chip-fallback .blk[data-kind="security"] rect{stroke-dasharray:6 4}
 .chip-fallback .blk[data-kind="games"] rect{stroke-dasharray:1 4;stroke-linecap:round;stroke-width:1.6}
@@ -461,10 +456,209 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
   .topband a,.topband button{padding:0 8px}
 }
 
+/* =====================================================================
+   BEWEGUNG (Runde 26.11.2026, WP3 Szenen)
+   Sprache: weich und filmisch (--ease, 300–600 ms). Scrollgekoppelte Szenen hängen 1:1 (linear) am normalen
+   Scrollen: kein Einrasten, kein eigenes Scrollen. Fünf große Szenen: S1 Fahrt in den Chip, S3 großer Satz,
+   S2 Hauptprojekte, S4 So baue ich, Finale Kontakt-Chip. Ohne Scroll-Zeitleisten, ohne JS oder mit
+   „Bewegung reduzieren“ steht alles im Endzustand untereinander. Kein Fließtext und keine Zahl bewegt sich:
+   Kennwerte und große Zahlen erscheinen nur (Deckkraft), Bilder dürfen zoomen.
+   ===================================================================== */
+
+/* ---------- Start: Karte blendet in gut einer Sekunde ein (reines CSS; ohne JS sofort sichtbar) ---------- */
+@keyframes sp-in{from{opacity:.01;transform:translateY(14px)}}
+@keyframes sp-fade{from{opacity:0}}
+@media (prefers-reduced-motion:no-preference){
+  html.js .hero-head>*{animation:sp-in .62s var(--ease) both}
+  html.js .hero-head>.leit{animation-delay:.1s}
+  html.js .hero-head>.facts{animation-delay:.18s}
+  html.js .hero-head>.actions{animation-delay:.26s}
+  html.js .hero-head>.hero-contact{animation-delay:.34s}
+  html.js .hero-head>.jump{animation-delay:.42s}
+  html.js #chip{animation:sp-fade .9s var(--ease) .15s both}
+}
+
+/* ---------- S1 Fahrt in den Chip ----------
+   sheet.js setzt #datenblatt.is-journey plus .jm-wide (ab 1000px: ganze Bühne angeheftet, Zeilen links über der
+   Karte) oder .jm-narrow (schmal: Karte scrollt normal weg, angeheftet wird nur der Chip mit einer Zeile darunter).
+   Nur wenn alles in ein Fenster passt und nie bei „Bewegung reduzieren“. Zeilen wechseln weich, immer nur eine
+   (.is-cur), am Ende die Schlusszeile (.is-end). Ohne die Klassen: ruhige Übersicht wie oben. */
+#datenblatt.jm-wide{height:220svh}
+/* Inneres genau 100svh hoch, oben unter der Kopfleiste (Polster): die.js misst p = -top / (Höhe Bühne - Höhe .stage) */
+.jm-wide .stage{position:sticky;top:0;height:100svh;padding-top:var(--band-h);overflow:hidden}
+.jm-wide .hero-head{will-change:opacity,transform}
+.jm-wide .journey-box{position:absolute;left:0;top:var(--band-h);bottom:0;width:min(38rem,41%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
+.is-journey .journey-box{display:grid;grid-template-areas:"j"}
+.is-journey .journey{grid-area:j;display:grid;grid-template-columns:none;grid-template-areas:"j";gap:0}
+.is-journey .j-line,.is-journey .journey-end{grid-area:j;border-top:0;padding-top:0;opacity:0}
+/* Übergänge erst, wenn der Modus steht (.j-live), sonst blenden beim Umschalten alle Zeilen sichtbar aus */
+.j-live .j-line,.j-live .journey-end{transition:opacity .5s var(--ease)}
+.is-journey .journey-end{order:0;align-self:center}
+.is-journey .j-line.is-cur,.is-journey .journey-end.is-end{opacity:1}
+.jm-wide .j-line{gap:12px}
+.jm-wide .j-pins{font-size:.875rem;color:var(--acc)}
+.jm-wide .j-kind{font:800 clamp(2.4rem,4.2vw,3.75rem)/1 var(--sans);font-stretch:105%;letter-spacing:-.035em}
+.jm-wide .j-names{font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.5;max-width:30ch}
+.jm-wide .journey-end{font-size:clamp(2.4rem,4.2vw,3.75rem);line-height:1.02;letter-spacing:-.035em;max-width:12ch}
+#datenblatt.jm-narrow::after{content:"";display:block;height:40svh}
+.jm-narrow .stage{position:sticky;top:var(--jtop,var(--band-h))}
+.jm-narrow .stage-main{padding-bottom:0}
+.jm-narrow .journey-box{padding:18px 0 8px;border-top:0;min-height:0}
+.jm-narrow .j-pins{color:var(--acc)}
+.jm-narrow .j-kind{font-size:1.375rem;font-weight:800;letter-spacing:-.01em}
+.jm-narrow .journey-end{font-size:1.625rem}
+.jm-narrow .j-line:first-child{grid-area:j}
+
+/* Handy: die Fahrt kostet Länge; dafür etwas straffere Abstände (kein Inhalt fällt weg), damit die Seite bei
+   höchstens rund 12 Bildschirmen bleibt */
+@media (max-width:760px){
+  :root{--sec-top:48px}
+  .sec-head{margin-bottom:28px}
+  .satz{padding-block:56px}
+  .feat-in{padding-block:32px}
+  .kontakt-in{padding-bottom:48px}
+}
+
+/* ---------- Pins am Chip: weicher Zustandswechsel auch für die automatische Lauflicht-Runde ---------- */
+.pin-no{transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease),box-shadow .3s var(--ease)}
+.pin.is-on .pin-no{box-shadow:0 0 0 4px rgba(189,147,249,.18)}
+
+/* ---------- S3 Großer Satz: Zeile für Zeile belichtet (Text bleibt ganz im DOM, kein Buchstaben-Split) ---------- */
+@keyframes sz-lit{from{background-position:100% 0}to{background-position:0 0}}
+@supports ((animation-timeline:view()) and ((background-clip:text) or (-webkit-background-clip:text))){
+  @media (prefers-reduced-motion:no-preference) and (forced-colors:none){
+    #satz-h{view-timeline:--satz block}
+    .sz-line{width:fit-content;margin-inline:auto;color:transparent;background:linear-gradient(90deg,var(--ink) 0 44%,var(--off) 56% 100%) 100% 0/250% 100% no-repeat;-webkit-background-clip:text;background-clip:text;animation:sz-lit linear both;animation-timeline:--satz;animation-range:cover 12% cover 36%}
+    .sz-line+.sz-line{animation-range:cover 28% cover 52%}
+  }
+}
+
+/* ---------- S2 Hauptprojekte ----------
+   Breit und hoch genug: jede Szene ist 150svh hoch, das Innere bleibt angeheftet; Name und Pin stehen, das Bild
+   zoomt aus der Nahaufnahme in die Totale, danach erscheinen die Kennwerte nacheinander. Schleuse: die Feldtest-
+   Kiste wird aufgedeckt, die zwei Zahlen erscheinen (sie bewegen sich nicht). Schmal: kein Anheften, Bild und
+   Kennwerte treten weich auf. sheet.js setzt .no-pin, falls das Innere nicht in ein Fenster passt.
+   Sprung per Anker (:target) zeigt die Szene im Endzustand. */
+@keyframes f-zoom{from{transform:scale(1.16)}to{transform:none}}
+@keyframes f-clip{from{clip-path:inset(9% 12% 9% 12% round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}
+@keyframes f-wipe{from{clip-path:inset(0 0 100% 0 round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}
+@keyframes f-show{from{opacity:0}to{opacity:1}}
+@keyframes f-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    @media (min-width:1000px) and (min-height:760px){
+      html.js .mainp .feat:not(.no-pin){height:150svh;view-timeline:--feat block;view-timeline-inset:var(--band-h) 0px}
+      html.js .feat:not(.no-pin) .feat-in{position:sticky;top:var(--band-h);min-height:calc(100svh - var(--band-h));align-content:center;padding-block:clamp(24px,4svh,48px)}
+      html.js .feat:not(.no-pin) .feat-head h3{font-size:clamp(2.6rem,5.2vw,4.75rem)}
+      /* Schleuse angeheftet: Kennwerte unter die Feldtest-Kiste, damit alles in ein Fenster passt */
+      html.js .feat--split:not(.no-pin) .feat-in{grid-template-areas:"head head" "text media" "text kw" "links kw";row-gap:clamp(18px,2.4svh,32px)}
+      html.js .feat:not(.no-pin) .feat-media{animation:f-clip linear both;animation-timeline:--feat;animation-range:entry 35% contain 25%}
+      html.js .feat:not(.no-pin) .feat-media img{animation:f-zoom linear both;animation-timeline:--feat;animation-range:entry 35% contain 30%}
+      html.js .feat:not(.no-pin) .bigfig{animation:f-wipe linear both;animation-timeline:--feat;animation-range:entry 50% contain 12%}
+      html.js .feat:not(.no-pin) .kw>div{animation:f-show linear both;animation-timeline:--feat}
+      html.js .feat:not(.no-pin) .kw>div:nth-child(1){animation-range:contain 4% contain 16%}
+      html.js .feat:not(.no-pin) .kw>div:nth-child(2){animation-range:contain 12% contain 24%}
+      html.js .feat:not(.no-pin) .kw>div:nth-child(3){animation-range:contain 20% contain 32%}
+      html.js .feat:not(.no-pin) .kw>div:nth-child(4){animation-range:contain 28% contain 40%}
+      html.js .feat:not(.no-pin) .bf{animation:f-show linear both;animation-timeline:--feat;animation-range:contain 6% contain 18%}
+      html.js .feat:not(.no-pin) .bf+.bf{animation-range:contain 16% contain 28%}
+      html.js .feat:not(.no-pin) .shots3 .shot{animation:f-show linear both;animation-timeline:--feat}
+      html.js .feat:not(.no-pin) .shots3 .shot:nth-child(1){animation-range:entry 55% contain 8%}
+      html.js .feat:not(.no-pin) .shots3 .shot:nth-child(2){animation-range:entry 70% contain 16%}
+      html.js .feat:not(.no-pin) .shots3 .shot:nth-child(3){animation-range:entry 85% contain 24%}
+    }
+    /* schmal (oder zu niedrig): weicher Auftritt ohne Anheften, nur Bild und Kennwerte */
+    @media (max-width:999px),(max-height:759px){
+      .feat-media{animation:f-up linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+      .kw>div,.bf{animation:f-show linear both;animation-timeline:view();animation-range:entry 20% entry 90%}
+    }
+    html.js .feat.no-pin .feat-media{animation:f-up linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    html.js .feat.no-pin .kw>div,html.js .feat.no-pin .bf{animation:f-show linear both;animation-timeline:view();animation-range:entry 20% entry 90%}
+    .feat:target :is(.feat-media,.feat-media img,.bigfig,.bf,.kw>div,.shot){animation:none!important}
+  }
+}
+.feat-media{overflow:visible}
+.feat-media .shot{overflow:hidden}
+
+/* ---------- S4 So baue ich: ein Signal läuft beim Scrollen durch die fünf Schritte (ohne zusätzliche Länge) ---------- */
+@keyframes sig{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sig-no{from{color:var(--ink2)}to{color:var(--acc)}}
+.path li::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:linear-gradient(90deg,rgba(189,147,249,.35),var(--acc) 82%,var(--acc-h));transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .path li::before{animation:sig linear both}
+    .path-no{animation:sig-no linear both}
+    @media (min-width:1000px){
+      .path{view-timeline:--path block}
+      .path li::before,.path-no{animation-timeline:--path}
+      .path li:nth-child(1)::before,.path li:nth-child(1) .path-no{animation-range:cover 30% cover 37%}
+      .path li:nth-child(2)::before,.path li:nth-child(2) .path-no{animation-range:cover 37% cover 44%}
+      .path li:nth-child(3)::before,.path li:nth-child(3) .path-no{animation-range:cover 44% cover 51%}
+      .path li:nth-child(4)::before,.path li:nth-child(4) .path-no{animation-range:cover 51% cover 58%}
+      .path li:nth-child(5)::before,.path li:nth-child(5) .path-no{animation-range:cover 58% cover 65%}
+      .path li::before{top:-2px}
+    }
+    @media (max-width:999px){
+      .path li{view-timeline:--step block}
+      .path li::before,.path-no{animation-timeline:--step;animation-range:entry 90% cover 42%}
+    }
+    #arbeitsweise:target :is(.path li::before,.path-no){animation:none}
+    #arbeitsweise:target .path li::before{transform:none}
+  }
+}
+/* ohne Zeitleiste oder mit reduzierter Bewegung: Signal steht durchgehend */
+@supports not (animation-timeline:view()){.path li::before{transform:none}}
+@media (prefers-reduced-motion:reduce){.path li::before{transform:none}}
+
+/* ---------- Finale: der Kontakt-Chip schließt sich, dann erscheint die Beschriftung ---------- */
+.kchip-svg .kd rect{fill:var(--g);stroke:var(--acc);stroke-width:1.5}
+.kchip-svg .kd path{stroke:rgba(189,147,249,.35);stroke-width:1;fill:none}
+.kchip-svg .kl{transform-box:view-box;transform-origin:120px 120px}
+@keyframes k-lid{0%{opacity:0;transform:translate(10px,-34px) rotate(-4deg) scale(1.08)}45%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes k-laser{0%{opacity:0;fill:var(--acc-h)}60%{opacity:1;fill:var(--acc-h)}100%{opacity:1}}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .kchip{view-timeline:--kchip block}
+    .kchip-svg .kl{animation:k-lid linear both;animation-timeline:--kchip;animation-range:entry 0% entry 65%}
+    .kchip-svg .kt{animation:k-laser linear both;animation-timeline:--kchip;animation-range:entry 60% entry 85%}
+    .kchip-svg .ks{animation:k-laser linear both;animation-timeline:--kchip;animation-range:entry 72% entry 97%}
+    #kontakt:target .kchip-svg :is(.kl,.kt,.ks){animation:none}
+  }
+}
+
+/* ---------- S5 Seitenwechsel: View Transitions zwischen Startseite und Unterseiten ----------
+   Kopfleiste bleibt stehen, der SP-17-Kasten wandert in den Kopf der Unterseite; beim Klick auf einen
+   Projekt-Link fliegt stattdessen dessen Pin-Kasten dorthin (sheet.js, Ereignis pageswap). */
+@view-transition{navigation:auto}
+.topband{view-transition-name:kopf}
+.brand-pn{view-transition-name:pinbox}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+
+/* ---------- Kleine Rückmeldungen ---------- */
+/* Sprungziel leuchtet einmal kurz auf (nur Farbe, deshalb auch bei reduzierter Bewegung) */
+@keyframes tgt{0%,25%{color:var(--acc-h);text-shadow:0 0 22px rgba(189,147,249,.55)}100%{color:var(--ink);text-shadow:0 0 0 rgba(189,147,249,0)}}
+:target>.sec-head h2,#projekte:target .mainp>.sec-head h2,.feat:target .feat-head h3,.mini:target .mini-head h3,details:target>summary .d-h,.notes:target>.d-h{animation:tgt 1.2s var(--ease) .12s both}
+/* Knöpfe: weicher Druck */
+.btn,.pintab,.btn-s{transition:background .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease),transform .15s var(--ease)}
+.btn:active,.pintab:active,.btn-s:active{transform:translateY(1px)}
+.hero-contact .lnk,.actions .lnk,.links .lnk,.mini-meta .lnk,.notes .lnk{transition:color .25s var(--ease),text-decoration-color .25s var(--ease)}
+/* Adresse kopieren: Bestätigung sichtbar im Knopf, Text an Screenreader über #k-copy-st */
+html:not(.js) #k-copy{display:none}
+.copy{position:relative;display:inline-grid;align-items:center;gap:10px;grid-template-columns:auto;min-height:48px}
+.copy>span{grid-area:1/1;transition:opacity .3s var(--ease)}
+.copy .cp-b,.copy .cp-x{opacity:0}
+.copy.is-done{border-color:var(--st-live)}
+.copy.is-done .cp-a,.copy.is-fail .cp-a{opacity:0}
+.copy.is-done .cp-b,.copy.is-fail .cp-x{opacity:1}
+.copy .cp-b::before{content:"";display:inline-block;width:10px;height:5px;margin:0 10px 3px 0;border-left:2px solid var(--st-live);border-bottom:2px solid var(--st-live);transform:rotate(-45deg)}
+.copy.is-fail{border-color:var(--st-err)}
+
 /* ---------- Zugänglichkeit ---------- */
 @media (prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;transition:none!important}
 }
+@media (forced-colors:active){.sz-line{color:CanvasText;background:none}}
 @media (forced-colors:active){
   .pin-no,.pinlead,.pinref,.brand-pn{border-color:CanvasText}
   .btn,.pintab{border:2px solid ButtonText}

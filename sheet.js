@@ -1,7 +1,8 @@
 /* SP-17 Visitenkarte: gemeinsamer Takt (SPClock), Scroll-Spy (aktueller Abschnitt und Pin), Pin-Ereignisse
    an den Chip, Befehlspalette, Live-Zeile von GitHub, Druckknopf. Ohne Bibliotheken.
    Runde 26.11.2026 (WP1): Taktwelle, Zähler, Raster-Schnitte, .go-Auftritte und der zeitgesteuerte
-   Pin-Selbsttest sind entfallen; die neue Bewegung kommt mit WP3. */
+   Pin-Selbsttest sind entfallen. WP3 (unten, „BEWEGUNG“): Fahrt in den Chip, Passt-Prüfung der Projektszenen,
+   sp:fx-Meldungen, Kopierknopf, Pinbelegung <-> Chip, Seitenwechsel. */
 (function () {
   "use strict";
 
@@ -25,6 +26,16 @@
     now: now
   };
   document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); });
+
+  /* Klang-Ereignisse: sheet.js spielt nie selbst Ton, es meldet nur (extra.js hört zu). Höchstens eins pro halbe Sekunde. */
+  var fxT = -1e9;
+  function fx(name) {
+    var t = performance.now();
+    if (t - fxT < 500) return;
+    fxT = t;
+    document.dispatchEvent(new CustomEvent("sp:fx", { detail: { name: name } }));
+  }
+  var REDUCE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   var EN = document.documentElement.lang === "en"; /* Texte im JS: Deutsch (Standard) oder Englisch */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -106,7 +117,7 @@
     var items = $$("li", pal), sel = 0;
     var shown = function () { return items.filter(function (li) { return !li.hidden; }); };
     var mark = function () { shown().forEach(function (li, i) { li.setAttribute("aria-selected", String(i === sel)); if (i === sel) pq.setAttribute("aria-activedescendant", li.id); }); };
-    var openPal = function () { pq.value = ""; items.forEach(function (li) { li.hidden = false; }); sel = 0; mark(); pal.showModal(); pq.focus(); };
+    var openPal = function () { pq.value = ""; items.forEach(function (li) { li.hidden = false; }); sel = 0; mark(); pal.showModal(); pq.focus(); fx("klick"); };
     if (kbtn) kbtn.addEventListener("click", openPal);
     document.addEventListener("keydown", function (ev) {
       if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); pal.open ? pal.close() : openPal(); }
@@ -115,6 +126,9 @@
       var q = pq.value.trim().toLowerCase();
       items.forEach(function (li) { li.hidden = q && li.textContent.toLowerCase().indexOf(q) < 0; });
       sel = 0; mark();
+      var none = !shown().length;
+      if (none && !pq._none) fx("fehler");   /* nur beim Wechsel auf „kein Treffer“, nicht bei jedem Tastendruck */
+      pq._none = none;
     });
     pq.addEventListener("keydown", function (ev) {
       var list = shown();
@@ -124,6 +138,293 @@
     });
     pal.addEventListener("click", function (ev) { if (ev.target === pal) pal.close(); if (ev.target.closest("a")) pal.close(); });
   }
+
+  /* =====================================================================
+     BEWEGUNG (WP3). Die Szenen S2, S3, S4 und das Finale laufen in CSS (Scroll-Zeitleisten, sheet.css).
+     Hier: S1 (Fahrt in den Chip: Bühne anheften, Begleitzeilen, Titel tritt zurück, Lauflicht der Pins),
+     Passt-Prüfung für S2, sp:fx-Meldungen, Kopierknopf, Pinbelegung <-> Chip, Seitenwechsel.
+     Alles startet nach dem ersten Bild; Scroll-Arbeit nur in requestAnimationFrame, Lesen vor Schreiben.
+     ===================================================================== */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  /* ---------- S1 Fahrt in den Chip ----------
+     Breit (ab 1000px): die ganze Bühne ist angeheftet (220svh), Fortschritt p wie in die.js:
+       p = -top / (Höhe Bühne - Höhe Inneres); 0–0,12 Ruhe, Titel tritt 0,06–0,22 zurück, Zeilen 1–5 passend zu den
+       Blöcken (0,30/0,45/0,55/0,65/0,75), ab 0,85 die Schlusszeile, ab 0,9 einmal das Lauflicht der Pins.
+     Schmal: die Karte scrollt normal weg (erster Bildschirm bleibt die Visitenkarte); angeheftet wird die Bühne so,
+       dass der Chip knapp unter der Kopfleiste steht und eine Zeile darunter (negative top-Lage), für 40svh. q = 0..1 über
+       diese Strecke samt Vorlauf. Passt Chip + Zeile nicht ins Fenster (z. B. Handy quer), gibt es keine Fahrt. */
+  var host = $("#datenblatt"), stage = host && $(".stage", host), smain = host && $(".stage-main", host);
+  var head = host && $(".hero-head", host), chipEl = $("#chip"), jbox = host && $(".journey-box", host);
+  var jl = host ? $$(".j-line", host) : [], jend = host && $(".journey-end", host);
+  var J = { mode: "", top: 0, span: 1, cur: -2, a: 1, end: false };
+  var BOUNDS_W = [0.30, 0.45, 0.55, 0.65, 0.75, 0.85], BOUNDS_N = [0, 0.17, 0.34, 0.5, 0.66, 0.82];
+
+  function resetHead() { if (head) { head.style.opacity = ""; head.style.transform = ""; head.style.visibility = ""; } J.a = 1; }
+  function setMode() {
+    if (!host || !stage || !smain || !jbox || !jl.length) return;
+    host.classList.remove("is-journey", "jm-wide", "jm-narrow", "j-live");
+    host.style.removeProperty("--jtop");
+    resetHead(); J.mode = ""; J.cur = -2;
+    if (REDUCE) return;
+    var wide = innerWidth >= 1000, avail = innerHeight - bandH();
+    host.classList.add("is-journey", wide ? "jm-wide" : "jm-narrow");
+    if (wide) {
+      if (smain.offsetHeight > avail + 2) { host.classList.remove("is-journey", "jm-wide"); return; }
+      J.mode = "wide";
+      J.span = host.offsetHeight - stage.offsetHeight;
+    } else {
+      var need = chipEl.offsetHeight + jbox.offsetHeight;
+      if (need + 16 > avail) { host.classList.remove("is-journey", "jm-narrow"); return; }
+      J.top = Math.round(bandH() + 12 - chipEl.offsetTop); /* Chip oben: die Karte ist dann ganz aus dem Bild */
+      host.style.setProperty("--jtop", J.top + "px");
+      J.mode = "narrow";
+      J.span = Math.max(1, host.offsetHeight - stage.offsetHeight);
+    }
+  }
+  function goLive() { /* Übergänge der Zeilen erst nach dem ersten Bild im neuen Modus einschalten */
+    if (J.mode) requestAnimationFrame(function () { requestAnimationFrame(function () { if (J.mode) host.classList.add("j-live"); }); });
+  }
+  function journeyP(r) {
+    if (J.mode === "wide") {
+      var span = J.span; if (!(span > innerHeight * 0.2)) span = innerHeight;
+      return clamp(-r.top / span, 0, 1);
+    }
+    /* schmal: die Zeilen beginnen schon, während der Chip heranscrollt (Vorlauf 0,45 Fenster), damit fünf
+       Zeilen nicht auf die kurze angeheftete Strecke gedrängt werden und die Seite trotzdem nicht länger wird */
+    var lead = innerHeight * 0.45;
+    return clamp((J.top + lead - r.top) / (J.span + lead), 0, 1);
+  }
+  function lineAt(p) {
+    var b = J.mode === "wide" ? BOUNDS_W : BOUNDS_N, i = -1;
+    for (var k = 0; k < b.length; k++) if (p >= b[k]) i = k;
+    return i; /* -1 keine Zeile, 0–4 Blockzeile, 5 Schlusszeile */
+  }
+  /* Zeile wählen. Breit mit neuer die.js: an sp:journey.block (0–4, sonst -1), Schlusszeile ab p >= 0,97.
+     Sonst (alte die.js, oder schmal, wo die.js keine Blöcke fährt): eigene Schwellen aus dem Fortschritt. */
+  var dieJ = null;
+  document.addEventListener("sp:journey", function (e) {
+    dieJ = e.detail || null;
+    if (mReady && J.mode === "wide" && host) renderJourney(host.getBoundingClientRect());
+  });
+  function pickLine(p) {
+    if (J.mode === "wide" && dieJ && window.SPDie) {
+      if (dieJ.block >= 0 && dieJ.block <= 4) return dieJ.block;
+      return dieJ.p >= 0.97 ? 5 : -1;
+    }
+    return lineAt(p);
+  }
+  function renderJourney(r) {
+    if (!J.mode) return;
+    var p = journeyP(r), wide = J.mode === "wide";
+    if (wide) {
+      var a = 1 - sstep(0.06, 0.22, p);
+      if (Math.abs(a - J.a) > 0.004 || (a === 1) !== (J.a === 1)) {
+        J.a = a;
+        if (a >= 1) resetHead();
+        else {
+          head.style.opacity = a.toFixed(3);
+          head.style.transform = "translateY(" + (-(1 - a) * 28).toFixed(1) + "px) scale(" + (1 - (1 - a) * 0.04).toFixed(4) + ")";
+          head.style.visibility = a <= 0.01 ? "hidden" : "";
+        }
+      }
+    }
+    var i = pickLine(p);
+    if (i !== J.cur) {
+      J.cur = i;
+      jl.forEach(function (li, k) { li.classList.toggle("is-cur", k === i); });
+      if (jend) jend.classList.toggle("is-end", i === 5);
+      /* die neue die.js meldet „szene“ je Block selbst; nur mit der alten melde ich das Ende der Fahrt */
+      if (i === 5 && !J.end) { J.end = true; if (!window.SPDie) fx("szene"); }
+      if (i >= 0 && i < 4) J.end = false;
+    }
+    /* Lauflicht ab dem offenen Chip (breit p >= 0,97, schmal q >= 0,86); Abbruch, wenn p zurückfällt
+       oder die Bühne das Fenster verlässt */
+    var startAt = wide ? 0.97 : 0.86, backAt = wide ? 0.9 : 0.8;
+    if (p >= startAt) startSeq();
+    if (seq.on && (p < backAt || r.bottom < innerHeight * (wide ? 0.85 : 0.5))) stopSeq();
+  }
+
+  /* Lauflicht: die elf Pins leuchten einmal der Reihe nach (sp:pin enter/leave, detail.auto = true).
+     Bricht ab, sobald jemand selbst einen Pin berührt oder weiterscrollt. Einmal pro Seitenbesuch. */
+  var seq = { on: false, done: false, k: 0, lit: null, t: 0 };
+  var pinsByNo = pinEls.slice().sort(function (x, y) { return +x.getAttribute("data-pin") - +y.getAttribute("data-pin"); });
+  function sendPin(a, state) {
+    a.classList.toggle("is-on", state === "enter");
+    document.dispatchEvent(new CustomEvent("sp:pin", { detail: { pin: +a.getAttribute("data-pin"), block: a.getAttribute("data-block"), state: state, auto: true } }));
+  }
+  function seqStep() {
+    if (!seq.on) return;
+    if (seq.lit) sendPin(seq.lit, "leave");
+    if (seq.k >= pinsByNo.length) { seq.lit = null; seq.on = false; return; }
+    seq.lit = pinsByNo[seq.k++]; sendPin(seq.lit, "enter");
+    seq.t = setTimeout(seqStep, 130);
+  }
+  function startSeq() {
+    if (seq.done || REDUCE || !pinsByNo.length) return;
+    seq.done = true; seq.on = true; seq.k = 0;
+    if (!window.SPDie) fx("pin"); /* die neue die.js meldet „pin“ selbst */
+    seqStep();
+  }
+  function stopSeq(except) {
+    if (!seq.on) return;
+    seq.on = false; clearTimeout(seq.t);
+    if (seq.lit && seq.lit !== except) sendPin(seq.lit, "leave");
+    seq.lit = null;
+  }
+  pinEls.forEach(function (a) {
+    a.addEventListener("pointerenter", function () { stopSeq(a); });
+    a.addEventListener("focus", function () { stopSeq(a); });
+  });
+
+  /* ---------- S2: angeheftete Projektszenen nur, wenn das Innere in ein Fenster passt ---------- */
+  var feats = $$(".mainp .feat");
+  function fitFeats() {
+    feats.forEach(function (f) { if (f.classList.contains("no-pin")) f.classList.remove("no-pin"); });
+    var avail = innerHeight - bandH();
+    feats.forEach(function (f) {
+      var inn = $(".feat-in", f);
+      if (inn && getComputedStyle(inn).position === "sticky" && inn.offsetHeight > avail + 2) f.classList.add("no-pin");
+    });
+  }
+
+  /* ---------- sp:fx „szene“: eine große Szene erreicht ihren Hauptzustand (einmal je Durchgang) ----------
+     c = Anteil der Strecke, auf der das Element durchs Fenster läuft (0 = taucht unten auf, 1 = oben weg). */
+  var scenes = [];
+  function addScene(el, at) { if (el) scenes.push({ el: el, at: at, armed: true }); }
+  feats.forEach(function (f) { addScene(f, 0.5); });
+  addScene($("#satz-h"), 0.55);
+  addScene($(".path"), 0.62);
+  addScene($("#kchip"), 0.4);
+
+  function onScroll() {
+    var vh = innerHeight, r = host ? host.getBoundingClientRect() : null, i, s, b, c;
+    var rs = [];
+    if (!REDUCE) for (i = 0; i < scenes.length; i++) rs.push(scenes[i].el.getBoundingClientRect());
+    if (r) renderJourney(r);
+    for (i = 0; i < rs.length; i++) {
+      s = scenes[i]; b = rs[i];
+      if (b.bottom < -vh || b.top > 2 * vh) { if (b.top > vh) s.armed = true; continue; }
+      c = (vh - b.top) / (vh + b.height);
+      if (s.armed && c >= s.at && c < 1) { s.armed = false; fx("szene"); }
+      else if (!s.armed && c < 0.08) s.armed = true;
+    }
+  }
+  var mTick = false, mReady = false;
+  addEventListener("scroll", function () {
+    if (mReady && !mTick) { mTick = true; requestAnimationFrame(function () { mTick = false; onScroll(); }); }
+  }, { passive: true });
+  /* Größenwechsel: neu messen nur bei anderer Breite oder deutlich anderer Höhe. Am Handy ändert die
+     ein- und ausfahrende Adressleiste ständig die Fensterhöhe; das darf die angeheftete Bühne nicht verschieben. */
+  var rzT = 0, rzW = 0, rzH = 0; /* Fenstermaße erst nach dem ersten Bild lesen: innerWidth erzwingt sonst ein Layout */
+  addEventListener("resize", function () {
+    if (!mReady) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(function () {
+      if (innerWidth === rzW && Math.abs(innerHeight - rzH) < 160) return;
+      rzW = innerWidth; rzH = innerHeight;
+      BAND_H = 0; setMode(); fitFeats(); onScroll(); goLive();
+    }, 160);
+  });
+  /* Einrichten in drei kleinen Tasks hintereinander (jeder braucht ein Layout), damit keiner lang wird */
+  afterFirstFrame(function () {
+    rzW = innerWidth; rzH = innerHeight;
+    setMode();
+    setTimeout(function () {
+      fitFeats();
+      setTimeout(function () {
+        /* Bereits weit unten (Neuladen, Anker): Szenen, die schon durch sind, nicht nachträglich melden */
+        var vh = innerHeight;
+        scenes.forEach(function (s) { var b = s.el.getBoundingClientRect(); if ((vh - b.top) / (vh + b.height) >= s.at) s.armed = false; });
+        if (host && J.mode && journeyP(host.getBoundingClientRect()) >= 0.9) { J.end = true; seq.done = true; }
+        mReady = true; onScroll(); goLive();
+      }, 0);
+    }, 0);
+  });
+
+  /* ---------- Pinbelegung <-> Chip: Zeile überfahren lässt denselben Pin am Chip leuchten ----------
+     Nur mit Maus (hover und feiner Zeiger) und nur, wenn der Chip gerade sichtbar ist. */
+  (function () {
+    var rows = $$(".pins-t tbody tr");
+    if (!rows.length || !chipEl || !window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    var chipSeen = false;
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { chipSeen = en[en.length - 1].isIntersecting; }, { threshold: 0.25 }).observe(chipEl);
+    rows.forEach(function (tr) {
+      var ref = $(".pinref", tr), n = ref ? parseInt(ref.textContent, 10) : 0;
+      var pin = n ? $('.pin[data-pin="' + n + '"]', chipEl) : null;
+      if (!pin) return;
+      var on = false;
+      tr.addEventListener("pointerenter", function () {
+        if (!chipSeen) return;
+        stopSeq(); on = true; pin.classList.add("is-on"); firePin(pin, "enter");
+        if (!window.SPDie) fx("pin"); /* die neue die.js meldet „pin“ selbst */
+      });
+      tr.addEventListener("pointerleave", function () {
+        if (!on) return;
+        on = false; pin.classList.remove("is-on"); firePin(pin, "leave");
+      });
+    });
+  })();
+
+  /* ---------- Adresse kopieren ---------- */
+  (function () {
+    var btn = $("#k-copy"), st = $("#k-copy-st"), T = 0;
+    if (!btn) return;
+    var ADDR = "kontakt@stefanpaun.page";
+    function legacy() {
+      var ta = document.createElement("textarea");
+      ta.value = ADDR; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "0"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta); btn.focus();
+      return ok;
+    }
+    function show(ok) {
+      clearTimeout(T);
+      btn.classList.remove("is-done", "is-fail");
+      void btn.offsetWidth;
+      btn.classList.add(ok ? "is-done" : "is-fail");
+      var msg = $(ok ? ".cp-b" : ".cp-x", btn).textContent + (ok ? "" : ": " + ADDR);
+      if (st) { st.textContent = ""; setTimeout(function () { st.textContent = msg; }, 60); }
+      if (ok) fx("kopiert"); else fx("fehler");
+      T = setTimeout(function () { btn.classList.remove("is-done", "is-fail"); if (st) st.textContent = ""; }, 2600);
+    }
+    btn.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ADDR).then(function () { show(true); }, function () { show(legacy()); });
+      } else show(legacy());
+    });
+  })();
+
+  /* ---------- Aufklappen (details) meldet „klick“ ---------- */
+  $$("details").forEach(function (d) {
+    d.addEventListener("toggle", function () { if (mReady) fx("klick"); });
+  });
+
+  /* ---------- S5 Seitenwechsel: Pin-Kasten des Projekts wandert in den Kopf der Unterseite ----------
+     Standard (CSS): der SP-17-Kasten der Kopfleiste heißt „pinbox“. Führt der Klick aus einem Projekt auf eine
+     Unterseite, bekommt kurz vor dem Wechsel stattdessen dessen Pin-Kasten den Namen. */
+  (function () {
+    var brandPn = $(".brand-pn"), lastLink = null;
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      lastLink = a && a.closest(".feat, .mini") ? a : null;
+    }, true);
+    addEventListener("pageswap", function (e) {
+      if (!e.viewTransition || !lastLink || !e.activation || !e.activation.entry) return;
+      if (e.activation.entry.url !== lastLink.href) return;
+      var box = $(".pinlead", lastLink.closest(".feat, .mini"));
+      if (!box || !brandPn) return;
+      brandPn.style.viewTransitionName = "none";
+      box.style.viewTransitionName = "pinbox";
+    });
+    addEventListener("pageshow", function () {
+      if (brandPn) brandPn.style.viewTransitionName = "";
+      $$(".pinlead").forEach(function (b) { b.style.viewTransitionName = ""; });
+    });
+  })();
 
   /* ---------- Datenblatt drucken (das eigene Druck-Layout liefert WP4) ---------- */
   var pr = $("#drucken");
