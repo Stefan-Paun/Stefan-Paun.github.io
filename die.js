@@ -1263,7 +1263,7 @@
     if (W < 40 || H < 40 || !G) { fin.V = null; return; }
     var dpr = Math.min(window.devicePixelRatio || 1, 2), cap = G.lite ? 1.6e6 : 2.7e6;
     while (W * H * dpr * dpr > cap && dpr > 1) dpr -= 0.25;
-    fin.V = { W: W, H: H, ax: W / 2, ay: H / 2, dpr: dpr, z: Math.min(W, H) * .7 / G.b.s };
+    fin.V = { W: W, H: H, ax: W / 2, ay: H / 2, dpr: dpr, z: Math.min(W, H) * .84 / G.b.s };  /* Gehäuse füllt 84 % der Fläche: das Finale soll groß in der Fenstermitte stehen */
   }
   function view() {
     return fin.on && fin.V ? fin.V : { W: G.W, H: G.H, ax: G.anchor[0], ay: G.anchor[1], dpr: G.dpr };

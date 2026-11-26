@@ -468,7 +468,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
    (kein WebGL, schwaches Gerät; P2, runde3/chip-bericht.md). Mit Strecke bekommt sie eine
    Haftstrecke von 90svh (Handy 60svh), das Innere .fin-pin bleibt so lange in der Fenstermitte stehen. die.js nimmt den
    Fortschritt dieser Strecke als q. */
-.fin-stage{--kc:clamp(340px,52svh,600px);--fpad:clamp(24px,2.4vw,32px);--fspan:90svh;position:relative}
+.fin-stage{--kc:clamp(340px,66svh,700px);--fpad:clamp(24px,2.4vw,32px);--fspan:76svh;position:relative}
 .fin-pin{display:grid;place-items:center;padding-top:var(--fpad)}
 @media (prefers-reduced-motion:no-preference){
   html.js .fin-stage:not([data-fin="off"]){height:calc(var(--kc) + var(--fpad) + var(--fspan))}
