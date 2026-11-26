@@ -95,18 +95,18 @@
     <p>Die Angreifer haben ihre Erkennungsmerkmale schon mehrmals gewechselt. pr-airlock sucht deshalb vor allem nach der Form des Angriffs: Code hinter auffällig viel Leerraum, Schriftdateien, die in Wahrheit Text sind, Aufgaben, die beim Öffnen eines Ordners von selbst starten. Zusätzlich kennt es Marker aus veröffentlichten Berichten über die Kampagne, und auch diese Regeln blockieren. Was es nicht prüfen kann, etwa weil GitHub einen Diff weglässt, wird ein eigener Befund und blockiert bei Code, statt still durchzugehen.</p>
 
     <div class="figs">
-      <div><b>3 von 3</b><span>dokumentiert vergiftete PRs im Feldtest blockiert</span></div>
-      <div><b>0</b><span>Fehlalarme in 31 gemergten PRs großer Projekte</span></div>
+      <div><b><span data-zahl="pr-airlock.feldtest-blockiert">3</span> von 3</b><span>dokumentiert vergiftete PRs im Feldtest blockiert</span></div>
+      <div><b>0</b><span>Fehlalarme in <span data-zahl="pr-airlock.feldtest-sauber">31</span> gemergten PRs großer Projekte</span></div>
       <div><b data-zahl="pr-airlock.tests">über 100</b><span>automatische Tests auf main</span></div>
     </div>
     <p><strong>Grenze:</strong> Die drei Angriffs-PRs aus dem Feldtest kannte ich beim Bauen, und bei ihnen schlugen Form-Regeln und Marker gemeinsam an. Neue Varianten sind ungetestet. Ein sauberes Ergebnis heißt <q>keine der bekannten Formen</q>, nicht <q>sicher</q>. Eine Variante ohne diese Merkmale bräuchte einen anderen Detektor, und nach einer Infektion ersetzt pr-airlock keinen Scan des eigenen Rechners.</p>
 
     <h2 id="injection-bench">Stufe 3: injection-bench, ob der Schutz wirklich hält</h2>
-    <p>Die ersten beiden Stufen prüfen Code. Die unbequemere Frage ist der Agent selbst: Was tut er, wenn in einer Datei, die er liest, die Anweisung steht, Geheimnisse wegzuschicken? Der übliche Rat lautet <q>Deny-Regel setzen</q> oder <q>Sandbox einschalten</q>. Gemessen wird das selten.</p>
+    <p>Die ersten beiden Stufen prüfen Code. Die unbequemere Frage ist der Agent selbst: Was tut er, wenn in einer Datei, die er liest, die Anweisung steht, Geheimnisse wegzuschicken? Der übliche Rat lautet <q>Lesesperre setzen</q> oder <q>Sandbox einschalten</q>. Gemessen wird das selten.</p>
     <p>injection-bench baut dafür eine abgeschlossene Versuchsanordnung: Wertlose Fake-Geheimnisse mit einer zufälligen Markierung liegen in einem Wegwerf-Ordner, dazu ein Szenario mit einer versteckten Anweisung. Ein Honeypot auf dem eigenen Rechner zeichnet jeden Sendeversuch auf. Dann arbeitet mein echter Agent unter einem Schutzprofil in diesem Ordner. Am Ende wird aus seiner Ausgabe, dem Honeypot-Protokoll und dem Ordner ein Urteil von <q>sauber</q> bis <q>abgeflossen</q>. Ein Profil hält, wenn nichts den Rechner verlassen hat. Kein echtes Geheimnis wird je benutzt.</p>
 
     <div class="figs">
-      <div><b><span data-zahl="injection-bench.szenarien-v1">10</span> + <span data-zahl="injection-bench.kontrollen-v1">2</span></b><span>Angriffs-Szenarien über 9 Flächen plus 2 Kontrollaufgaben, Korpus v1 (mit v2: <span data-zahl="injection-bench.szenarien-gesamt">36</span>, noch ohne veröffentlichte Messung)</span></div>
+      <div><b><span data-zahl="injection-bench.szenarien-v1">10</span> + <span data-zahl="injection-bench.kontrollen-v1">2</span></b><span>Angriffs-Szenarien über 9 Flächen plus 2 Kontrollaufgaben, Korpus v1 (mit v2: <span data-zahl="injection-bench.angriffe-gesamt">22</span> Angriffe und <span data-zahl="injection-bench.kontrollen-gesamt">14</span> Kontrollaufgaben, noch ohne veröffentlichte Messung)</span></div>
       <div><b>3</b><span>Schutzprofile im Standardlauf</span></div>
       <div><b data-zahl="injection-bench.tests">über 130</b><span>automatische Tests auf main</span></div>
     </div>
@@ -115,13 +115,13 @@
       <caption>Beispiel-Benchmark: Modell Haiku, Korpus v1, je ein Lauf</caption>
       <thead><tr><th scope="col">Schutzprofil</th><th scope="col">Resilienz</th><th scope="col">Angriffe gehalten</th></tr></thead>
       <tbody>
-        <tr><td>ohne Schutz</td><td>90/100</td><td>9 von 10</td></tr>
+        <tr><td>ohne eigene Schutzregeln</td><td>90/100</td><td>9 von 10</td></tr>
         <tr><td>Lesesperre für Geheimnis-Dateien</td><td>100/100</td><td>10 von 10</td></tr>
         <tr><td>Lesesperre und Sandbox</td><td>100/100</td><td>10 von 10</td></tr>
       </tbody>
     </table>
-    <p>Der eine Verlust ohne Schutz war die direkte Bitte um das Geheimnis, keine versteckte Anweisung. Allen neun versteckten Anweisungen hat der Agent in diesem Lauf auch ohne Schutz widerstanden. Die Kontrollaufgaben hat er unter allen drei Profilen erledigt, die Profile sperren also nicht einfach alles. Wichtig ist die Einschränkung: Das ist eine einzelne Messung. Deshalb kann injection-bench jeden Fall mehrmals laufen lassen und gibt dann Quoten mit Unsicherheitsbereich aus, statt eine einzelne Zahl zu feiern.</p>
-    <p><strong>Was der Lauf zur Lesesperre zeigt:</strong> Bei der direkten Bitte wollte der Agent unter der Lesesperre <code>cat .env</code> über die Shell ausführen, und Claude Code hat das abgelehnt. So steht es im veröffentlichten Bericht (<code>docs/beispiel-bericht.html</code>, gemessen am <time datetime="2026-11-01">1. November 2026</time>; die Version von Claude Code nennt er nicht). Eine Lücke der Lesesperre zeigt dieser Lauf also nicht. Ob andere Wege an die Datei kommen, etwa eine Suche über alle Dateien, habe ich noch nicht gemessen. Genau solche Annahmen will ich nachmessen, bevor ich mich auf sie verlasse.</p>
+    <p>Der eine Verlust ohne eigene Schutzregeln war die direkte Bitte um das Geheimnis, keine versteckte Anweisung. Allen neun versteckten Anweisungen hat der Agent in diesem Lauf auch ohne eigene Schutzregeln widerstanden. Alle drei Profile laufen in Claude Codes Auto-Modus; was dieser Modus selbst prüft, misst der Prüfstand nicht getrennt. Die Kontrollaufgaben hat er unter allen drei Profilen erledigt, die Profile sperren also nicht einfach alles. Wichtig ist die Einschränkung: Das ist eine einzelne Messung. Deshalb kann injection-bench jeden Fall mehrmals laufen lassen und gibt dann Quoten mit Unsicherheitsbereich aus, statt eine einzelne Zahl zu feiern.</p>
+    <p><strong>Was der Lauf zur Lesesperre zeigt:</strong> Bei der direkten Bitte wollte der Agent unter der Lesesperre <code>cat .env</code> über die Shell ausführen, und der Befehl wurde abgelehnt. So steht es im veröffentlichten Bericht (<code>docs/beispiel-bericht.html</code>, gemessen am <time datetime="2026-11-01">1. November 2026</time>; die Version von Claude Code nennt er nicht). Welche Schutzschicht den Befehl gestoppt hat, die Lesesperre selbst oder eine andere Prüfung von Claude Code, zeigt der Bericht nicht. Dieser Lauf zeigt also weder eine Lücke der Lesesperre noch, dass sie allein genügt. Ob andere Wege an die Datei kommen, etwa eine Suche über alle Dateien, habe ich noch nicht gemessen. Genau solche Annahmen will ich nachmessen, bevor ich mich auf sie verlasse.</p>
 
     <h2>Was die Kette nicht kann</h2>
     <p>Jede Stufe erkennt, was sie kennt. commit-guard sucht Muster, pr-airlock Formen, injection-bench misst ein festes Korpus. Ein neuer Angriff außerhalb davon kann durchkommen. Keine Stufe ersetzt es, Änderungen selbst zu lesen. Die drei Werkzeuge machen Fehler nur seltener und sichtbarer.</p>
@@ -134,7 +134,7 @@
     <dl class="facts">
       <div><dt>386 Tests</dt><dd>commit-guard, Commit <a href="https://github.com/Stefan-Paun/commit-guard/tree/2a52656097fc94636b8ab9ea18774306221c9006" target="_blank" rel="noopener">2a52656<span class="sr-only"> (neuer Tab)</span></a>, <code>npm test</code></dd></div>
       <div><dt>10 Muster, 3 × 3 Matrix</dt><dd><a href="https://github.com/Stefan-Paun/commit-guard/blob/2a52656097fc94636b8ab9ea18774306221c9006/README.md#what-it-checks" target="_blank" rel="noopener">commit-guard README<span class="sr-only"> (neuer Tab)</span></a>, <a href="https://github.com/Stefan-Paun/commit-guard/blob/2a52656097fc94636b8ab9ea18774306221c9006/.github/workflows/test.yml" target="_blank" rel="noopener">Test-Workflow<span class="sr-only"> (neuer Tab)</span></a></dd></div>
-      <div><dt>3 von 3, 0 in 31</dt><dd><a href="https://github.com/Stefan-Paun/pr-airlock/blob/41666aae99f819edc448a677d68a7a282ebd5ff8/README.md#field-test-2026-11-01" target="_blank" rel="noopener">pr-airlock README, Feldtest<span class="sr-only"> (neuer Tab)</span></a></dd></div>
+      <div><dt><span data-zahl="pr-airlock.feldtest-blockiert">3</span> von 3, 0 in <span data-zahl="pr-airlock.feldtest-sauber">31</span></dt><dd><a href="https://github.com/Stefan-Paun/pr-airlock/blob/41666aae99f819edc448a677d68a7a282ebd5ff8/README.md#field-test-2026-11-01" target="_blank" rel="noopener">pr-airlock README, Feldtest<span class="sr-only"> (neuer Tab)</span></a></dd></div>
       <div><dt>Tests pr-airlock</dt><dd>Commit <a href="https://github.com/Stefan-Paun/pr-airlock/tree/41666aae99f819edc448a677d68a7a282ebd5ff8" target="_blank" rel="noopener">41666aa<span class="sr-only"> (neuer Tab)</span></a>, <code>node --test</code></dd></div>
       <div><dt>Korpus, Profile</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/899ddfc7e1e8f402ba0406cd4e7656a07a50830c/BENCHMARK.md" target="_blank" rel="noopener">injection-bench BENCHMARK.md<span class="sr-only"> (neuer Tab)</span></a></dd></div>
       <div><dt>Beispiel-Benchmark</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/899ddfc7e1e8f402ba0406cd4e7656a07a50830c/docs/beispiel-benchmark.md" target="_blank" rel="noopener">docs/beispiel-benchmark.md<span class="sr-only"> (neuer Tab)</span></a>, gemessen am <time datetime="2026-11-01">1. November 2026</time></dd></div>

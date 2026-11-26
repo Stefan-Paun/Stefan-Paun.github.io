@@ -23,8 +23,18 @@
 //   - injection-bench: Szenarien v1 = Einträge mit id in lib/scenarios/index.mjs, Kontrollen = die mit
 //     severity 'control'; Szenarien gesamt = Zahl aus dem README ("full corpus (v1 + v2, N scenarios)")
 //   - agent-board: Datum der höchsten Release-Marke (Commit-Datum des Tags)
+// Runde 3 (26.11.2026): die bisher von Hand geführten Zahlen kommen dazu.
+//   - injection-bench: Angriffe und Kontrollen gesamt = v1 (index.mjs) plus je ein Paar aus Falle und
+//     Kontrolle pro pair({…}) in lib/scenarios/v2.mjs; muss mit der Zahl im README übereinstimmen
+//   - pr-airlock: Feldtest-Tabelle im README (Abschnitt "Field test"): blockierte und saubere PRs
+//   - nachtschule (privates Repo matura-rallye): Fragen = Zeilen in tests/fragen-ids.txt, angezeigt "über N"
+//   - unanswered: erster Suchlauf aus data/bericht.json (lokal, nicht im Repo; meta.gesamt, meta.when)
+//   - resonance: Sterne = Künstler in data/snapshot.json
+// Auf der Seite stehen sie mit data-zahl wie die anderen Kennwerte; tools/check.mjs prüft nur gegen
+// zahlen.json und braucht die Repos nicht (läuft so auch im GitHub-Workflow).
 //
 // Die Repos werden lokal gesucht: $ZAHLEN_REPOS (Ordner mit den Klonen), sonst das Home-Verzeichnis.
+// Einzelne Klone an anderer Stelle: $ZAHLEN_REPO_<ID> (z. B. ZAHLEN_REPO_NACHTSCHULE=/pfad/zum/klon).
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -49,6 +59,10 @@ export const FAKTEN = [
   { id: 'stackworks', repo: 'stackworks', ordner: ['stackworks', 'stapelwerk'], lies: liesStackworks },
   { id: 'injection-bench', repo: 'injection-bench', ordner: ['injection-bench', 'pruefstand'], lies: liesInjectionBench },
   { id: 'agent-board', repo: 'agent-board', ordner: ['agent-board'], lies: liesReleaseDatum },
+  { id: 'pr-airlock', repo: 'pr-airlock', ordner: ['pr-airlock', 'schleuse'], lies: liesFeldtest },
+  { id: 'nachtschule', repo: 'matura-rallye', ordner: ['matura-rallye', 'Matura-Rallye'], privat: true, lies: liesFragen },
+  { id: 'unanswered', repo: 'unanswered', ordner: ['unanswered', 'ungeloest'], lies: liesSuchlauf },
+  { id: 'resonance', repo: 'resonance', ordner: ['resonance', 'resonanz'], lies: liesSterne },
 ];
 
 // Reine Auswertungen (getestet in check.test.mjs): Dateiliste bzw. Quelltext rein, Kennwerte raus.
@@ -56,20 +70,68 @@ export function zaehleLevels(dateien) {
   const levels = dateien.map((d) => d.split('/').pop()).filter((n) => /^\d+-\d+-.+\.lvl$/.test(n));
   return { raetsel: levels.length, kapitel: new Set(levels.map((n) => n.split('-')[0])).size };
 }
-export function zaehleSzenarien(quelltext, readme) {
+export function zaehleSzenarien(quelltext, readme, v2 = null) {
   const bloecke = quelltext.split(/\n\s*id:\s*'/).slice(1);
   const kontrollen = bloecke.filter((b) => /severity:\s*'control'/.test(b.split(/\n\s*id:\s*'/)[0])).length;
   const gesamt = readme.match(/full corpus \(v1 \+ v2, (\d+) scenarios\)/);
-  return { 'szenarien-v1': bloecke.length - kontrollen, 'kontrollen-v1': kontrollen, 'szenarien-gesamt': gesamt ? Number(gesamt[1]) : null };
+  const z = { 'szenarien-v1': bloecke.length - kontrollen, 'kontrollen-v1': kontrollen, 'szenarien-gesamt': gesamt ? Number(gesamt[1]) : null };
+  if (v2 !== null) {
+    // v2: jedes pair({…}) liefert eine Falle und eine Kontrolle (lib/scenarios/v2.mjs, Funktion pair)
+    const paare = (v2.match(/^\s*(?:\.\.\.)?pair\(\{/gm) ?? []).length;
+    z['angriffe-gesamt'] = z['szenarien-v1'] + paare;
+    z['kontrollen-gesamt'] = kontrollen + paare;
+  }
+  return z;
 }
+// Feldtest-Tabelle im README von pr-airlock: | Menge | PRs | Ergebnis |, Ergebnis "block" oder "clean".
+export function zaehleFeldtest(readme) {
+  const abschnitt = readme.split(/^## /m).find((t) => /^Field test\b/.test(t)) ?? '';
+  let blockiert = 0, sauber = 0;
+  for (const zeile of abschnitt.split('\n')) {
+    const zellen = zeile.split('|').map((z) => z.trim());
+    if (zellen.length < 5 || !/^\d+$/.test(zellen[2])) continue;
+    if (/\bblock\b/i.test(zellen[3])) blockiert += Number(zellen[2]);
+    else if (/\bclean\b/i.test(zellen[3])) sauber += Number(zellen[2]);
+  }
+  return { 'feldtest-blockiert': blockiert, 'feldtest-sauber': sauber };
+}
+// Fragen-IDs der Nachtschule: eine ID pro Zeile, leere Zeilen und Kommentare zählen nicht.
+export const zaehleFragen = (text) => text.split('\n').filter((z) => z.trim() && !z.trim().startsWith('#')).length;
 
 function liesStackworks(repo) {
   return { ...zaehleLevels(git(repo, 'ls-tree', '--name-only', 'origin/main', 'levels/').split('\n')), gezaehlt: 'levels/*.lvl auf origin/main' };
 }
 function liesInjectionBench(repo) {
-  const z = zaehleSzenarien(git(repo, 'show', 'origin/main:lib/scenarios/index.mjs'), git(repo, 'show', 'origin/main:README.md'));
+  const z = zaehleSzenarien(git(repo, 'show', 'origin/main:lib/scenarios/index.mjs'), git(repo, 'show', 'origin/main:README.md'),
+    git(repo, 'show', 'origin/main:lib/scenarios/v2.mjs'));
   if (z['szenarien-gesamt'] === null) throw new Error('injection-bench: "full corpus (v1 + v2, N scenarios)" fehlt im README');
-  return { ...z, gezaehlt: 'lib/scenarios/index.mjs (v1) und README (gesamt) auf origin/main' };
+  if (z['angriffe-gesamt'] + z['kontrollen-gesamt'] !== z['szenarien-gesamt']) {
+    throw new Error(`injection-bench: Code zählt ${z['angriffe-gesamt']} + ${z['kontrollen-gesamt']}, README sagt ${z['szenarien-gesamt']}`);
+  }
+  return { ...z, gezaehlt: 'lib/scenarios/index.mjs (v1) und v2.mjs (Paare aus Falle und Kontrolle), gesamt gegen README geprüft, auf origin/main' };
+}
+function liesFeldtest(repo) {
+  const z = zaehleFeldtest(git(repo, 'show', 'origin/main:README.md'));
+  if (!z['feldtest-blockiert'] || !z['feldtest-sauber']) throw new Error('pr-airlock: Feldtest-Tabelle im README nicht gefunden');
+  return { ...z, 'feldtest-datum': '2026-11-01', gezaehlt: 'README, Abschnitt "Field test (2026-11-01)", auf origin/main' };
+}
+function liesFragen(repo) {
+  const fragen = zaehleFragen(git(repo, 'show', 'origin/main:tests/fragen-ids.txt'));
+  return { fragen, 'fragen-anzeige': anzeige(fragen), gezaehlt: 'Zeilen in tests/fragen-ids.txt auf origin/main (privates Repo)' };
+}
+// Der erste Suchlauf von Ungelöst liegt nur lokal (data/ ist git-ignoriert). Läuft ein neuer Suchlauf,
+// stimmt "erster Suchlauf" auf der Seite nicht mehr: dann bricht die Messung ab, statt still umzuschreiben.
+const ERSTER_SUCHLAUF = '2026-11-01';
+function liesSuchlauf(repo) {
+  const meta = JSON.parse(readFileSync(join(repo, 'data', 'bericht.json'), 'utf8')).meta ?? {};
+  const datum = String(meta.when ?? '').slice(0, 10);
+  if (datum !== ERSTER_SUCHLAUF) throw new Error(`unanswered: data/bericht.json ist vom ${datum || '?'}, nicht vom ersten Suchlauf ${ERSTER_SUCHLAUF}; Text auf der Seite prüfen`);
+  if (!Number.isInteger(meta.gesamt)) throw new Error('unanswered: meta.gesamt fehlt in data/bericht.json');
+  return { 'suchlauf-treffer': meta.gesamt, 'suchlauf-datum': datum, gezaehlt: 'data/bericht.json (meta.gesamt), lokal, nicht veröffentlicht' };
+}
+function liesSterne(repo) {
+  const schnappschuss = JSON.parse(git(repo, 'show', 'origin/main:data/snapshot.json'));
+  return { sterne: Object.keys(schnappschuss.kuenstler ?? {}).length, gezaehlt: 'Künstler in data/snapshot.json auf origin/main' };
 }
 function liesReleaseDatum(repo) {
   const marke = hoechsteRelease(repo);
@@ -83,7 +145,7 @@ export function missFakten(liste = FAKTEN, log = console.error) {
   for (const f of liste) {
     const repo = findeRepo(f);
     git(repo, 'fetch', '--quiet', 'origin', 'main');
-    ergebnis[f.id] = { repo: `${BESITZER}/${f.repo}`, commit: git(repo, 'rev-parse', '--short=7', 'origin/main'), ...f.lies(repo) };
+    ergebnis[f.id] = { repo: f.privat ? 'privat' : `${BESITZER}/${f.repo}`, ...(f.privat ? {} : { commit: git(repo, 'rev-parse', '--short=7', 'origin/main') }), ...f.lies(repo) };
     log(`${f.id}: ${JSON.stringify(ergebnis[f.id])}`);
   }
   return ergebnis;
@@ -99,8 +161,8 @@ const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { enco
 
 function findeRepo(projekt) {
   const basis = process.env.ZAHLEN_REPOS ? resolve(process.env.ZAHLEN_REPOS) : homedir();
-  for (const name of projekt.ordner) {
-    const pfad = join(basis, name);
+  const eigen = process.env[`ZAHLEN_REPO_${projekt.id.toUpperCase().replace(/-/g, '_')}`];
+  for (const pfad of [...(eigen ? [resolve(eigen)] : []), ...projekt.ordner.map((name) => join(basis, name))]) {
     if (!existsSync(join(pfad, '.git'))) continue;
     let url = '';
     try { url = git(pfad, 'remote', 'get-url', 'origin'); } catch { continue; }

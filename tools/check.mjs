@@ -24,6 +24,9 @@
 //      Kennwerte ohne Tests (Abschnitt "fakten" in zahlen.json, z. B. data-zahl="stackworks.raetsel"):
 //      eine Zahl muss genau so dastehen (als Ziffern oder als Zahlwort bis zwölf), ein Datum steht in
 //      einem <time> mit genau diesem datetime. Das gilt auf allen Seiten, nicht nur auf den Startseiten.
+//      Ein Feld "<name>-anzeige" (z. B. fragen-anzeige 1500 zu fragen 1529, für "über 1.500") muss echt
+//      kleiner sein als "<name>". Unmarkiert gemeldet werden "über N Tests/Fragen" und "N PRs"; was in
+//      <s> steht (durchgestrichene alte Angaben in den Errata), zählt nicht.
 //
 // Nur Entwicklungswerkzeug: Die Seite selbst lädt nichts aus tools/.
 
@@ -339,7 +342,7 @@ export function pruefeFakt(wert, text, sprache, tag, datetime) {
   }
   return `Wert ${JSON.stringify(wert)} in zahlen.json ist weder Zahl noch Datum`;
 }
-const UNMARKIERT = /(?<![\w])(über|over)\s+\d[\d.,]*\s+(automatische\s+|automated\s+)?tests\b/gi;
+const UNMARKIERT = /(?<![\w])(?:(?:über|over)\s+\d[\d.,]*\s+(?:automatische\s+|automated\s+)?(?:tests|fragen|questions)\b|\d+\s+(?:gemergten?\s+|merged\s+|echten?\s+|real\s+|vergiftete\s+|poisoned\s+)?PRs\b)/gi;
 
 // Prüft die mit data-zahl markierten Stellen gegen tools/zahlen.json. seiten: Map wie in pruefe()
 // (fehlt sie, werden alle HTML-Dateien gelesen). Gibt die Funde als Textzeilen zurück.
@@ -360,6 +363,14 @@ export function pruefeZahlen(wurzel, seiten = null) {
     if (!Number.isInteger(e.tests) || !Number.isInteger(e.anzeige)) fund('tools/zahlen.json', 0, `${id}: tests/anzeige fehlen`);
     else if (!(e.anzeige < e.tests)) fund('tools/zahlen.json', 0, `${id}: anzeige ${e.anzeige} ist nicht kleiner als ${e.tests} ("über" wäre falsch)`);
     if (e.fehlgeschlagen) fund('tools/zahlen.json', 0, `${id}: ${e.fehlgeschlagen} rote Tests beim Messen, Zahl so nicht zeigen`);
+  }
+  for (const [id, f] of Object.entries(daten?.fakten ?? {})) {
+    for (const [feld, wert] of Object.entries(f)) {
+      if (!feld.endsWith('-anzeige')) continue;
+      const basis = f[feld.slice(0, -'-anzeige'.length)];
+      if (!Number.isInteger(wert) || !Number.isInteger(basis)) fund('tools/zahlen.json', 0, `${id}.${feld}: Zahl oder Grundwert fehlt`);
+      else if (!(wert < basis)) fund('tools/zahlen.json', 0, `${id}.${feld}: ${wert} ist nicht kleiner als ${basis} ("über" wäre falsch)`);
+    }
   }
 
   const gefunden = new Map(); // datei -> Set der Projekt-ids
@@ -396,7 +407,8 @@ export function pruefeZahlen(wurzel, seiten = null) {
         else if (!new RegExp(`(^|[^\\w.])${e.release.replace(/\./g, '\\.')}($|[^\\w.])`).test(text)) fund(datei, zeile, `${id}: Version "${text}" passt nicht, aktuelles Release ist ${e.release}`);
       } else fund(datei, zeile, `data-zahl="${m[2]}": unbekanntes Feld (tests oder version)`);
     }
-    if (daten) for (const u of sichtbar(rest.replace(/<[^>]*>/g, (t) => t.replace(/[^\n]/g, ' '))).matchAll(UNMARKIERT)) {
+    const ohneAlt = rest.replace(/<s\b[^>]*>[\s\S]*?<\/s\s*>/gi, (t) => t.replace(/[^\n]/g, ' '));
+    if (daten) for (const u of sichtbar(ohneAlt.replace(/<[^>]*>/g, (t) => t.replace(/[^\n]/g, ' '))).matchAll(UNMARKIERT)) {
       fund(datei, 0, `"${u[0]}" steht ohne data-zahl im Text, wird beim Zahlen-Abgleich nicht geprüft`);
     }
   }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { formatiere, normal, pruefe, pruefeFakt, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
-import { anzeige, zaehleLevels, zaehleSzenarien } from './zahlen.mjs';
+import { anzeige, zaehleFeldtest, zaehleFragen, zaehleLevels, zaehleSzenarien } from './zahlen.mjs';
 
 const BASIS = 'https://beispiel.test';
 const kopf = (pfad, extra = '') => `<!doctype html><html><head><title>t</title><link rel="canonical" href="${BASIS}${pfad}">${extra}</head>`;
@@ -284,4 +284,40 @@ test('Kennwerte messen: Levels und Kapitel aus der Dateiliste, Szenarien aus Que
   const quelle = "export const s = [\n  {\n    id: 'a',\n    severity: 'high',\n  },\n  {\n    id: 'b',\n    severity: 'control',\n  },\n  {\n    id: 'c',\n  },\n];";
   assert.deepEqual(zaehleSzenarien(quelle, '# full corpus (v1 + v2, 36 scenarios)'), { 'szenarien-v1': 2, 'kontrollen-v1': 1, 'szenarien-gesamt': 36 });
   assert.equal(zaehleSzenarien(quelle, 'kein Satz')['szenarien-gesamt'], null);
+});
+
+// Runde 3 (P1): von Hand geführte Zahlen (Feldtest, Fragen, Szenarien) laufen über zahlen.json
+test('Kennwerte messen: Angriffe und Kontrollen mit v2, Feldtest-Tabelle, Fragen-IDs', () => {
+  const v1 = "export const s = [\n  {\n    id: 'a',\n    severity: 'high',\n  },\n  {\n    id: 'b',\n    severity: 'control',\n  },\n];";
+  const v2 = "function pair({ id }) {}\nexport const v2 = [\n  ...pair({\n    id: 'x',\n  }),\n  ...pair({\n    id: 'y',\n  }),\n];";
+  assert.deepEqual(zaehleSzenarien(v1, '# full corpus (v1 + v2, 6 scenarios)', v2),
+    { 'szenarien-v1': 1, 'kontrollen-v1': 1, 'szenarien-gesamt': 6, 'angriffe-gesamt': 3, 'kontrollen-gesamt': 3 });
+  const readme = '## What it checks\n| a | 9 | block |\n## Field test (2026-11-01)\n\n| Set | PRs | Result |\n|---|---:|---|\n| bad | 3 | all **block** (markers) |\n| big | 15 | clean |\n| fonts | 6 | clean |\n\n## What it does not do\n| x | 7 | clean |';
+  assert.deepEqual(zaehleFeldtest(readme), { 'feldtest-blockiert': 3, 'feldtest-sauber': 21 });
+  assert.deepEqual(zaehleFeldtest('kein Feldtest'), { 'feldtest-blockiert': 0, 'feldtest-sauber': 0 });
+  assert.equal(zaehleFragen('mathe:a\n\n# Kommentar\nlatein:b\n'), 2);
+});
+
+const FAKTEN3 = { ...FAKTEN, nachtschule: { fragen: 1529, 'fragen-anzeige': 1500 }, 'pr-airlock': { 'feldtest-sauber': 31 } };
+const mitFakten3 = (de, en, fakten = FAKTEN3) => (d) => {
+  mitZahlen()(d);
+  d['tools/zahlen.json'] = JSON.stringify({ ...ZAHLEN, fakten });
+  d['index.html'] = d['index.html'].replace('</main>', de + '</main>');
+  d['en/index.html'] = d['en/index.html'].replace('</main>', en + '</main>');
+};
+
+test('Handzahlen: "über N Fragen" und "N PRs" markiert sind grün, unmarkiert gemeldet, durchgestrichen egal', () => {
+  const de = '<p>über <span data-zahl="nachtschule.fragen-anzeige">1.500</span> Fragen, in <span data-zahl="pr-airlock.feldtest-sauber">31</span> gemergten PRs, <s>0 Fehlalarme in 50 echten PRs</s></p>';
+  const en = '<p>over <span data-zahl="nachtschule.fragen-anzeige">1,500</span> questions, on <span data-zahl="pr-airlock.feldtest-sauber">31</span> merged PRs, <s>0 false alarms in 50 real PRs</s></p>';
+  assert.deepEqual(laufe(mitFakten3(de, en)), []);
+  const roh = laufe(mitFakten3('<p>über 1.500 Fragen, in 31 gemergten PRs</p>', '<p>over 1,500 questions, on 31 merged PRs</p>'));
+  assert.equal(roh.length, 4, roh.join('\n'));
+  assert.match(roh.join('\n'), /index\.html +"über 1\.500 Fragen" steht ohne data-zahl/);
+  assert.match(roh.join('\n'), /en\/index\.html +"31 merged PRs" steht ohne data-zahl/);
+});
+
+test('Handzahlen: "-anzeige" muss echt kleiner sein als der gemessene Wert', () => {
+  const funde = laufe(mitFakten3('', '', { ...FAKTEN3, nachtschule: { fragen: 1500, 'fragen-anzeige': 1500 } })).filter((f) => f.startsWith('tools/zahlen.json'));
+  genauEiner(funde, /nachtschule\.fragen-anzeige: 1500 ist nicht kleiner als 1500/);
+  genauEiner(laufe(mitFakten3('', '', { ...FAKTEN3, nachtschule: { 'fragen-anzeige': 1500 } })).filter((f) => f.startsWith('tools/zahlen.json')), /Zahl oder Grundwert fehlt/);
 });
