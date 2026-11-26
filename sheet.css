@@ -808,14 +808,6 @@ html:not(.js) #k-copy{display:none}
 @keyframes ab-lite{from{filter:brightness(.7)}to{filter:none}}
 @keyframes ab-zoom{from{transform:scale(1.22)}to{transform:none}}
 @keyframes sl-run{from{transform:none}to{transform:translateX(var(--sl-end))}}
-@keyframes ma-on{
-  0%,38%{filter:brightness(.1) saturate(.5)}
-  45%{filter:brightness(.72) saturate(.8)}
-  50%{filter:brightness(.16) saturate(.5)}
-  58%{filter:brightness(.95) saturate(.9)}
-  63%{filter:brightness(.42) saturate(.7)}
-  76%,100%{filter:none}
-}
 
 .feat{--sz-gap:clamp(40px,5vw,88px);overflow-x:clip}
 .feat-in{padding-block:clamp(40px,5vw,72px);row-gap:clamp(20px,2.6vw,32px)}
@@ -849,53 +841,85 @@ html:not(.js) #k-copy{display:none}
 .kz-u{font:400 var(--t5,.875rem)/1.2 var(--sans);color:var(--ink2)}
 
 /* ---------- Agent-Board: Bild der Demo im dunklen Gerätrahmen (nie heller als 0,92) ---------- */
-.ab-film{margin:0}
+/* Runde 3: Film und Standbild 1488×1200, je Sprache eine Aufnahme. Der Knopf zum Anhalten steht unter dem Bild neben der
+   Bildunterschrift und verdeckt kein Raumschild. */
+.ab-film{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:start}
+.ab-film>.ab-frame{grid-column:1/-1}
 .ab-frame{position:relative;overflow:clip;border:12px solid var(--s1);border-radius:10px;background:var(--s1);box-shadow:0 0 0 1px var(--line2),0 24px 60px -24px rgba(0,0,0,.6)}
 .ab-frame img,.ab-frame video{display:block;width:100%;height:auto;filter:brightness(.92)}
 .ab-frame video{position:absolute;inset:0;height:100%;object-fit:cover;opacity:0;transition:opacity .3s var(--ease)}
 .ab-frame.is-film video{opacity:1}
-.ab-pp{position:absolute;right:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 10px;border:1px solid var(--line3);border-radius:4px;background:rgba(25,26,33,.86);color:var(--ink);font:600 var(--t5,.875rem)/1 var(--sans);cursor:pointer;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.ab-pp{grid-column:2;grid-row:2;margin-top:6px;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 10px;border:1px solid var(--line3);border-radius:4px;background:var(--s1);color:var(--ink);font:600 var(--t5,.875rem)/1 var(--sans);white-space:nowrap;cursor:pointer;transition:border-color .2s var(--ease)}
 .ab-pp:hover{border-color:var(--acc)}
+.ab-pp:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .ab-pp::before{content:"";width:10px;height:12px;background:linear-gradient(90deg,currentColor 0 35%,transparent 35% 65%,currentColor 65%)}
 .ab-pp.is-paused::before{width:0;height:0;background:none;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
 
-/* ---------- Schleuse: schematische Zeile mit verstecktem Teil (nur Balken, kein Code) ---------- */
+/* ---------- Schleuse: Schema einer Diff-Ansicht (Runde 3) ----------
+   Echte Code-Ansicht mit Zeilennummern, Dateiname, roter Minus- und grüner Plus-Zeile in Mono-Schrift. Der versteckte Teil
+   ist nur geschwärzt (Balken), nie eine Zeichenfolge. Im Bewegungsmodus ist die Plus-Zeile wirklich 507 Zeichen breit
+   (1ch je Leerzeichen, je ein Punkt), alle Zeilen rollen wie in einem Editor gemeinsam nach links, ein Spaltenlineal zählt
+   mit. Ruhig (ohne Bewegung, ohne JS): Leerraum als Kästchen „507 Leerzeichen“, der versteckte Teil steht gleich im Bild. */
 .sl-fig{margin:0}
-.sl-win{--sl-end:0px;position:relative;border:1px solid var(--line2);border-radius:8px;background:var(--s1);overflow:clip}
-.sl-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line2);font:500 var(--t5,.875rem)/1.3 var(--sans);color:var(--ink2)}
-.sl-tag{margin-left:auto;padding:3px 8px;border:1px solid var(--line3);border-radius:3px;font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.sl-view{container-type:inline-size;padding:12px 0 6px}
-.sl-ln{display:flex;align-items:center;gap:10px;height:34px;padding-right:14px;white-space:nowrap;overflow:clip}
-.sl-add{position:relative;overflow:visible;background:rgba(189,147,249,.07)}
-.sl-g{flex:none;width:40px;text-align:center;font:600 var(--t5,.875rem)/1 var(--mono);color:var(--acc)}
-.sl-ln .t{flex:none;display:block;height:10px;border-radius:3px;background:var(--line3)}
-.t1{width:min(64px,14cqw)}.t2{width:min(150px,24cqw)}.t6{width:min(110px,22cqw)}.t7{width:min(210px,30cqw)}
-.t3{width:min(84px,12cqw)}.t4{width:min(46px,7cqw)}.t5{width:min(120px,16cqw)}
-.sl-ln .t3{background:var(--off)}.sl-ln .t5{background:#4F5A86}
-.sl-strip{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
-.sl-ws{flex:1;min-width:24px;height:10px;background:radial-gradient(circle,var(--line3) 1.6px,transparent 2.2px) 0 50%/12px 10px repeat-x}
-.sl-hid{position:relative;flex:none;display:flex;align-items:center;gap:6px;padding:0 2px}
-.sl-hid b{display:block;height:12px;border-radius:2px;background:#07070A;box-shadow:inset 0 0 0 1px #3A3D4E}
-.sl-hid b:nth-child(1){width:min(46px,9cqw)}.sl-hid b:nth-child(2){width:min(28px,6cqw)}.sl-hid b:nth-child(3){width:min(62px,12cqw)}.sl-hid b:nth-child(4){width:min(34px,7cqw)}
-.sl-hid::after{content:"";position:absolute;inset:-7px -7px;border:2px solid var(--st-err);border-radius:5px;background:rgba(255,85,85,.13);pointer-events:none}
+.sl-win{--sl-end:0px;--sl-row:28px;position:relative;border:1px solid var(--line2);border-radius:8px;background:var(--s1);overflow:clip;box-shadow:0 24px 60px -28px rgba(0,0,0,.6)}
+.sl-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:9px 14px;border-bottom:1px solid var(--line2);background:var(--s2)}
+.sl-file{font:500 .8125rem/1.3 var(--mono);color:var(--ink)}
+.sl-file::before{content:"";display:inline-block;width:9px;height:11px;margin-right:8px;vertical-align:-1px;border:1.5px solid var(--off);border-radius:1px}
+.sl-chg{font:400 var(--t5,.875rem)/1.3 var(--sans);color:var(--ink2)}
+.sl-tag{margin-left:auto;padding:3px 8px;border:1px solid var(--line3);border-radius:3px;font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.sl-view{padding:6px 0 10px;font:400 .8125rem/1 var(--mono)}
+.sl-ln{display:grid;grid-template-columns:4.2ch 4.2ch 2.6ch minmax(0,1fr);align-items:center;min-height:var(--sl-row)}
+.sl-o,.sl-n{padding-right:1ch;text-align:right;color:var(--off);font-variant-numeric:tabular-nums}
+.sl-g{text-align:center;font-weight:600}
+.sl-c{min-width:0;align-self:stretch;display:flex;align-items:center;overflow-x:clip;overflow-y:visible;container-type:inline-size}
+.sl-t{position:relative;display:flex;align-items:center;flex-wrap:nowrap;width:max-content;padding-left:1ch;white-space:pre;color:var(--ink)}
+.sl-t code{font:inherit;color:inherit}
+.sl-t .i1{padding-left:2ch}.sl-t .i2{padding-left:4ch}
+.sl-rul{display:none}
+.sl-hunk{color:var(--off);background:rgba(98,114,164,.12)}
+.sl-hunk .sl-t{color:var(--off)}
+.sl-del{background:rgba(255,85,85,.11)}
+.sl-del .sl-g,.sl-del .sl-o{color:#FF8A8A}
+.sl-del .sl-t{color:#D7B4B4}
+.sl-add{position:relative;background:rgba(80,250,123,.09)}
+.sl-add .sl-g,.sl-add .sl-n{color:var(--green)}
+/* Leerraum: ein Punkt je Zeichen, wie „Leerzeichen anzeigen“ im Editor */
+.sl-ws{display:inline-flex;align-items:center;justify-content:center;height:1em;min-width:14ch;margin:0 .6ch 0 0;background:radial-gradient(circle,var(--line3) 1.2px,transparent 1.7px) 0 50%/1ch 100% repeat-x}
+.sl-wn{padding:2px 6px;border:1px dashed var(--line3);border-radius:3px;background:var(--s1);font:500 .75rem/1.2 var(--sans);color:var(--ink2);white-space:nowrap}
+.sl-hid{position:relative;flex:none;display:inline-flex;align-items:center}
+.sl-bars{position:relative;display:inline-flex;align-items:center;gap:.6ch;padding:0 .3ch}
+.sl-hid b{display:block;height:1.05em;border-radius:2px;background:#07070A;box-shadow:inset 0 0 0 1px #3A3D4E}
+.sl-hid b:nth-child(1){width:6ch}.sl-hid b:nth-child(2){width:3ch}.sl-hid b:nth-child(3){width:9ch}.sl-hid b:nth-child(4){width:4ch}.sl-hid b:nth-child(5){width:7ch}
+.sl-bars::after{content:"";position:absolute;inset:-6px -7px;border:2px solid var(--st-err);border-radius:5px;background:rgba(255,85,85,.12);pointer-events:none}
 .sl-hl{position:absolute;right:-7px;bottom:calc(100% + 9px);font:600 var(--t5,.875rem)/1 var(--sans);color:#FF8A8A;white-space:nowrap}
-.sl-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 14px;border-top:1px solid var(--line2)}
+.sl-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:9px 14px;border-top:1px solid var(--line2)}
 .sl-stop{display:flex;align-items:center;gap:8px;margin-left:auto;font:600 var(--t5,.875rem)/1.2 var(--sans);color:var(--ink)}
 .sl-dot{width:8px;height:8px;border-radius:50%;background:var(--st-err)}
 .sl-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font:400 var(--t5,.875rem)/1.3 var(--sans);color:var(--ink2)}
 .k-ws,.k-hid{display:inline-block;width:28px;height:10px}
-.k-ws{background:radial-gradient(circle,var(--line3) 1.6px,transparent 2.2px) 0 50%/8px 10px repeat-x}
-.k-hid{height:10px;border-radius:2px;background:#07070A;box-shadow:inset 0 0 0 1px #3A3D4E}
+.k-ws{background:radial-gradient(circle,var(--line3) 1.2px,transparent 1.7px) 0 50%/7px 10px repeat-x}
+.k-hid{border-radius:2px;background:#07070A;box-shadow:inset 0 0 0 1px #3A3D4E}
 .k-i{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.feat--schleuse .bigfig{align-content:center;grid-template-columns:1fr 1fr;padding:clamp(20px,2.4vw,32px);gap:16px clamp(16px,2.4vw,32px)}
-.feat--schleuse .bf-n{font:800 var(--t1,clamp(2.9rem,7.2vw,6rem))/.9 var(--sans);letter-spacing:-.04em}
-.feat--schleuse .bf-l{font-size:var(--t5,.875rem);max-width:22ch}
-.feat--schleuse .bf-cap{grid-column:1/-1;order:3;font:400 var(--t5,.875rem)/1.3 var(--sans);text-transform:none;letter-spacing:0;color:var(--ink2)}
+.feat--schleuse .bigfig{align-content:center;grid-template-columns:1fr 1fr;padding:clamp(20px,2.4vw,28px);gap:12px clamp(16px,2.4vw,28px)}
+.feat--schleuse .bf-n{font:800 clamp(2.9rem,5.6vw,5rem)/.9 var(--sans);letter-spacing:-.04em}
+.feat--schleuse .bf-l{font-size:var(--t5,.875rem);max-width:24ch}
+.feat--schleuse .bf-cap{grid-column:1/-1;order:3;font:400 var(--t5,.875rem)/1.4 var(--sans);text-transform:none;letter-spacing:0;color:var(--ink)}
+/* Erzwungene Farben: Balken, Punkte und Markierung in Systemfarben, damit das Schema nicht leer wird */
+@media (forced-colors:active){
+  .sl-hid b,.k-hid{forced-color-adjust:none;background:CanvasText;box-shadow:none}
+  .sl-ws,.k-ws{forced-color-adjust:none;background-image:radial-gradient(circle,CanvasText 1.2px,transparent 1.7px)}
+  .sl-wn{forced-color-adjust:auto}
+  .sl-bars::after{forced-color-adjust:none;border-color:Highlight;background:none}
+  .sl-hl{forced-color-adjust:none;color:Highlight}
+  .sl-dot{forced-color-adjust:none;background:Highlight}
+  .sl-hunk,.sl-del,.sl-add{border-left:2px solid CanvasText}
+}
 
 /* ---------- Nachtschule: Klassenzimmer auf ganzer Breite, danach zwei Bilder groß ---------- */
 .ma-hero{margin:0}
-.ma-light{overflow:clip;border:1px solid var(--line2);border-radius:8px;background:#050507}
+.ma-light{position:relative;overflow:clip;border:1px solid var(--line2);border-radius:8px;background:#050507}
 .ma-light img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
+.ma-cone{display:none}
 .ma-strip{display:grid;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;contain:paint;scroll-snap-type:x mandatory;padding-bottom:6px;outline-offset:4px}
 .ma-strip .shot{scroll-snap-align:start}
 .ma-strip:focus-visible{outline:2px solid var(--acc)}
@@ -904,44 +928,88 @@ html:not(.js) #k-copy{display:none}
 .feat--agent-board .feat-in{grid-template-areas:"head" "text" "media" "kw" "links"}
 .feat--schleuse .feat-in{grid-template-areas:"head" "text" "media" "side" "kw" "links"}
 .feat--matura .feat-in{grid-template-areas:"head" "text" "media" "kw" "strip"}
+.feat--schleuse .feat-kw{grid-area:kw}
 @media (max-width:760px){
   /* höchstens fünf Zeilen Fließtext: der erste Satz bleibt, die zwei weiteren stehen im Aufklapper */
   .feat-text .feat-s{display:none}
   .fm-s{display:block}
-  .feat-in{row-gap:20px}
-  .feat--schleuse .bigfig{padding:18px}
-  .sl-ln{height:30px}
-  .sl-view{padding:8px 0 4px}
+  .feat-in{row-gap:16px;padding-block:24px}
+  .feat--schleuse .bigfig{padding:16px 18px}
+  .sl-win{--sl-row:24px}
+  .sl-view{padding:4px 0 8px;font-size:.75rem}
+  .sl-ln{grid-template-columns:2.3ch 2.3ch 2ch minmax(0,1fr)}
+  .sl-o,.sl-n{padding-right:.6ch}
+  .sl-wn{padding:2px 4px}
+  .sl-t{padding-left:.6ch}
+  .sl-m,.sl-hunk{display:none}
+  .sl-foot{padding:8px 12px;gap:6px 12px}
+  .sl-key{gap:4px 14px}
+  .sl-chg{display:none}
+  /* ruhig und schmal: der versteckte Teil rückt in eine zweite Zeile (wie Zeilenumbruch im Editor), Etikett daneben */
+  .sl-add .sl-t{flex-wrap:wrap;row-gap:12px;width:100%;padding-block:6px}
+  .sl-ws{min-width:0;margin-right:0}
+  .sl-hid{margin-left:.3ch;flex-wrap:wrap;row-gap:8px;max-width:100%}
+  .sl-hid b:nth-child(1){width:4ch}.sl-hid b:nth-child(3){width:6ch}.sl-hid b:nth-child(n+4){display:none}
+  .sl-hl{position:static;margin-left:1.6ch}
+  .ab-film{column-gap:10px}
 }
 
 /* ---------- Aufbau breit ---------- */
 @media (min-width:1000px){
   .feat--agent-board .feat-in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--sz-gap);grid-template-areas:"head head" "text media" "kw media" "links media";align-items:start}
-  .feat--schleuse .feat-in{grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--sz-gap);grid-template-areas:"head head" "media side" "text kw" "text links";align-items:start}
-  .feat--schleuse .feat-side{align-self:stretch;display:grid}
+  .feat--schleuse .feat-in{grid-template-columns:minmax(0,8fr) minmax(0,4fr);column-gap:clamp(24px,3vw,48px);grid-template-areas:"head head" "media side" "media kw" "text links";align-items:start}
+  .feat--schleuse .feat-side{display:grid}
+  .feat--schleuse .feat-in>.ds-links{align-self:end}
   .feat--matura .feat-in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--sz-gap);grid-template-areas:"head head" "media media" "text strip" "kw strip";align-items:start}
   .ma-light img{aspect-ratio:auto;height:clamp(260px,28vw,400px)}
   .ma-strip{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;padding-bottom:0}
   .kz{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sl-view{font-size:.875rem}
+  .sl-win{--sl-row:25px}
+  .feat--schleuse .feat-text{max-width:72ch}
 }
 
 /* ---------- Bewegung ---------- */
+@keyframes ma-cone{
+  0%{transform:translate(-50%,-50%) translate(14%,-5%) scale(.5);opacity:1}
+  20%{transform:translate(-50%,-50%) translate(13%,-4.5%) scale(.55);opacity:1}
+  44%{transform:translate(-50%,-50%) translate(-3.5%,.3%) scale(.62);opacity:1}
+  60%{transform:translate(-50%,-50%) translate(.3%,.4%) scale(.5);opacity:1}
+  80%{transform:translate(-50%,-50%) translate(.3%,.4%) scale(.58);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}
+}
+@keyframes ma-near{0%,44%{transform:none}80%{transform:scale(1.16)}100%{transform:none}}
 @supports (animation-timeline:view()) and (container-type:inline-size){
   @media (prefers-reduced-motion:no-preference){
-    /* Schleuse: im Bewegungsmodus ist der Leerraum wirklich lang; am Ende steht der versteckte Teil rechts im Bild */
-    html.js .sl-win{--sl-end:calc(-100% + 100cqw - 64px)}
-    html.js .sl-strip{flex:none}
-    html.js .sl-ws{flex:none;width:max(1100px,260cqw)}
+    /* Schleuse: im Bewegungsmodus ist die Plus-Zeile wirklich lang; am Ende steht der versteckte Teil rechts im Bild.
+       Ende = Fensterbreite minus (1 + 22 + 507 + 32 + 4) Zeichen. */
+    html.js .sl-win{--sl-end:calc(100cqw - 566ch)}
+    html.js .sl-rul{display:grid;min-height:20px;color:var(--off)}
+    html.js .sl-r{position:absolute;top:50%;padding-left:5px;border-left:1px solid var(--line3);line-height:1;transform:translateY(-50%);white-space:nowrap}
+    html.js .sl-r.r1{left:50ch}html.js .sl-r.r2{left:100ch}html.js .sl-r.r3{left:150ch}html.js .sl-r.r4{left:200ch}html.js .sl-r.r5{left:250ch}html.js .sl-r.r6{left:300ch}html.js .sl-r.r7{left:350ch}html.js .sl-r.r8{left:400ch}html.js .sl-r.r9{left:450ch}html.js .sl-r.r10{left:500ch}
+    html.js .sl-rul .sl-t{width:566ch;height:1em}
+    html.js .sl-ws{width:507ch;min-width:0;margin:0}
+    html.js .sl-wn{display:none}
+    html.js .sl-add .sl-t{flex-wrap:nowrap;width:max-content;padding-block:0}
+    html.js .sl-hid{margin-left:0}
+    html.js .sl-hid b:nth-child(n+4){display:block}
+    html.js .sl-hl{position:absolute;margin-left:0}
     html.js .sl-view{view-timeline:--slv block}
-    html.js .sl-strip{transform:translateX(var(--sl-end));animation:sl-run linear both;animation-timeline:--slv;animation-range:cover 12% cover 45%}
-    html.js .sl-hid::after{animation:sz-in linear both;animation-timeline:--slv;animation-range:cover 44% cover 51%}
-    html.js .sl-hl,html.js .sl-stop{animation:sz-in linear both;animation-timeline:--slv;animation-range:cover 49% cover 56%}
+    html.js .sl-t{padding-left:1ch;transform:translateX(var(--sl-end));animation:sl-run linear both;animation-timeline:--slv;animation-range:cover 34% cover 54%}
+    html.js .sl-bars::after{animation:sz-in linear both;animation-timeline:--slv;animation-range:cover 53% cover 59%}
+    html.js .sl-hl,html.js .sl-stop{animation:sz-in linear both;animation-timeline:--slv;animation-range:cover 57% cover 63%}
     html.js .feat--schleuse .bigfig{animation:sz-in linear both;animation-timeline:view();animation-range:entry 30% entry 90%}
     /* Agent-Board: Nahaufnahme -> Totale im Rahmen, Licht von 0,7 auf 0,92 */
     html.js .ab-frame{view-timeline:--abv block;animation:ab-lite linear both;animation-timeline:--abv;animation-range:entry 0% cover 50%}
     html.js .ab-frame img,html.js .ab-frame video{transform-origin:50% 40%;animation:ab-zoom linear both;animation-timeline:--abv;animation-range:entry 0% cover 50%}
-    /* Nachtschule: Licht an (Neonröhren flackern einmal), am eigenen Fortschritt, an jeder Breite */
-    html.js .ma-light img{animation:ma-on linear both;animation-timeline:view();animation-range:entry 35% cover 55%}
+    /* Nachtschule: ein Lichtkegel (dunkle Fläche mit weichem Loch) sucht den Raum ab: erst das Irrlicht rechts oben, dann
+       die Tafel, dann den Prüfer, der dabei näher kommt; am Ende öffnet sich das Licht zum ganzen Raum. Nur transform
+       und opacity; Grundzustand (ohne Bewegung) = heller Raum ohne Kegel. */
+    html.js .ma-light{view-timeline:--mal block}
+    html.js .ma-cone{display:block;position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1;pointer-events:none;
+      background:radial-gradient(circle closest-side,rgba(5,5,7,0) 0,rgba(5,5,7,0) 8%,rgba(5,5,7,.5) 13%,rgba(5,5,7,.9) 19%,#050507 26%);
+      transform:translate(-50%,-50%) scale(3.4);opacity:0;animation:ma-cone linear both;animation-timeline:--mal;animation-range:entry 40% cover 70%}
+    html.js .ma-light img{transform-origin:51% 58%;animation:ma-near linear both;animation-timeline:--mal;animation-range:entry 40% cover 70%}
 
     /* Desktop, hoch genug: Agent-Board und Schleuse angeheftet, 130svh; Ablauf an der Zeitleiste der Szene */
     @media (min-width:1000px) and (min-height:760px){
@@ -957,16 +1025,16 @@ html:not(.js) #k-copy{display:none}
       html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(2){animation-range:contain 54% contain 76%}
       html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(3){animation-range:contain 60% contain 82%}
       html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(4){animation-range:contain 66% contain 88%}
-      /* Schleuse: Zeile fährt, Fund wird markiert, dann Feldtest und Kennwerte */
-      html.js #p-schleuse:not(.no-pin) .sl-strip{animation-timeline:--sz;animation-range:entry 62% contain 38%}
-      html.js #p-schleuse:not(.no-pin) .sl-hid::after{animation-timeline:--sz;animation-range:contain 36% contain 48%}
-      html.js #p-schleuse:not(.no-pin) :is(.sl-hl,.sl-stop){animation-timeline:--sz;animation-range:contain 44% contain 56%}
-      html.js #p-schleuse:not(.no-pin) .bigfig{animation-timeline:--sz;animation-range:contain 54% contain 74%}
-      html.js #p-schleuse:not(.no-pin) .kz>div{animation:sz-in linear both;animation-timeline:--sz;animation-range:contain 66% contain 88%}
+      /* Schleuse: Zeilen rollen nach links (Lineal zählt die Spalten), Fund wird markiert, dann Feldtest und Kennwerte */
+      html.js #p-schleuse:not(.no-pin) .sl-t{animation-timeline:--sz;animation-range:entry 82% contain 42%}
+      html.js #p-schleuse:not(.no-pin) .sl-bars::after{animation-timeline:--sz;animation-range:contain 42% contain 52%}
+      html.js #p-schleuse:not(.no-pin) :is(.sl-hl,.sl-stop){animation-timeline:--sz;animation-range:contain 48% contain 60%}
+      html.js #p-schleuse:not(.no-pin) .bigfig{animation-timeline:--sz;animation-range:contain 56% contain 76%}
+      html.js #p-schleuse:not(.no-pin) .kz>div{animation:sz-in linear both;animation-timeline:--sz;animation-range:contain 68% contain 90%}
     }
     /* Sprung per Anker oder Fokus in der Szene: Endzustand sofort */
-    .feat:is(:target,:focus-within) :is(.ab-film,.ab-frame,.ab-frame img,.ab-frame video,.feat-text,.ds-links,.kz>div,.sl-strip,.sl-hl,.sl-stop,.bigfig,.ma-light img){animation:none!important}
-    .feat:is(:target,:focus-within) .sl-hid::after{animation:none!important}
+    .feat:is(:target,:focus-within) :is(.ab-film,.ab-frame,.ab-frame img,.ab-frame video,.feat-text,.ds-links,.kz>div,.sl-t,.sl-hl,.sl-stop,.bigfig,.ma-light img,.ma-cone){animation:none!important}
+    .feat:is(:target,:focus-within) .sl-bars::after{animation:none!important}
   }
 }
 @media (prefers-reduced-motion:reduce){
