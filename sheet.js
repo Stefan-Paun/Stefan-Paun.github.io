@@ -279,7 +279,7 @@
     /* Schmal steht bis zum ersten Bereich die Erklärzeile (der Deckel geht dort sichtbar am Chip auf, während der
        Chip nach oben rückt); breit kommt mit dem Deckel die Zeile „Deckel auf.“ */
     if (J.mode !== "wide") return -1;
-    if (d.full) return d.lid > 0 ? LID : -1;
+    if (d.full) return d.lid >= 0.6 ? LID : -1; /* erst, wenn die Karte weg ist: nie zwei Texte übereinander */
     return d.p >= JT.lidW ? LID : -1;
   }
   function setCount(txt) { if (jcount && jcount.textContent !== txt) jcount.textContent = txt; }
@@ -287,9 +287,9 @@
     if (!J.mode) return;
     var d = readJ(r), p = d.p, wide = J.mode === "wide";
     /* Karte: breit blendet sie aus und rückt etwas zurück; schmal schiebt sie sich nach oben weg. Mit der die.js aus
-       Runde 3 hängt beides am Deckel (lid 0 -> 1): die Karte ist weg, bevor er ganz offen ist, der Chip steht oben,
+       Runde 3 hängt beides am Deckel (lid 0 -> 1): die Karte ist bei 60 % weg, dann erst kommt „Deckel auf.“, der Chip steht oben,
        wenn er offen ist. Ohne lid gelten die Ersatzwerte aus JT. */
-    var cw = wide ? JT.cardW : JT.cardN, a = d.full ? 1 - sstep(0, 0.8, d.lid) : 1 - sstep(cw[0], cw[1], p);
+    var cw = wide ? JT.cardW : JT.cardN, a = d.full ? 1 - sstep(0, 0.6, d.lid) : 1 - sstep(cw[0], cw[1], p);
     if (Math.abs(a - J.a) > 0.004 || (a === 1) !== (J.a === 1)) {
       J.a = a;
       if (a >= 1) resetHead();
