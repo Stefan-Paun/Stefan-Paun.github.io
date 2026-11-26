@@ -648,7 +648,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 @keyframes sig{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes sig-y{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes sig-head{from{transform:translateX(-100%)}to{transform:translateX(0)}}
-@keyframes sig-no{from{color:var(--off)}to{color:var(--acc)}}
+@keyframes sig-no{from{color:var(--ink2)}to{color:var(--acc)}} /* Ruhezustand in --ink2: --off hätte bei dieser Größe nur 3,7:1 */
 @keyframes sig-h{from{color:var(--ink2)}to{color:var(--ink)}}
 .arbeit{overflow-x:clip}
 .path li::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:2px;background:var(--acc);transform-origin:50% 0;transform:none;pointer-events:none}
