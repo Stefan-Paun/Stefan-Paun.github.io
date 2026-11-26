@@ -251,8 +251,6 @@ h1{font:800 clamp(2.9rem,13.4vw,6rem)/.95 var(--sans);font-stretch:105%;letter-s
 .shot img{width:100%}
 .shot figcaption{padding:10px 14px;border-top:1px solid var(--line2);font:400 .875rem/1.45 var(--sans);color:var(--ink2)}
 .shot figcaption .lnk{display:inline-flex;align-items:center;min-height:32px}
-.shots3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,24px)}
-@media (max-width:720px){.shots3{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.shots3 .shot{scroll-snap-align:start}}
 
 /* Schleuse: die beiden Feldtest-Zahlen tragen den Abschnitt */
 .bigfig{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,40px);padding:clamp(24px,3vw,40px);border:1px solid var(--line2);border-radius:6px;background:var(--s1)}
@@ -263,8 +261,6 @@ h1{font:800 clamp(2.9rem,13.4vw,6rem)/.95 var(--sans);font-stretch:105%;letter-s
 
 @media (min-width:1000px){
   .feat-in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(40px,5vw,88px);grid-template-areas:"head head" "text media" "kw media" "links media";align-items:start}
-  .feat--split .feat-in{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
-  .feat--shots3 .feat-in{grid-template-areas:"head head" "text kw" "links kw" "media media"}
   .feat-media{align-self:start}
 }
 
@@ -533,53 +529,6 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
   }
 }
 
-/* ---------- S2 Hauptprojekte ----------
-   Breit und hoch genug: jede Szene ist 150svh hoch, das Innere bleibt angeheftet; Name und Pin stehen, das Bild
-   zoomt aus der Nahaufnahme in die Totale, danach erscheinen die Kennwerte nacheinander. Schleuse: die Feldtest-
-   Kiste wird aufgedeckt, die zwei Zahlen erscheinen (sie bewegen sich nicht). Schmal: kein Anheften, Bild und
-   Kennwerte treten weich auf. sheet.js setzt .no-pin, falls das Innere nicht in ein Fenster passt.
-   Sprung per Anker (:target) zeigt die Szene im Endzustand. */
-@keyframes f-zoom{from{transform:scale(1.16)}to{transform:none}}
-@keyframes f-clip{from{clip-path:inset(9% 12% 9% 12% round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}
-@keyframes f-wipe{from{clip-path:inset(0 0 100% 0 round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}
-@keyframes f-show{from{opacity:0}to{opacity:1}}
-@keyframes f-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-@supports (animation-timeline:view()){
-  @media (prefers-reduced-motion:no-preference){
-    @media (min-width:1000px) and (min-height:760px){
-      html.js .mainp .feat:not(.no-pin){height:150svh;view-timeline:--feat block;view-timeline-inset:var(--band-h) 0px}
-      html.js .feat:not(.no-pin) .feat-in{position:sticky;top:var(--band-h);min-height:calc(100svh - var(--band-h));align-content:center;padding-block:clamp(24px,4svh,48px)}
-      html.js .feat:not(.no-pin) .feat-head h3{font-size:clamp(2.6rem,5.2vw,4.75rem)}
-      /* Schleuse angeheftet: Kennwerte unter die Feldtest-Kiste, damit alles in ein Fenster passt */
-      html.js .feat--split:not(.no-pin) .feat-in{grid-template-areas:"head head" "text media" "text kw" "links kw";row-gap:clamp(18px,2.4svh,32px)}
-      html.js .feat:not(.no-pin) .feat-media{animation:f-clip linear both;animation-timeline:--feat;animation-range:entry 35% contain 25%}
-      html.js .feat:not(.no-pin) .feat-media img{animation:f-zoom linear both;animation-timeline:--feat;animation-range:entry 35% contain 30%}
-      html.js .feat:not(.no-pin) .bigfig{animation:f-wipe linear both;animation-timeline:--feat;animation-range:entry 50% contain 12%}
-      html.js .feat:not(.no-pin) .kw>div{animation:f-show linear both;animation-timeline:--feat}
-      html.js .feat:not(.no-pin) .kw>div:nth-child(1){animation-range:contain 4% contain 16%}
-      html.js .feat:not(.no-pin) .kw>div:nth-child(2){animation-range:contain 12% contain 24%}
-      html.js .feat:not(.no-pin) .kw>div:nth-child(3){animation-range:contain 20% contain 32%}
-      html.js .feat:not(.no-pin) .kw>div:nth-child(4){animation-range:contain 28% contain 40%}
-      html.js .feat:not(.no-pin) .bf{animation:f-show linear both;animation-timeline:--feat;animation-range:contain 6% contain 18%}
-      html.js .feat:not(.no-pin) .bf+.bf{animation-range:contain 16% contain 28%}
-      html.js .feat:not(.no-pin) .shots3 .shot{animation:f-show linear both;animation-timeline:--feat}
-      html.js .feat:not(.no-pin) .shots3 .shot:nth-child(1){animation-range:entry 55% contain 8%}
-      html.js .feat:not(.no-pin) .shots3 .shot:nth-child(2){animation-range:entry 70% contain 16%}
-      html.js .feat:not(.no-pin) .shots3 .shot:nth-child(3){animation-range:entry 85% contain 24%}
-    }
-    /* schmal (oder zu niedrig): weicher Auftritt ohne Anheften, nur Bild und Kennwerte */
-    @media (max-width:999px),(max-height:759px){
-      .feat-media{animation:f-up linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
-      .kw>div,.bf{animation:f-show linear both;animation-timeline:view();animation-range:entry 20% entry 90%}
-    }
-    html.js .feat.no-pin .feat-media{animation:f-up linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
-    html.js .feat.no-pin .kw>div,html.js .feat.no-pin .bf{animation:f-show linear both;animation-timeline:view();animation-range:entry 20% entry 90%}
-    .feat:target :is(.feat-media,.feat-media img,.bigfig,.bf,.kw>div,.shot){animation:none!important}
-  }
-}
-.feat-media{overflow:visible}
-.feat-media .shot{overflow:hidden}
-
 /* ---------- S4 So baue ich: ein Signal läuft beim Scrollen durch die fünf Schritte (ohne zusätzliche Länge) ---------- */
 @keyframes sig{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes sig-no{from{color:var(--ink2)}to{color:var(--acc)}}
@@ -667,3 +616,185 @@ html:not(.js) #k-copy{display:none}
 }
 /* Links im Fließtext: Tippfläche mindestens 24px hoch */
 .ds-text .lnk,.feat-text .lnk{display:inline-block;min-height:24px}
+
+/* ===== Projektszenen (Runde 2) =====
+   Paket N4: die drei Hauptprojekte #p-agent-board, #p-schleuse, #p-matura. Jede Szene hat eine eigene Bewegung, die
+   zeigt, was das Projekt tut: Agent-Board: das Bild der Demo (bei Nacht) kommt groß herein und setzt sich in seinen
+   dunklen Rahmen, darin laufen die Figuren (Film, sheet.js). Schleuse: eine schematische Konfig-Zeile fährt nach
+   links, hinter dem Leerraum kommt der versteckte (geschwärzte) Teil ins Bild und wird rot markiert, dann erscheinen
+   „3“ und „31“ mitsamt ihrem Kasten. Nachtschule: das Klassenzimmer geht vom Dunkel ins Licht (Neonröhren flackern
+   an), darunter zwei weitere Bilder groß. Desktop: Agent-Board und Schleuse sind 130svh hoch, das Innere ist
+   angeheftet, und die letzte Bewegung endet kurz vor dem Lösen (keine tote Strecke). Nachtschule und alles am Handy
+   laufen ohne Anheften am eigenen Sichtbarkeits-Fortschritt. Grundzustand = Endzustand: ohne Scroll-Zeitleisten,
+   ohne JS, mit „Bewegung reduzieren“, per Anker (:target) oder mit Fokus in der Szene steht alles fertig da.
+   Schriftstufen von N3 (--t2 … --t5, --t-num); bis zum Zusammenführen greifen die Rückfallwerte. */
+/* overflow:clip statt hidden: hidden wäre ein Scroll-Container und hielte die Sicht-Zeitleisten darin fest */
+@keyframes sz-in{from{opacity:0}to{opacity:1}}
+@keyframes ab-settle{from{transform:translateX(calc(-35.714% - var(--sz-gap) / 2)) scale(1.36)}to{transform:none}}
+@keyframes ab-lite{from{filter:brightness(.7)}to{filter:none}}
+@keyframes ab-zoom{from{transform:scale(1.22)}to{transform:none}}
+@keyframes sl-run{from{transform:none}to{transform:translateX(var(--sl-end))}}
+@keyframes ma-on{
+  0%,38%{filter:brightness(.1) saturate(.5)}
+  45%{filter:brightness(.72) saturate(.8)}
+  50%{filter:brightness(.16) saturate(.5)}
+  58%{filter:brightness(.95) saturate(.9)}
+  63%{filter:brightness(.42) saturate(.7)}
+  76%,100%{filter:none}
+}
+
+.feat{--sz-gap:clamp(40px,5vw,88px);overflow-x:clip}
+.feat-in{padding-block:clamp(40px,5vw,72px);row-gap:clamp(20px,2.6vw,32px)}
+.feat-head h3{font-size:var(--t2,clamp(2.2rem,4.4vw,3.5rem));line-height:1}
+.feat-head .kind{margin-top:10px;font-size:var(--t5,.875rem)}
+.feat-text{max-width:60ch}
+.feat-text p{font-size:var(--t4,clamp(1.0625rem,.35vw + .98rem,1.125rem));line-height:1.6}
+.feat-text .lead{font-weight:600;color:var(--ink)}
+.feat-text .feat-s{margin-top:12px;color:var(--ink2)}
+.fm-s{display:none}
+.feat-more{margin-top:10px}
+.feat-more summary{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font:600 var(--t5,.875rem)/1 var(--sans);color:var(--acc);transition:color .2s var(--ease)}
+.feat-more summary::-webkit-details-marker{display:none}
+.feat-more summary::before{content:"";width:6px;height:6px;margin-top:-3px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s var(--ease)}
+.feat-more[open] summary::before{margin-top:3px;transform:rotate(-135deg)}
+.feat-more summary:hover{color:var(--acc-h)}
+.fm-in{display:grid;gap:12px;padding:2px 0 8px}
+.fm-in p{color:var(--ink2)}
+.feat-in>.ds-links{grid-area:links}
+.feat-side{grid-area:side;min-width:0}
+.feat-strip{grid-area:strip;min-width:0}
+.feat figcaption{margin-top:10px;font:400 var(--t5,.875rem)/1.45 var(--sans);color:var(--ink2)}
+.feat .shot figcaption{margin-top:0}
+
+/* Kennwerte: große Mono-Zahl, Beschriftung darunter (DOM: dt vor dd, sichtbar umgekehrt) */
+.kz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(16px,2.4vw,32px);max-width:36rem}
+.kz>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:8px;padding-top:14px;border-top:1px solid var(--line2)}
+.kz dt{font:400 var(--t5,.875rem)/1.4 var(--sans);color:var(--ink2)}
+.kz dd{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}
+.kz-v{font:600 min(var(--t-num,clamp(2.5rem,3.4vw,3rem)),9vw)/1 var(--mono);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.kz-u{font:400 var(--t5,.875rem)/1.2 var(--sans);color:var(--ink2)}
+
+/* ---------- Agent-Board: Bild der Demo im dunklen Gerätrahmen (nie heller als 0,92) ---------- */
+.ab-film{margin:0}
+.ab-frame{position:relative;overflow:clip;border:12px solid var(--s1);border-radius:10px;background:var(--s1);box-shadow:0 0 0 1px var(--line2),0 24px 60px -24px rgba(0,0,0,.6)}
+.ab-frame img,.ab-frame video{display:block;width:100%;height:auto;filter:brightness(.92)}
+.ab-frame video{position:absolute;inset:0;height:100%;object-fit:cover;opacity:0;transition:opacity .3s var(--ease)}
+.ab-frame.is-film video{opacity:1}
+.ab-pp{position:absolute;right:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 10px;border:1px solid var(--line3);border-radius:4px;background:rgba(25,26,33,.86);color:var(--ink);font:600 var(--t5,.875rem)/1 var(--sans);cursor:pointer;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.ab-pp:hover{border-color:var(--acc)}
+.ab-pp::before{content:"";width:10px;height:12px;background:linear-gradient(90deg,currentColor 0 35%,transparent 35% 65%,currentColor 65%)}
+.ab-pp.is-paused::before{width:0;height:0;background:none;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
+
+/* ---------- Schleuse: schematische Zeile mit verstecktem Teil (nur Balken, kein Code) ---------- */
+.sl-fig{margin:0}
+.sl-win{--sl-end:0px;position:relative;border:1px solid var(--line2);border-radius:8px;background:var(--s1);overflow:clip}
+.sl-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line2);font:500 var(--t5,.875rem)/1.3 var(--sans);color:var(--ink2)}
+.sl-tag{margin-left:auto;padding:3px 8px;border:1px solid var(--line3);border-radius:3px;font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.sl-view{container-type:inline-size;padding:12px 0 6px}
+.sl-ln{display:flex;align-items:center;gap:10px;height:34px;padding-right:14px;white-space:nowrap;overflow:clip}
+.sl-add{position:relative;overflow:visible;background:rgba(189,147,249,.07)}
+.sl-g{flex:none;width:40px;text-align:center;font:600 var(--t5,.875rem)/1 var(--mono);color:var(--acc)}
+.sl-ln .t{flex:none;display:block;height:10px;border-radius:3px;background:var(--line3)}
+.t1{width:min(64px,14cqw)}.t2{width:min(150px,24cqw)}.t6{width:min(110px,22cqw)}.t7{width:min(210px,30cqw)}
+.t3{width:min(84px,12cqw)}.t4{width:min(46px,7cqw)}.t5{width:min(120px,16cqw)}
+.sl-ln .t3{background:var(--off)}.sl-ln .t5{background:#4F5A86}
+.sl-strip{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.sl-ws{flex:1;min-width:24px;height:10px;background:radial-gradient(circle,var(--line3) 1.6px,transparent 2.2px) 0 50%/12px 10px repeat-x}
+.sl-hid{position:relative;flex:none;display:flex;align-items:center;gap:6px;padding:0 2px}
+.sl-hid b{display:block;height:12px;border-radius:2px;background:#07070A;box-shadow:inset 0 0 0 1px #3A3D4E}
+.sl-hid b:nth-child(1){width:min(46px,9cqw)}.sl-hid b:nth-child(2){width:min(28px,6cqw)}.sl-hid b:nth-child(3){width:min(62px,12cqw)}.sl-hid b:nth-child(4){width:min(34px,7cqw)}
+.sl-hid::after{content:"";position:absolute;inset:-7px -7px;border:2px solid var(--st-err);border-radius:5px;background:rgba(255,85,85,.13);pointer-events:none}
+.sl-hl{position:absolute;right:-7px;bottom:calc(100% + 9px);font:600 var(--t5,.875rem)/1 var(--sans);color:#FF8A8A;white-space:nowrap}
+.sl-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 14px;border-top:1px solid var(--line2)}
+.sl-stop{display:flex;align-items:center;gap:8px;margin-left:auto;font:600 var(--t5,.875rem)/1.2 var(--sans);color:var(--ink)}
+.sl-dot{width:8px;height:8px;border-radius:50%;background:var(--st-err)}
+.sl-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font:400 var(--t5,.875rem)/1.3 var(--sans);color:var(--ink2)}
+.k-ws,.k-hid{display:inline-block;width:28px;height:10px}
+.k-ws{background:radial-gradient(circle,var(--line3) 1.6px,transparent 2.2px) 0 50%/8px 10px repeat-x}
+.k-hid{height:10px;border-radius:2px;background:#07070A;box-shadow:inset 0 0 0 1px #3A3D4E}
+.k-i{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.feat--schleuse .bigfig{align-content:center;grid-template-columns:1fr 1fr;padding:clamp(20px,2.4vw,32px);gap:16px clamp(16px,2.4vw,32px)}
+.feat--schleuse .bf-n{font:800 var(--t1,clamp(2.9rem,7.2vw,6rem))/.9 var(--sans);letter-spacing:-.04em}
+.feat--schleuse .bf-l{font-size:var(--t5,.875rem);max-width:22ch}
+.feat--schleuse .bf-cap{grid-column:1/-1;order:3;font:400 var(--t5,.875rem)/1.3 var(--sans);text-transform:none;letter-spacing:0;color:var(--ink2)}
+
+/* ---------- Nachtschule: Klassenzimmer auf ganzer Breite, danach zwei Bilder groß ---------- */
+.ma-hero{margin:0}
+.ma-light{overflow:clip;border:1px solid var(--line2);border-radius:8px;background:#050507}
+.ma-light img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
+.ma-strip{display:grid;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;outline-offset:4px}
+.ma-strip .shot{scroll-snap-align:start}
+.ma-strip:focus-visible{outline:2px solid var(--acc)}
+
+/* ---------- Aufbau Handy und schmal: eine Spalte ---------- */
+.feat--agent-board .feat-in{grid-template-areas:"head" "text" "media" "kw" "links"}
+.feat--schleuse .feat-in{grid-template-areas:"head" "text" "media" "side" "kw" "links"}
+.feat--matura .feat-in{grid-template-areas:"head" "text" "media" "kw" "strip"}
+@media (max-width:760px){
+  /* höchstens fünf Zeilen Fließtext: der erste Satz bleibt, die zwei weiteren stehen im Aufklapper */
+  .feat-text .feat-s{display:none}
+  .fm-s{display:block}
+  .feat-in{row-gap:20px}
+  .feat--schleuse .bigfig{padding:18px}
+  .sl-ln{height:30px}
+  .sl-view{padding:8px 0 4px}
+}
+
+/* ---------- Aufbau breit ---------- */
+@media (min-width:1000px){
+  .feat--agent-board .feat-in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--sz-gap);grid-template-areas:"head head" "text media" "kw media" "links media";align-items:start}
+  .feat--schleuse .feat-in{grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--sz-gap);grid-template-areas:"head head" "media side" "text kw" "text links";align-items:start}
+  .feat--schleuse .feat-side{align-self:stretch;display:grid}
+  .feat--matura .feat-in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--sz-gap);grid-template-areas:"head head" "media media" "text strip" "kw strip";align-items:start}
+  .ma-light img{aspect-ratio:auto;height:clamp(260px,28vw,400px)}
+  .ma-strip{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:16px;overflow:visible;padding-bottom:0}
+  .kz{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ---------- Bewegung ---------- */
+@supports (animation-timeline:view()) and (container-type:inline-size){
+  @media (prefers-reduced-motion:no-preference){
+    /* Schleuse: im Bewegungsmodus ist der Leerraum wirklich lang; am Ende steht der versteckte Teil rechts im Bild */
+    html.js .sl-win{--sl-end:calc(-100% + 100cqw - 64px)}
+    html.js .sl-strip{flex:none}
+    html.js .sl-ws{flex:none;width:max(1100px,260cqw)}
+    html.js .sl-view{view-timeline:--slv block}
+    html.js .sl-strip{transform:translateX(var(--sl-end));animation:sl-run linear both;animation-timeline:--slv;animation-range:cover 12% cover 45%}
+    html.js .sl-hid::after{animation:sz-in linear both;animation-timeline:--slv;animation-range:cover 44% cover 51%}
+    html.js .sl-hl,html.js .sl-stop{animation:sz-in linear both;animation-timeline:--slv;animation-range:cover 49% cover 56%}
+    html.js .feat--schleuse .bigfig{animation:sz-in linear both;animation-timeline:view();animation-range:entry 30% entry 90%}
+    /* Agent-Board: Nahaufnahme -> Totale im Rahmen, Licht von 0,7 auf 0,92 */
+    html.js .ab-frame{view-timeline:--abv block;animation:ab-lite linear both;animation-timeline:--abv;animation-range:entry 0% cover 50%}
+    html.js .ab-frame img,html.js .ab-frame video{transform-origin:50% 40%;animation:ab-zoom linear both;animation-timeline:--abv;animation-range:entry 0% cover 50%}
+    /* Nachtschule: Licht an (Neonröhren flackern einmal), am eigenen Fortschritt, an jeder Breite */
+    html.js .ma-light img{animation:ma-on linear both;animation-timeline:view();animation-range:entry 35% cover 55%}
+
+    /* Desktop, hoch genug: Agent-Board und Schleuse angeheftet, 130svh; Ablauf an der Zeitleiste der Szene */
+    @media (min-width:1000px) and (min-height:760px){
+      html.js #p-agent-board:not(.no-pin),html.js #p-schleuse:not(.no-pin){height:130svh;view-timeline:--sz block;view-timeline-inset:var(--band-h) 0px}
+      html.js #p-agent-board:not(.no-pin) .feat-in,html.js #p-schleuse:not(.no-pin) .feat-in{position:sticky;top:var(--band-h);min-height:calc(100svh - var(--band-h));align-content:center;padding-block:clamp(16px,3svh,36px);row-gap:clamp(16px,2.4svh,28px)}
+      /* Agent-Board: das Bild kommt groß und mittig herein und setzt sich in seine Spalte, danach Text und Kennwerte */
+      html.js #p-agent-board:not(.no-pin) .ab-film{transform-origin:50% 0;animation:ab-settle linear both;animation-timeline:--sz;animation-range:entry 30% contain 50%}
+      html.js #p-agent-board:not(.no-pin) .ab-frame{animation-timeline:--sz;animation-range:entry 30% contain 50%}
+      html.js #p-agent-board:not(.no-pin) .ab-frame img,html.js #p-agent-board:not(.no-pin) .ab-frame video{animation:none}
+      html.js #p-agent-board:not(.no-pin) :is(.feat-text,.ds-links){animation:sz-in linear both;animation-timeline:--sz;animation-range:contain 30% contain 62%}
+      html.js #p-agent-board:not(.no-pin) .kz>div{animation:sz-in linear both;animation-timeline:--sz}
+      html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(1){animation-range:contain 48% contain 70%}
+      html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(2){animation-range:contain 54% contain 76%}
+      html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(3){animation-range:contain 60% contain 82%}
+      html.js #p-agent-board:not(.no-pin) .kz>div:nth-child(4){animation-range:contain 66% contain 88%}
+      /* Schleuse: Zeile fährt, Fund wird markiert, dann Feldtest und Kennwerte */
+      html.js #p-schleuse:not(.no-pin) .sl-strip{animation-timeline:--sz;animation-range:entry 62% contain 38%}
+      html.js #p-schleuse:not(.no-pin) .sl-hid::after{animation-timeline:--sz;animation-range:contain 36% contain 48%}
+      html.js #p-schleuse:not(.no-pin) :is(.sl-hl,.sl-stop){animation-timeline:--sz;animation-range:contain 44% contain 56%}
+      html.js #p-schleuse:not(.no-pin) .bigfig{animation-timeline:--sz;animation-range:contain 54% contain 74%}
+      html.js #p-schleuse:not(.no-pin) .kz>div{animation:sz-in linear both;animation-timeline:--sz;animation-range:contain 66% contain 88%}
+    }
+    /* Sprung per Anker oder Fokus in der Szene: Endzustand sofort */
+    .feat:is(:target,:focus-within) :is(.ab-film,.ab-frame,.ab-frame img,.ab-frame video,.feat-text,.ds-links,.kz>div,.sl-strip,.sl-hl,.sl-stop,.bigfig,.ma-light img){animation:none!important}
+    .feat:is(:target,:focus-within) .sl-hid::after{animation:none!important}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .ab-frame video,.ab-pp{display:none}
+}

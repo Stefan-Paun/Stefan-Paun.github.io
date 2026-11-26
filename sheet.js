@@ -459,3 +459,92 @@
       }).catch(function () {});
   })();
 })();
+
+/* ===== Projektszenen (Runde 2) =====
+   Agent-Board: kurzer stummer Film der Demo (6 s, Schleife) über dem Standbild. Nur mit Skript, nie bei reduzierter
+   Bewegung oder Datensparmodus; preload="none", lädt und spielt erst im Sichtfeld, hält außerhalb an, läuft höchstens
+   drei Runden (dann steht das Bild) und hat einen sichtbaren Knopf zum Anhalten (WCAG 2.2.2). */
+(function () {
+  "use strict";
+  var fig = document.getElementById("ab-film");
+  if (!fig || !window.IntersectionObserver || !window.matchMedia) return;
+  var mq = matchMedia("(prefers-reduced-motion: reduce)");
+  var conn = navigator.connection;
+  if (mq.matches || (conn && conn.saveData)) return;
+  var frame = fig.querySelector(".ab-frame"), img = frame && frame.querySelector("img");
+  var base = fig.getAttribute("data-film");
+  if (!img || !base) return;
+  var EN = document.documentElement.lang === "en";
+  var T = EN ? { stop: "Pause film", play: "Play film" } : { stop: "Film anhalten", play: "Film abspielen" };
+  var MAX = 3, rounds = 0, seen = false, userStop = false, v = null, btn = null;
+
+  function build() {
+    v = document.createElement("video");
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = "none";
+    v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+    v.tabIndex = -1; v.disablePictureInPicture = true;
+    v.poster = img.currentSrc || img.src;
+    [["webm", "video/webm"], ["mp4", "video/mp4"]].forEach(function (f) {
+      /* relativ zum Standbild auflösen, damit es auch unter en/ stimmt */
+      var s = document.createElement("source"); s.src = new URL(base + "." + f[0], img.src).href; s.type = f[1]; v.appendChild(s);
+    });
+    v.addEventListener("playing", function () { frame.classList.add("is-film"); label(); });
+    v.addEventListener("pause", label);
+    v.addEventListener("ended", function () {
+      rounds++;
+      if (rounds < MAX && seen && !userStop) { v.currentTime = 0; go(); } else label();
+    });
+    frame.appendChild(v);
+    btn = document.createElement("button");
+    btn.type = "button"; btn.className = "ab-pp";
+    btn.addEventListener("click", function () {
+      if (v.paused) { userStop = false; if (v.ended || rounds >= MAX) { rounds = 0; v.currentTime = 0; } go(); }
+      else { userStop = true; v.pause(); }
+    });
+    frame.appendChild(btn);
+    label();
+  }
+  function label() {
+    if (!btn) return;
+    var paused = v.paused;
+    btn.textContent = paused ? T.play : T.stop;
+    btn.classList.toggle("is-paused", paused);
+  }
+  function go() {
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { label(); });
+  }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      seen = e.isIntersecting && e.intersectionRatio >= 0.35;
+      if (seen) {
+        if (!v) build();
+        if (!userStop && rounds < MAX && v.paused) go();
+      } else if (v && !v.paused) v.pause();
+    });
+  }, { threshold: [0, 0.35, 0.6] });
+  io.observe(frame);
+  document.addEventListener("visibilitychange", function () { if (document.hidden && v && !v.paused) v.pause(); });
+  function off() {
+    if (!mq.matches) return;
+    io.disconnect();
+    if (v) { v.pause(); v.remove(); v = null; }
+    if (btn) { btn.remove(); btn = null; }
+    frame.classList.remove("is-film");
+  }
+  if (mq.addEventListener) mq.addEventListener("change", off); else if (mq.addListener) mq.addListener(off);
+})();
+
+/* Projektszenen: Wer in einer angehefteten Szene „Mehr dazu“ aufklappt, bekommt sie ohne Anheften, sobald der Inhalt
+   nicht mehr in ein Fenster passt (sonst wäre das Ende des Textes erst beim Weiterscrollen zu sehen). */
+(function () {
+  "use strict";
+  Array.prototype.forEach.call(document.querySelectorAll(".mainp .feat-more"), function (d) {
+    d.addEventListener("toggle", function () {
+      var f = d.closest(".feat"), inn = f && f.querySelector(".feat-in");
+      if (!d.open || !inn || getComputedStyle(inn).position !== "sticky") return;
+      var band = document.querySelector(".topband");
+      if (inn.offsetHeight > innerHeight - (band ? band.offsetHeight : 56) + 2) f.classList.add("no-pin");
+    });
+  });
+})();
