@@ -157,7 +157,7 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 @media (max-width:760px){
   .journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
   .j-line:first-child{grid-column:1/-1}
-  .journey-box{gap:16px}
+  .journey-box{gap:14px;padding:20px 0 24px}
 }
 
 /* ---------- Chip (Platz für die.js) ---------- */
@@ -327,7 +327,7 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 .more-in .kind{margin-top:0}
 .ds-text p{max-width:62ch}
 .ds-table{min-width:0}
-@media (min-width:900px){.rest-grid{columns:2}}
+@media (min-width:900px){.rest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 /* weiches Aufklappen (Chrome: interpolate-size + ::details-content; sonst springt es wie bisher) */
 details::details-content{block-size:0;overflow-y:clip;transition:block-size .35s var(--ease),content-visibility .35s allow-discrete}
 details[open]::details-content{block-size:auto}
@@ -461,7 +461,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 /* Fläche für das Finale (Schnittstelle 2): quadratisch; die.js hängt hier seine Leinwand ein und setzt data-die */
 .kchip{position:relative;justify-self:center;width:clamp(320px,34vw,520px);aspect-ratio:1/1;display:grid;place-items:center}
 .kchip>canvas{position:absolute;inset:0;width:100%;height:100%}
-.kchip-svg{width:62%}
+.kchip-svg{width:72%}
 .kchip[data-die] .kchip-svg{opacity:0}
 @media (max-width:760px){.kchip{width:min(78vw,340px)}.kontakt-in{gap:28px}}
 .kchip-svg{display:block;width:100%;height:auto}
@@ -471,7 +471,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .kchip-svg .kt{font:800 34px var(--sans);letter-spacing:-.02em;fill:var(--ink)}
 .kchip-svg .ks{font:500 12px var(--mono);letter-spacing:.12em;fill:var(--ink2)}
 @media (min-width:1000px){
-  .kontakt-in{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
+  .kontakt-in{grid-template-columns:minmax(0,1fr) auto}
   .kcard{grid-template-columns:auto minmax(0,1fr) auto}
   .kqr{grid-column:3;grid-row:1;flex-direction:column;align-items:flex-start;padding:0 0 0 clamp(20px,2.4vw,32px);border-top:0;border-left:1px solid var(--line2);max-width:150px}
 }
@@ -547,6 +547,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .is-journey .hero-head{opacity:var(--ha,1);transform:translateY(calc((1 - var(--ha,1)) * -28px)) scale(calc(1 - (1 - var(--ha,1)) * .04));transform-origin:0 50%}
 .is-journey.j-gone .hero-head{pointer-events:none}
 .is-journey .hero-head:focus-within{opacity:1;transform:none;pointer-events:auto}
+.is-journey:has(.hero-head:focus-within) :is(.journey-box,.j-count){opacity:0}
 .jm-wide .journey-box{position:absolute;left:0;top:var(--band-h);bottom:0;width:min(38rem,41%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
 .is-journey .journey-box{display:grid;grid-template-areas:"j"}
 .is-journey .journey{grid-area:j;display:grid;grid-template-columns:none;grid-template-areas:"j";gap:0}
@@ -572,7 +573,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 /* Schmal (unter 1000px, vor allem Handy): Bühne ab dem Anfang angeheftet, genau ein Fenster hoch. Während der Deckel
    aufgeht, schiebt sich die Karte nach oben aus dem Bild und der Chip rückt unter die Kopfleiste (--jy aus sp:journey.p);
    dann eine Zeile je Bereich (sp:journey.block, Schnittstelle 1), am Ende „Elf Projekte“ und die elf Pin-Knöpfe. */
-#datenblatt.jm-narrow{height:calc(100svh - var(--band-h) + var(--jspan,70svh))}
+#datenblatt.jm-narrow{height:calc(100svh - var(--band-h) + var(--jspan,100svh))}
 .jm-narrow .stage{position:sticky;top:var(--band-h);height:calc(100svh - var(--band-h));overflow:clip}
 .jm-narrow .stage-main{padding-bottom:0;transform:translateY(var(--jy,0px))}
 .jm-narrow .journey-box{position:absolute;left:0;right:0;top:var(--jlt,0px);height:var(--jlh);padding:0;border:0;align-content:start;pointer-events:none;transform:translateY(var(--jy,0px))}
@@ -786,11 +787,15 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
   .try-img{aspect-ratio:16/6}
 }
 /* Auftritt einmal beim Hereinscrollen (sheet.js setzt .is-wait, dann .is-in): Kacheln und Zeilen nacheinander */
-.is-wait>*{opacity:0;transform:translateY(18px)}
-.is-wait.is-in>*{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
-.is-wait.is-in>:nth-child(2){transition-delay:.08s}.is-wait.is-in>:nth-child(3){transition-delay:.16s}
-.is-wait.is-in>:nth-child(4){transition-delay:.24s}.is-wait.is-in>:nth-child(5){transition-delay:.3s}
-.is-wait.is-in>:nth-child(6){transition-delay:.36s}.is-wait.is-in>:nth-child(7){transition-delay:.42s}.is-wait.is-in>:nth-child(8){transition-delay:.48s}
+.try.is-wait>*,.rest-grid.is-wait .mini{opacity:0;transform:translateY(18px)}
+.try.is-wait.is-in>*,.rest-grid.is-wait.is-in .mini{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
+.try.is-wait.is-in>:nth-child(2),.rest-grid.is-wait.is-in .mini:nth-child(2){transition-delay:.1s}
+.try.is-wait.is-in>:nth-child(3),.rest-grid.is-wait.is-in .mini:nth-child(3){transition-delay:.2s}
+.rest-grid.is-wait.is-in .mini:nth-child(4){transition-delay:.3s}
+.rest-grid.is-wait.is-in .rest-col+.rest-col .mini{transition-delay:.05s}
+.rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(2){transition-delay:.15s}
+.rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(3){transition-delay:.25s}
+.rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(4){transition-delay:.35s}
 
 /* ---------- Runde 2 (N3): Technische Daten — Pinbelegung am Desktop offen als ganze Tabelle ---------- */
 .pins-t .pinref{font-size:var(--t5)}
