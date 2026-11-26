@@ -1250,7 +1250,7 @@
      6. FINALE IM KONTAKT (#kchip): dieselbe Leinwand, dieselben Texturen
      ====================================================================== */
   /* fin.on: Leinwand hängt in #kchip. fin.V: Bildfläche dort (CSS-px, Mitte, dpr) und Zoom, mit dem
-     das Gehäuse 70 % der Fläche füllt (ringsum bleiben die Beinchen und ihr Lichthof sichtbar).
+     das Gehäuse 84 % der Fläche füllt (ringsum bleiben die Beinchen und ihr Lichthof sichtbar).
      q (Runde 3): Fortschritt über die Haftstrecke der Finale-Bühne [data-fin-stage] (0 beim Anheften, 1 beim
      Lösen). Ohne Bühne oder ohne Haftstrecke wie in Runde 2: 0 = #kchip taucht unten auf, 1 = er steht ruhig.
      Ablauf, alles an q (nichts läuft von selbst): bis 0,15 offen wie am Ende der Fahrt · 0,15–0,55 Deckel senkt

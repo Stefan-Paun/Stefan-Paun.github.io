@@ -99,7 +99,7 @@ html:not(.js) #drucken{display:none}
 .snd[aria-pressed="true"] .snd-w{display:inline}
 .snd[aria-pressed="true"] .snd-x{display:none}
 .snd[aria-pressed="true"]{color:var(--acc)}
-.kbtn kbd{font:500 .8125rem/1 var(--mono);padding:4px 6px;border:1px solid var(--line3);border-radius:3px;color:var(--ink2)}
+.kbtn kbd{display:inline-block;min-width:calc(6ch + 12px);text-align:center;font:500 .8125rem/1 var(--mono);padding:4px 6px;border:1px solid var(--line3);border-radius:3px;color:var(--ink2)} /* Runde 4: feste Breite für „⌘K“ wie für „Strg K“ */
 /* ohne JavaScript keine Suche und kein Ton (CSP ohne unsafe-inline, deshalb hier statt <noscript><style>) */
 html:not(.js) .kbtn,html:not(.js) .snd{display:none}
 /* Lesefortschritt: lila Strich an der Unterkante (nur wo der Browser Scroll-Zeitleisten kann) */
@@ -205,7 +205,8 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
   .pin{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;height:100%;min-height:48px;padding:6px 10px;border:1px solid var(--line3);border-radius:4px;background:var(--s1);transition:background .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
   .pin-no{min-width:0;min-height:0;padding:0;border:0;background:none!important;font:600 .75rem/1 var(--mono);color:var(--acc)!important;box-shadow:none!important}
   .pin-name{flex:none;padding:0;font:500 var(--t5)/1.15 var(--sans);color:var(--ink);overflow-wrap:break-word}
-  .pn-pre{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* Runde 4: der lange Vorsatz fällt am Handy ganz weg, damit der Name des Knopfs genau der sichtbare Text ist (WCAG 2.5.3) */
+  .pn-pre{display:none}
   .pn-main{display:inline-block}
   .pn-main::first-letter{text-transform:uppercase}
   .pin:hover,.pin.is-on,.pin.x-lit{border-color:var(--acc);background:var(--s2)}
@@ -425,6 +426,7 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .spec[open] summary::after{transform:rotate(225deg)}
 .spec summary:hover .d-h{color:var(--acc-h)}
 .spec-in{display:grid;gap:28px;padding:4px 0 28px}
+.err-note{max-width:62ch;margin:0 0 -10px;font:400 var(--t5)/1.5 var(--sans);color:var(--ink)} /* Runde 4: warum fast alle Errata dasselbe Datum tragen */
 .spec-h{display:flex;align-items:center;gap:12px;margin-bottom:6px;font:700 1.125rem/1.3 var(--sans)}
 .rev tbody th{width:7.5rem;font:500 var(--t5)/1.45 var(--mono);color:var(--ink);white-space:nowrap}
 .rev td:nth-child(2){width:1%;white-space:nowrap}
@@ -465,14 +467,14 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 /* ---------- 7 Kontakt: zuerst die Finale-Bühne (der Chip schließt sich groß in der Mitte), dann die Karte ----------
    Runde 3 (Schnittstelle 2): .fin-stage[data-fin-stage] ist ohne Skript, ohne WebGL und bei reduzierter Bewegung genau so
    hoch wie ihr Inhalt. Mit Skript und Bewegung bekommt sie eine Haftstrecke, außer die.js setzt data-fin="off"
-   (kein WebGL, schwaches Gerät; P2, runde3/chip-bericht.md). Mit Strecke bekommt sie eine
-   Haftstrecke von 90svh (Handy 60svh), das Innere .fin-pin bleibt so lange in der Fenstermitte stehen. die.js nimmt den
-   Fortschritt dieser Strecke als q. */
+   (kein WebGL, schwaches Gerät; P2, runde3/chip-bericht.md) oder sheet.js .no-pin (Chip passt nicht ins Fenster, z. B.
+   400 % Zoom oder Handy quer; wie bei der Fahrt). Mit Strecke bekommt sie eine Haftstrecke von 76svh (Handy 40svh),
+   das Innere .fin-pin bleibt so lange in der Fenstermitte stehen. die.js nimmt den Fortschritt dieser Strecke als q. */
 .fin-stage{--kc:clamp(340px,66svh,700px);--fpad:clamp(24px,2.4vw,32px);--fspan:76svh;position:relative}
 .fin-pin{display:grid;place-items:center;padding-top:var(--fpad)}
 @media (prefers-reduced-motion:no-preference){
-  html.js .fin-stage:not([data-fin="off"]){height:calc(var(--kc) + var(--fpad) + var(--fspan))}
-  html.js .fin-stage:not([data-fin="off"]) .fin-pin{position:sticky;top:calc(var(--band-h) + (100svh - var(--band-h) - var(--kc)) / 2 - var(--fpad))}
+  html.js .fin-stage:not([data-fin="off"]):not(.no-pin){height:calc(var(--kc) + var(--fpad) + var(--fspan))}
+  html.js .fin-stage:not([data-fin="off"]):not(.no-pin) .fin-pin{position:sticky;top:calc(var(--band-h) + (100svh - var(--band-h) - var(--kc)) / 2 - var(--fpad))}
 }
 .fin-stage+.sec-head{padding-top:clamp(24px,2.4vw,32px)}
 .kontakt-in{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:clamp(40px,5vw,64px)}
@@ -487,13 +489,14 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .kqr-c{display:block;flex:none;isolation:isolate;border-radius:3px;line-height:0}
 .kqr img{width:96px;height:96px;border-radius:3px}
 @media screen{.kqr-c{background:var(--ink2)}.kqr img{mix-blend-mode:multiply}}
+/* Erzwungene Farben (Runde 4): die Fläche würde schwarz und der multiplizierte Code mit ihr; hier hell lassen, damit er lesbar bleibt */
+@media (forced-colors:active){.kqr-c{forced-color-adjust:none;background:#fff}.kqr img{mix-blend-mode:normal}}
 .kqr figcaption{font:400 var(--t5)/1.45 var(--sans);color:var(--ink2)}
 /* Fläche für das Finale (Schnittstelle 2): quadratisch, groß in der Mitte; die.js hängt hier seine Leinwand ein und setzt data-die */
 .kchip{position:relative;justify-self:center;width:var(--kc);aspect-ratio:1/1;display:grid;place-items:center}
 .kchip>canvas{position:absolute;inset:0;width:100%;height:100%}
-.kchip-svg{width:72%}
 .kchip[data-die] .kchip-svg{opacity:0}
-@media (max-width:760px){.fin-stage{--kc:min(84vw,380px);--fspan:60svh;--fpad:28px}.fin-stage+.sec-head{padding-top:28px}}
+@media (max-width:760px){.fin-stage{--kc:min(84vw,380px);--fspan:40svh;--fpad:28px}.fin-stage+.sec-head{padding-top:28px}}
 .kchip-svg{display:block;width:100%;height:auto}
 .kchip-svg .kp path{stroke:var(--metal);stroke-width:3;stroke-linecap:square}
 .kchip-svg .kb{fill:var(--s1);stroke:var(--line3);stroke-width:1.5}
@@ -513,12 +516,17 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 /* ---------- Befehlspalette ---------- */
 .palette{width:min(580px,calc(100% - 32px));margin:14vh auto auto;padding:0;border:1px solid var(--line3);border-radius:8px;background:var(--s3);color:var(--ink);overflow:hidden}
 .palette::backdrop{background:rgba(25,26,33,.78)}
-.palette input{width:100%;padding:18px 20px;border:0;border-bottom:1px solid var(--line3);background:var(--s2);color:var(--ink);font:500 .95rem/1.2 var(--mono);outline:0;caret-color:var(--acc)}
+.palette form{position:relative}
+.palette input{width:100%;padding:18px 60px 18px 20px;border:0;border-bottom:1px solid var(--line3);background:var(--s2);color:var(--ink);font:500 .95rem/1.2 var(--mono);outline:0;caret-color:var(--acc)}
 .palette ul{max-height:min(60vh,420px);overflow:auto}
 .palette a{display:flex;flex-direction:column;gap:2px;padding:12px 20px 12px 18px;border-left:2px solid transparent;color:var(--ink);text-decoration:none;min-height:44px;border-bottom:1px solid var(--line2)}
 .palette a span{font:400 .8125rem/1.4 var(--sans);color:var(--ink2)}
 .palette li[aria-selected="true"] a,.palette a:hover{background:var(--s2);border-left-color:var(--acc)}
 .palette li[hidden]{display:none}
+/* Runde 4: Schließen-Knopf rechts im Suchfeld */
+.pal-x{position:absolute;top:5px;right:6px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:4px;background:none;color:var(--ink2);cursor:pointer;transition:color .2s var(--ease),background .2s var(--ease)}
+.pal-x:hover{color:var(--ink);background:var(--s3)}
+.pal-x:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .palette a:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
 
 /* ---------- Schmale Fenster ---------- */
@@ -562,17 +570,19 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
    Karte) oder .jm-narrow (schmal: Karte scrollt normal weg, angeheftet wird nur der Chip mit einer Zeile darunter).
    Nur wenn alles in ein Fenster passt und nie bei „Bewegung reduzieren“. Zeilen wechseln weich, immer nur eine
    (.is-cur), am Ende die Schlusszeile (.is-end). Ohne die Klassen: ruhige Übersicht wie oben. */
-#datenblatt.jm-wide{height:340svh}
-/* Inneres genau 100svh hoch, oben unter der Kopfleiste (Polster): die.js misst p = -top / (Höhe Bühne - Höhe .stage).
+#datenblatt.jm-wide{height:calc(340svh - var(--band-h))}
+/* Inneres genau ein Fenster unter der Kopfleiste hoch und dort angeheftet, also schon beim Laden genau so hoch und so
+   zentriert wie die ruhige Fassung ohne Fahrt (Runde 4: vorher sprang der Kopf beim Umschalten um die Höhe der Kopfleiste).
+   die.js misst p = (Oberkante .stage - Oberkante Bühne) / (Höhe Bühne - Höhe .stage); die Haftstrecke bleibt 240svh.
    overflow:clip statt hidden; ResizeObserver in sheet.js schaltet die Fahrt ab, sobald der Inhalt nicht mehr passt (1.4.12). */
-.jm-wide .stage{position:sticky;top:0;height:100svh;padding-top:var(--band-h);overflow:clip}
+.jm-wide .stage{position:sticky;top:var(--band-h);height:calc(100svh - var(--band-h));overflow:clip}
 /* Die Karte tritt über Deckkraft zurück (--ha, sheet.js), nie visibility/display: sie bleibt in der Tab-Reihenfolge.
    Bekommt ein Element darin den Fokus, ist sie sofort ganz da (Scrollen an den Anfang macht die Fokus-Logik von N2). */
 .is-journey .hero-head{opacity:var(--ha,1);transform:translateY(calc((1 - var(--ha,1)) * -28px)) scale(calc(1 - (1 - var(--ha,1)) * .04));transform-origin:0 50%}
 .is-journey.j-gone .hero-head{pointer-events:none}
 .is-journey .hero-head:focus-within{opacity:1;transform:none;pointer-events:auto}
 .is-journey:has(.hero-head:focus-within) :is(.journey-box,.j-count){opacity:0}
-.jm-wide .journey-box{position:absolute;left:0;top:var(--band-h);bottom:0;width:min(40rem,43%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
+.jm-wide .journey-box{position:absolute;left:0;top:0;bottom:0;width:min(40rem,43%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
 .is-journey .journey-box{display:grid;grid-template-areas:"j"}
 .is-journey .journey{grid-area:j;display:grid;grid-template-columns:none;grid-template-areas:"j";gap:0}
 .is-journey .j-line,.is-journey .journey-end,.is-journey .journey-lid{grid-area:j;border-top:0;padding-top:0;opacity:0;transform:translateY(14px)}
@@ -599,6 +609,8 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
    aufgeht, schiebt sich die Karte nach oben aus dem Bild und der Chip rückt unter die Kopfleiste (--jy aus sp:journey.p);
    dann eine Zeile je Bereich (sp:journey.block, Schnittstelle 1), am Ende „Elf Projekte“ und die elf Pin-Knöpfe. */
 #datenblatt{--jspan:180svh}
+/* Runde 4: am Handy kürzer (vorher 2,7 Bildschirme für die Fahrt); die.js rechnet mit p 0 bis 1, die Halte bleiben anteilig */
+@media (max-width:760px){#datenblatt{--jspan:105svh}}
 #datenblatt.jm-narrow{height:calc(100svh - var(--band-h) + var(--jspan))}
 .jm-narrow .stage{position:sticky;top:var(--band-h);height:calc(100svh - var(--band-h));overflow:clip}
 .jm-narrow .stage-main{padding-bottom:0;transform:translateY(var(--jy,0px))}
@@ -750,8 +762,8 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 }
 
 /* ---------- S5 Seitenwechsel: View Transitions zwischen Startseite und Unterseiten ----------
-   Kopfleiste bleibt stehen, der SP-17-Kasten wandert in den Kopf der Unterseite; beim Klick auf einen
-   Projekt-Link fliegt stattdessen dessen Pin-Kasten dorthin (sheet.js, Ereignis pageswap). */
+   Kopfleiste und SP-17-Kasten bleiben stehen (auf allen Seiten gleich gebaut), die Seite selbst blendet in Folge.
+   Seit Runde 3 fliegt kein Pin-Kasten mehr; sheet.js hat dafür keinen Code mehr. */
 @view-transition{navigation:auto}
 .topband{view-transition-name:kopf}
 .brand-pn{view-transition-name:pinbox}
@@ -801,6 +813,10 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(2){transition-delay:.15s}
 .rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(3){transition-delay:.25s}
 .rest-grid.is-wait.is-in .rest-col+.rest-col .mini:nth-child(4){transition-delay:.35s}
+/* Runde 4: Kontaktkarte nach dem Finale: hebt sich einmal an (sheet.js .is-wait/.is-in); Fokus darin zeigt sie sofort */
+.kcard.is-wait{opacity:0;transform:translateY(28px) scale(.985)}
+.kcard.is-wait.is-in{opacity:1;transform:none;transition:opacity .55s var(--ease),transform .8s cubic-bezier(.16,1,.3,1),box-shadow .5s var(--ease)}
+.kcard.is-wait:focus-within{opacity:1;transform:none}
 
 /* ---------- Runde 2 (N3): Technische Daten — Pinbelegung am Desktop offen als ganze Tabelle ---------- */
 .pins-t .pinref{font-size:var(--t5)}
@@ -925,7 +941,7 @@ html:not(.js) #k-copy{display:none}
 .sl-tag{margin-left:auto;padding:3px 8px;border:1px solid var(--line3);border-radius:3px;font:500 .75rem/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
 .sl-view{padding:6px 0 10px;font:400 .8125rem/1 var(--mono)}
 .sl-ln{display:grid;grid-template-columns:4.2ch 4.2ch 2.6ch minmax(0,1fr);align-items:center;min-height:var(--sl-row)}
-.sl-o,.sl-n{padding-right:1ch;text-align:right;color:var(--off);font-variant-numeric:tabular-nums}
+.sl-o,.sl-n{padding-right:1ch;text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums} /* Runde 4: Zeilennummern mit 4,5:1 und mehr */
 .sl-g{text-align:center;font-weight:600}
 .sl-c{min-width:0;align-self:stretch;display:flex;align-items:center;overflow-x:clip;overflow-y:visible;container-type:inline-size}
 .sl-t{position:relative;display:flex;align-items:center;flex-wrap:nowrap;width:max-content;padding-left:1ch;white-space:pre;color:var(--ink)}
@@ -972,9 +988,10 @@ html:not(.js) #k-copy{display:none}
 }
 
 /* ---------- Nachtschule: Klassenzimmer auf ganzer Breite, danach zwei Bilder groß ---------- */
-.ma-hero{margin:0}
+/* Runde 4: Das Bild hat nur 960×540 (ein größeres Original mit demselben Ausschnitt gibt es nicht); nie größer zeigen als echt, mittig */
+.ma-hero{margin:0;width:100%;max-width:960px;justify-self:center}
 .ma-light{position:relative;overflow:clip;border:1px solid var(--line2);border-radius:8px;background:#050507}
-.ma-light img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
+.ma-light img{width:100%;max-height:540px;aspect-ratio:16/10;object-fit:cover;object-position:50% 45%}
 .ma-cone{display:none}
 .ma-strip{display:grid;grid-auto-flow:column;grid-auto-columns:82%;gap:12px;overflow-x:auto;contain:paint;scroll-snap-type:x mandatory;padding-bottom:6px;outline-offset:4px}
 .ma-strip .shot{scroll-snap-align:start}
@@ -1008,6 +1025,14 @@ html:not(.js) #k-copy{display:none}
   .sl-hid b:nth-child(1){width:4ch}.sl-hid b:nth-child(3){width:6ch}.sl-hid b:nth-child(n+4){display:none}
   .sl-hl{position:static;margin-left:1.6ch}
   .ab-film{column-gap:10px}
+}
+/* Runde 4: auch breit, aber ruhig (ohne Bewegung, ohne JS, ohne Scroll-Zeitleisten) rückt der versteckte Teil in eine zweite
+   Zeile, sobald die Code-Spalte schmaler ist als die ganze Plus-Zeile mit Etikett (vorher bei 1280px „versteckter C“).
+   Im Bewegungsmodus überschreibt der Block unten (html.js …) diese Werte. */
+@container (max-width:88ch){
+  .sl-add .sl-t{flex-wrap:wrap;row-gap:12px;width:100%;padding-block:6px}
+  .sl-hid{margin-left:.3ch;flex-wrap:wrap;row-gap:8px;max-width:100%}
+  .sl-hl{position:static;margin-left:1.6ch}
 }
 
 /* ---------- Aufbau breit ---------- */

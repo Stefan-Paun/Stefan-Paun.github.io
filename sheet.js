@@ -154,6 +154,12 @@
     };
     pq.setAttribute("aria-expanded", "false"); pq.removeAttribute("aria-activedescendant");
     if (kbtn) kbtn.addEventListener("click", openPal);
+    /* Runde 4: sichtbarer Knopf zum Schließen (am Handy gibt es kein Esc) */
+    var px = $("#pal-x"); if (px) px.addEventListener("click", function () { pal.close(); });
+    /* Runde 4: Tastenhinweis passend zum Gerät. Strg/Ctrl+K geht schon immer (unten), nur die Beschriftung zeigte überall ⌘K.
+       Der Knopf hat eine feste Mindestbreite (sheet.css), der Tausch verschiebt also nichts. */
+    var kk = kbtn && $("kbd", kbtn), plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    if (kk && plat && !/mac|iphone|ipad|ipod/i.test(plat)) kk.textContent = EN ? "Ctrl K" : "Strg K";
     document.addEventListener("keydown", function (ev) {
       if ((ev.metaKey || ev.ctrlKey) && String(ev.key || "").toLowerCase() === "k") { ev.preventDefault(); pal.open ? pal.close() : openPal(); }
     });
@@ -204,18 +210,17 @@
   function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   /* ---------- S1 Fahrt in den Chip (Runde 3) ----------
-     Strecke (Schnittstelle 1): breit (ab 1000px) ist #datenblatt 340svh hoch, das Innere .stage (100svh) bleibt
-     240svh angeheftet. Schmal bleibt die Bühne ab dem Anfang angeheftet, Haftstrecke 180svh (--jspan, sheet.css).
+     Strecke (Schnittstelle 1): breit (ab 1000px) ist #datenblatt 340svh minus Kopfleiste hoch, das Innere .stage
+     (ein Fenster minus Kopfleiste, unter ihr angeheftet) bleibt 240svh stehen. Schmal bleibt die Bühne ab dem Anfang
+     angeheftet, Haftstrecke 180svh, am Handy (bis 760px) 105svh (--jspan, sheet.css).
      Den Fortschritt p und den Bereich block meldet allein die.js (sp:journey {p, block, lid, hold, end, open}, Runde 3);
      Zeilen hängen an block, die Deckel-Zeile an lid, die Schlusszeile an end, das Lauflicht an open (Schwellen von P2,
-     runde3/chip-bericht.md). Meldet die.js nur {p, block} (Stand Runde 2), gelten die Ersatzwerte aus JT.
-     Was sheet.js selbst aus p ableitet, steht in JT (eine Stelle zum Nachstellen):
-       Karte tritt zurück (breit/schmal), Chip rückt am Handy unter die Kopfleiste, Deckel-Zeile (nur breit) ab „lidW“,
-       Lauflicht ab „seq“ (die beiden letzten nur, wenn die.js lid/open nicht meldet).
+     runde3/chip-bericht.md). Karte und Chip-Verschiebung am Handy hängen am Deckel (lid). Nur solange von die.js noch
+     keine Meldung da ist, rechnet readJ() dieselben Größen grob aus der Lage der Bühne (NOJ).
      Zeile: block 0–4 = Bereich; block −1 vor der Mitte = Karte bzw. Deckel, nach der Mitte = Schlusszeile.
      Schmal vor dem Deckel: die Erklärzeile „SP-17 steht für …“ (.j-cap). Passt der Inhalt nicht ins Fenster
      (z. B. Handy quer, vergrößerte Textabstände), gibt es keine Fahrt, sondern die ruhige Übersicht. */
-  var JT = { cardW: [0.02, 0.10], cardN: [0.01, 0.12], shift: 0.13, lidW: 0.1, seq: 0.97 };
+  var NOJ = { lid: [0.02, 0.12], end: 0.5, open: 0.97 };
   var host = $("#datenblatt"), stage = host && $(".stage", host), smain = host && $(".stage-main", host);
   var head = host && $(".hero-head", host), chipEl = $("#chip"), jbox = host && $(".journey-box", host);
   var jl = host ? $$(".j-line", host) : [], jend = host && $(".journey-end", host);
@@ -270,10 +275,10 @@
   var dieJ = null;
   document.addEventListener("sp:journey", function (e) { dieJ = e.detail || null; queue(); });
   function readJ(r) {
-    var d = dieJ && typeof dieJ.p === "number" ? dieJ : { p: clamp(-r.top / (J.span > innerHeight * 0.2 ? J.span : innerHeight), 0, 1), block: -1 };
-    var full = typeof d.end === "boolean"; /* Runde-3-die.js: lid, end, open werden gemeldet */
-    return { p: d.p, block: typeof d.block === "number" ? d.block : -1, full: full,
-      lid: full ? +d.lid || 0 : -1, end: full ? d.end : d.p >= 0.5, open: full ? !!d.open : d.p >= JT.seq };
+    if (dieJ && typeof dieJ.p === "number")
+      return { p: dieJ.p, block: typeof dieJ.block === "number" ? dieJ.block : -1, lid: +dieJ.lid || 0, end: !!dieJ.end, open: !!dieJ.open };
+    var p = clamp(-r.top / (J.span > innerHeight * 0.2 ? J.span : innerHeight), 0, 1);
+    return { p: p, block: -1, lid: sstep(NOJ.lid[0], NOJ.lid[1], p), end: p >= NOJ.end, open: p >= NOJ.open };
   }
   function lineOf(d) {
     if (d.block >= 0 && d.block <= 4) return d.block;
@@ -281,17 +286,15 @@
     /* Schmal steht bis zum ersten Bereich die Erklärzeile (der Deckel geht dort sichtbar am Chip auf, während der
        Chip nach oben rückt); breit kommt mit dem Deckel die Zeile „Deckel auf.“ */
     if (J.mode !== "wide") return -1;
-    if (d.full) return d.lid >= 0.6 ? LID : -1; /* erst, wenn die Karte weg ist: nie zwei Texte übereinander */
-    return d.p >= JT.lidW ? LID : -1;
+    return d.lid >= 0.6 ? LID : -1; /* erst, wenn die Karte weg ist: nie zwei Texte übereinander */
   }
   function setCount(txt) { if (jcount && jcount.textContent !== txt) jcount.textContent = txt; }
   function renderJourney(r) {
     if (!J.mode) return;
     var d = readJ(r), p = d.p, wide = J.mode === "wide";
-    /* Karte: breit blendet sie aus und rückt etwas zurück; schmal schiebt sie sich nach oben weg. Mit der die.js aus
-       Runde 3 hängt beides am Deckel (lid 0 -> 1): die Karte ist bei 60 % weg, dann erst kommt „Deckel auf.“, der Chip steht oben,
-       wenn er offen ist. Ohne lid gelten die Ersatzwerte aus JT. */
-    var cw = wide ? JT.cardW : JT.cardN, a = d.full ? 1 - sstep(0, 0.6, d.lid) : 1 - sstep(cw[0], cw[1], p);
+    /* Karte: breit blendet sie aus und rückt etwas zurück; schmal schiebt sie sich nach oben weg. Beides hängt am
+       Deckel (lid 0 -> 1): die Karte ist bei 60 % weg, dann erst kommt „Deckel auf.“, der Chip steht oben, wenn er offen ist. */
+    var a = 1 - sstep(0, 0.6, d.lid);
     if (Math.abs(a - J.a) > 0.004 || (a === 1) !== (J.a === 1)) {
       J.a = a;
       if (a >= 1) resetHead();
@@ -300,7 +303,7 @@
       if (gone !== J.gone) { J.gone = gone; host.classList.toggle("j-gone", gone); }
     }
     if (!wide) {
-      var k = d.full ? sstep(0, 1, d.lid) : clamp(p / JT.shift, 0, 1);
+      var k = sstep(0, 1, d.lid);
       if (Math.abs(k - J.k) > 0.001) {
         J.k = k;
         host.style.setProperty("--jy", (-J.shift * k).toFixed(1) + "px");
@@ -326,7 +329,7 @@
       else if (i === LID || i === -1) setCount("");
     }
     /* Lauflicht am Ende der Fahrt; Abbruch, wenn p zurückfällt oder die Bühne das Fenster verlässt */
-    if (d.open && i === 5) startSeq(d.full);
+    if (d.open && i === 5) startSeq(!!dieJ);
     if (seq.on && (!d.open || r.bottom < innerHeight * (wide ? 0.85 : 0.5))) stopSeq();
   }
 
@@ -350,7 +353,7 @@
   function startSeq(dieSounds) {
     if (seq.done || REDUCE || !pinsByNo.length) return;
     seq.done = true; seq.on = true; seq.k = 0;
-    if (!dieSounds) fx("szene"); /* Ton: genau einer zum Start des Lauflichts. Die die.js aus Runde 3 meldet ihn selbst (sp:journey open); die elf Schritte sind auto und bleiben stumm. */
+    if (!dieSounds) fx("szene"); /* Ton: genau einer zum Start des Lauflichts. Meist meldet ihn die.js selbst (sp:journey open); die elf Schritte sind auto und bleiben stumm. */
     seqStep();
   }
   function stopSeq(except) {
@@ -359,6 +362,14 @@
     if (seq.lit && seq.lit !== except) sendPin(seq.lit, "leave");
     seq.lit = null;
   }
+  /* Selbsttest (extra.js) ohne Pin im Fenster: die Pins ins Bild holen, bevor sie leuchten. Schmal an das Ende der Fahrt
+     (Chip und alle elf Knöpfe stehen dort, wie bei der Fokus-Logik oben), breit an den Anfang, ohne Fahrt zum Chip.
+     Das Lauflicht der Fahrt entfällt dann, damit nicht zwei Folgen zugleich laufen. */
+  document.addEventListener("sp:pins-zeigen", function () {
+    if (J.mode === "narrow" && host) { seq.done = true; scrollTo(0, scrollY + host.getBoundingClientRect().top - bandH() + J.span * 0.92); }
+    else if (J.mode === "wide") scrollTo(0, 0);
+    else if (chipEl) chipEl.scrollIntoView({ block: "center" });
+  });
   pinEls.forEach(function (a) {
     a.addEventListener("pointerenter", function () { stopSeq(a); });
     a.addEventListener("focus", function () { stopSeq(a); });
@@ -373,6 +384,9 @@
       var inn = $(".feat-in", f);
       if (inn && getComputedStyle(inn).position === "sticky" && inn.offsetHeight > avail + 2) f.classList.add("no-pin");
     });
+    /* Finale-Bühne (Runde 4): passt der Chip samt Polster nicht unter die Kopfleiste, keine Haftstrecke (wie bei der Fahrt) */
+    var fs = $(".fin-stage"), fp = fs && $(".fin-pin", fs);
+    if (fp) fs.classList.toggle("no-pin", fp.offsetHeight > avail + 2);
   }
 
   /* ---------- sp:fx „szene“: eine große Szene erreicht ihren Hauptzustand (einmal je Durchgang) ----------
@@ -453,11 +467,9 @@
         return false;
       });
       if (tight) chipEl.classList.add("pins-list");
-      /* die.js misst den Chip über seinen eigenen ResizeObserver neu (die Liste ändert die Höhe des Chips);
-         gibt es SPDie.remeasure (Vorschlag an P2), wird es zusätzlich gerufen. Kein künstliches resize mehr. */
-      if (tight !== fitPins.was) { fitPins.was = tight; if (window.SPDie && typeof SPDie.remeasure === "function") SPDie.remeasure(); }
+      /* die.js misst den Chip über seinen eigenen ResizeObserver neu (die Liste ändert die Höhe des Chips) */
     }
-    fitPins = pinsFit; fitPins.was = false;
+    fitPins = pinsFit;
     var ro = new ResizeObserver(function () {
       var h0 = head.offsetHeight, h1 = chipEl.offsetHeight;
       if (Math.abs(h0 - hs[0]) < 3 && Math.abs(h1 - hs[1]) < 3) return;
@@ -492,6 +504,16 @@
       }, { rootMargin: "0px 0px -15% 0px" });
       io.observe(g);
     });
+    /* Runde 4: nach dem Finale hebt sich die Kontaktkarte einmal leicht an (nur transform und opacity, keine Strecke) */
+    var kc = $("#kcard");
+    if (kc && kc.getBoundingClientRect().top > innerHeight) {
+      kc.classList.add("is-wait");
+      var kio = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        kio.disconnect(); kc.classList.add("is-in");
+      }, { rootMargin: "0px 0px -12% 0px" });
+      kio.observe(kc);
+    }
   });
 
   /* ---------- Pinbelegung <-> Chip: Zeile überfahren lässt denselben Pin am Chip leuchten ----------

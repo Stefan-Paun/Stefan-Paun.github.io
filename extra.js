@@ -7,9 +7,10 @@
    Hüllkurven, ein Begrenzer am Ausgang, mindestens 120 ms Abstand.
 
    Easter Eggs: Tastenfolge ↑↑↓↓←→←→BA schaltet den Testmodus des Chips (sp:test {on}); versteckte Befehle in
-   der Suche (#pq, exakt eingeben und Enter): selbsttest, ton, qr, rev, sudo (englisch auch selftest, sound).
+   der Suche (#pq, exakt eingeben und Enter): selbsttest, ton, qr, rev, testmodus, sudo (englisch auch selftest,
+   sound, testmode). „testmodus“ ist der Weg zum Testmodus für Geräte ohne Tastatur.
    Eine Spur statt eines Rätsels: „Kein Treffer“ (sheet.js) nennt sudo, sudo nennt selbsttest, der Selbsttest
-   nennt die übrigen Befehle und die Tastenfolge. Jeder Befehl zeigt eine sichtbare Meldung.
+   nennt die übrigen Befehle und die Tastenfolge (ohne Tastatur: den Befehl testmodus). Jeder Befehl zeigt eine sichtbare Meldung.
    Handy (ohne Hover, ohne Tastatur): langes Drücken auf das Signet „SP-17“ in der Kopfleiste startet den Selbsttest.
    Läuft ohne Fehler, auch wenn Elemente fehlen. Beim Laden nur Listener anmelden, keine Messungen. */
 (function () {
@@ -18,22 +19,32 @@
   var T = EN ? {
     snd: "Sound", sndOn: "Sound on", sndOff: "Sound off", sndOnT: "Turn sound on", sndOffT: "Turn sound off",
     testOn: "Test mode on", testOff: "Test mode off",
-    selfRun: "Self-test running: pins 01 to 11", selfOk: function (n) { return "Self-test passed: " + n + " of " + n + " pins respond. More commands: sound, qr, rev. On a keyboard: ↑↑↓↓←→←→BA"; },
+    selfRun: "Self-test running: pins 01 to 11", selfOk: function (n, kb) { return "Self-test passed: " + n + " of " + n + " pins respond. More commands: sound, qr, rev" + (kb ? ". On a keyboard: ↑↑↓↓←→←→BA" : ", testmode"); },
     rev: "Figures as of ", sudo: "sudo? Nice try. Nobody has root on this page, not even me. It’s all static files. Try selftest instead.",
     sndOnCmd: "Sound on. Type sound again or use the speaker at the top to turn it off.", sndOffCmd: "Sound off.",
     qr: "Here’s the code to scan. It leads to stefanpaun.page.",
+    qrCard: "The code to scan only shows on larger screens. Here’s the contact card instead.",
     noAudio: "This browser can’t play sound on this page."
   } : {
     snd: "Ton", sndOn: "Ton an", sndOff: "Ton aus", sndOnT: "Ton einschalten", sndOffT: "Ton ausschalten",
     testOn: "Testmodus an", testOff: "Testmodus aus",
-    selfRun: "Selbsttest läuft: Pin 01 bis 11", selfOk: function (n) { return "Selbsttest bestanden: " + n + " von " + n + " Pins antworten. Weitere Befehle: ton, qr, rev. Mit Tastatur: ↑↑↓↓←→←→BA"; },
+    selfRun: "Selbsttest läuft: Pin 01 bis 11", selfOk: function (n, kb) { return "Selbsttest bestanden: " + n + " von " + n + " Pins antworten. Weitere Befehle: ton, qr, rev" + (kb ? ". Mit Tastatur: ↑↑↓↓←→←→BA" : ", testmodus"); },
     rev: "Zahlen-Stand: ", sudo: "sudo? Netter Versuch. Root hat auf dieser Seite niemand, nicht einmal ich. Hier liegen nur statische Dateien. Probier lieber selbsttest.",
     sndOnCmd: "Ton an. Aus geht er mit „ton“ oder dem Lautsprecher oben.", sndOffCmd: "Ton aus.",
     qr: "Hier ist der Code zum Scannen. Er führt zu stefanpaun.page.",
+    qrCard: "Den Code zum Scannen gibt es nur am großen Bildschirm. Hier ist die Kontaktkarte.",
     noAudio: "Dieser Browser kann hier keinen Ton abspielen."
   };
   var mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   function still() { return !!(mq && mq.matches); }
+  /* Gerät ohne Tastatur (nur Finger): dann empfiehlt der Selbsttest den Befehl „testmodus“ statt der Tastenfolge */
+  function touchOnly() { return !!(window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches); }
+  /* sichtbar = hat eine Fläche (nicht display:none) und liegt im Fenster unter der Kopfleiste */
+  function inView(el) {
+    if (!el || !el.getClientRects().length) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.top >= 40 && r.bottom <= innerHeight;
+  }
   function fire(type, detail) { D.dispatchEvent(new CustomEvent(type, { detail: detail })); }
 
   /* ---------- Ansagen: sichtbare Anzeige (.x-toast) und reine Screenreader-Zeile (.x-say) ----------
@@ -207,8 +218,11 @@
     }
     function done() {
       selfBusy = false;
-      show(T.selfOk(n), 5200);
+      show(T.selfOk(n, !touchOnly()), 5200);
     }
+    /* Liegt kein Pin im Fenster (am Handy stehen die Pin-Knöpfe weiter unten, oder man ist schon tiefer auf der Seite),
+       holt sheet.js sie zuerst ins Bild (sp:pins-zeigen), damit man das Lauflicht auch sieht */
+    if (!els.some(inView)) fire("sp:pins-zeigen", {});
     show(T.selfRun, 2000);
     if (still()) {
       /* ohne Bewegung: alle Pins gleichzeitig an, kurz halten, wieder aus */
@@ -227,7 +241,9 @@
     setTimeout(done, 300 + n * 130 + 300);
   }
   function toQr() {
-    var f = D.querySelector(".kqr") || D.getElementById("kcard");
+    /* Am Handy ist der Code ausgeblendet (display:none): dann zur Kontaktkarte, mit passender Meldung */
+    var q = D.querySelector(".kqr"), seen = !!(q && q.getClientRects().length);
+    var f = seen ? q : D.getElementById("kcard");
     if (!f) return;
     if (!f.hasAttribute("tabindex")) f.setAttribute("tabindex", "-1");
     f.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
@@ -235,7 +251,7 @@
     f.classList.add("x-flash");
     setTimeout(function () { f.classList.remove("x-flash"); }, 1800);
     play("pin");
-    show(T.qr, 3200);
+    show(seen ? T.qr : T.qrCard, 3600);
   }
   function rev() {
     var tm = D.querySelector("footer time");
@@ -249,6 +265,7 @@
     ton: soundCmd, sound: soundCmd,
     qr: toQr,
     rev: rev,
+    testmodus: function () { setTest(!testOn); }, testmode: function () { setTest(!testOn); },
     sudo: function () { show(T.sudo, 4200); play("fehler"); }
   };
   /* Capture auf document: läuft vor dem Enter-Handler der Palette in sheet.js; nur exakte Befehle werden abgefangen */
