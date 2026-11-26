@@ -156,6 +156,8 @@
   }
   armCounters();
 
+  var GO_BLOCK = ".ds:not(.ds--compact) > .ds-in";
+
   /* ---------- Raster-Schnitte: ein Muster, hart in Stufen, kein Fade ----------
      Nichts wird vorab versteckt: Abschnitte stehen fertig im HTML und sind ohne Scrollen sichtbar
      (auch für Suchmaschinen und sehr hohe Fenster). Der Schnitt startet erst, kurz bevor ein Abschnitt
@@ -163,7 +165,8 @@
   (function () {
     if (reduce || !("IntersectionObserver" in window)) return;
     afterFirstFrame(function () {
-    var els = $$("[data-wipe]").filter(function (el) { return el.getBoundingClientRect().top > innerHeight; });
+    /* Hauptprojekte treten in Teilen auf (Klasse .go, siehe unten), nicht als ein Schnitt */
+    var els = $$("[data-wipe]").filter(function (el) { return !el.matches(GO_BLOCK) && el.getBoundingClientRect().top > innerHeight; });
     if (!els.length) return;
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
@@ -177,6 +180,73 @@
     }, { rootMargin: "0px 0px 12% 0px" });
     els.forEach(function (el) { io.observe(el); });
     });
+  })();
+
+  /* ---------- Auftritte je Inhaltsart: Klasse .go, wenn ein Teil von unten ins Fenster kommt ----------
+     Pin-Tabelle (Durchgangsprüfung der Pins), Hauptprojekte (Kopf, Text, Messwerte Zeile für Zeile, Bild wird
+     eingelesen), Arbeitsweise (ein Signal läuft durch die Schichten), Revisionsverlauf (Zeile für Zeile).
+     Die Reihenfolge steht als --i am Element; die Bewegung selbst ist reines CSS und endet von allein. */
+  (function () {
+    if (reduce || !("IntersectionObserver" in window)) return;
+    function number(list) { list.forEach(function (el, i) { el.style.setProperty("--i", i); }); }
+    number($$(".pins-t .pinref"));
+    $$(".ds:not(.ds--compact) .kv tbody, .rev tbody").forEach(function (tb) { number($$("tr", tb)); });
+    $$(".shots3").forEach(function (g) { number($$(".shot", g)); });
+    number($$(".path li"));
+    afterFirstFrame(function () {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var el = e.target; io.unobserve(el);
+          /* nur abspielen, wenn der Teil von unten kommt (nicht nach einem Sprung mitten hinein) */
+          if (e.boundingClientRect.top < innerHeight * 0.5) return;
+          el.classList.add("go");
+          setTimeout(function () { el.classList.remove("go"); }, 3200);
+        });
+      }, { rootMargin: "0px 0px -8% 0px" });
+      $$(".pins-t, " + GO_BLOCK + ", .path, .rev").forEach(function (el) {
+        if (el.getBoundingClientRect().top > innerHeight) io.observe(el);
+      });
+    });
+  })();
+
+  /* ---------- Selbsttest nach dem Freilegen: jeder Pin leuchtet einmal, der Chip zeigt seine Leiterbahn ----------
+     Läuft ein einziges Mal (elf Pins, gut drei Sekunden) und bricht ab, sobald jemand selbst einen Pin
+     berührt, wegscrollt oder den Tab verlässt. */
+  (function () {
+    if (reduce || !pinEls.length) return;
+    var order = pinEls.slice().sort(function (a, b) { return a.getAttribute("data-pin") - b.getAttribute("data-pin"); });
+    var i = 0, timer = 0, cur = null, over = false;
+    function send(a, state) {
+      document.dispatchEvent(new CustomEvent("sp:pin", { detail: { pin: +a.getAttribute("data-pin"), block: a.getAttribute("data-block"), state: state } }));
+    }
+    function clear(sendLeave) {
+      if (cur) { cur.classList.remove("is-scan"); if (sendLeave) send(cur, "leave"); cur = null; }
+    }
+    function stop(sendLeave) {
+      if (over) return; over = true; clearTimeout(timer); clear(sendLeave);
+      removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onHide);
+    }
+    function onScroll() { if (scrollY > innerHeight * 0.6) stop(true); }
+    function onHide() { if (document.hidden) stop(true); }
+    function step() {
+      clear(true);
+      if (i >= order.length) { stop(false); return; }
+      cur = order[i++]; cur.classList.add("is-scan"); send(cur, "enter");
+      timer = setTimeout(step, 300);
+    }
+    /* eigene Eingabe geht vor: der Selbsttest endet, ohne dem Pin des Besuchers ein "leave" hinterherzuschicken */
+    pinEls.forEach(function (a) {
+      a.addEventListener("pointerenter", function () { stop(false); });
+      a.addEventListener("focus", function () { stop(false); });
+    });
+    document.addEventListener("sp:decap", function () {
+      if (over || document.hidden || scrollY > innerHeight * 0.6) { over = true; return; }
+      addEventListener("scroll", onScroll, { passive: true });
+      document.addEventListener("visibilitychange", onHide);
+      timer = setTimeout(step, 450);
+    }, { once: true });
   })();
 
   /* ---------- Pins: Hover/Fokus/Klick -> sp:pin ---------- */

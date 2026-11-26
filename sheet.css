@@ -80,7 +80,9 @@ h1{font:800 clamp(2.3rem,11.2vw,4.6rem)/.98 var(--sans);font-stretch:125%;letter
 .pn,.pname{display:block;white-space:nowrap}
 .pn{margin-left:-.04em}
 .leit{margin-top:clamp(16px,2vw,26px);max-width:21ch;font:500 clamp(1.3rem,2.3vw,1.8rem)/1.22 var(--sans);text-wrap:balance}
-.leit em{font-style:normal;font-weight:700;text-decoration:underline;text-decoration-color:var(--cu);text-decoration-thickness:2px;text-underline-offset:.2em}
+/* Unterstreichung als Hintergrund-Strich, damit sie beim Einschalten wie eine Leiterbahn einlaufen kann */
+.leit em{font-style:normal;font-weight:700;text-decoration:none;padding-bottom:.12em;background:linear-gradient(var(--cu),var(--cu)) 0 100%/100% 2px no-repeat}
+@media (forced-colors:active){.leit em{text-decoration:underline}}
 .intro{max-width:46ch;color:var(--ink)}
 .intro .nb{font-weight:700}
 .facts{margin-top:14px;font:500 1.0625rem/1.5 var(--sans);color:var(--ink)}
@@ -90,7 +92,7 @@ h1{font:800 clamp(2.3rem,11.2vw,4.6rem)/.98 var(--sans);font-stretch:125%;letter
 .fl{font-size:.9375rem;line-height:1.4;color:var(--ink2)}
 .fl b{color:var(--ink);font-weight:600}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;margin-top:clamp(20px,2.6vw,32px)}
-.pintab{display:inline-flex;align-items:center;min-height:48px;padding:0 38px 0 20px;background:var(--cu);color:var(--g);font:700 .9375rem/1 var(--sans);font-stretch:112%;text-decoration:none;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);transition:background .12s steps(2,end)}
+.pintab{display:inline-flex;align-items:center;min-height:48px;padding:0 38px 0 20px;background:var(--cu);color:var(--g);font:700 .9375rem/1 var(--sans);font-stretch:112%;text-decoration:none;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);transition:background .12s steps(2,end),transform .12s steps(2,end)}
 .pintab:hover{background:var(--ink)}
 .pintab:focus-visible{outline:0;background:var(--ink);box-shadow:inset 0 0 0 3px var(--g),inset 0 0 0 5px var(--cu)}
 .actions .lnk,.links .lnk{display:inline-flex;align-items:center;min-height:44px}
@@ -186,7 +188,7 @@ h1{font:800 clamp(2.3rem,11.2vw,4.6rem)/.98 var(--sans);font-stretch:125%;letter
   .ds--split .ds-in,.ds--stack .ds-in{padding-block:clamp(30px,4vw,56px)}
 }
 
-.shot{margin:0;border:1px solid var(--hair);background:var(--g2)}
+.shot{position:relative;margin:0;border:1px solid var(--hair);background:var(--g2)}
 .shot img{width:100%}
 .shot figcaption{padding:8px 12px;border-top:1px solid var(--hair);font:400 .8125rem/1.45 var(--sans);color:var(--ink2)}
 .shot-link{display:block;text-decoration:none;color:inherit}
@@ -240,7 +242,7 @@ h1{font:800 clamp(2.3rem,11.2vw,4.6rem)/.98 var(--sans);font-stretch:125%;letter
 .pins-t .o-go .lnk{display:inline-flex;align-items:center;min-height:32px}
 @media (max-width:1100px){.pins-t .o-kind{display:none}}
 .pins-t tr.is-main .pinref{background:var(--cu);color:var(--g)}
-.pinref{display:inline-grid;place-items:center;min-width:2.4rem;min-height:2rem;border:1px solid var(--cu);color:var(--ink);font:600 .8125rem/1 var(--mono);text-decoration:none}
+.pinref{display:inline-grid;place-items:center;min-width:2.4rem;min-height:2rem;border:1px solid var(--cu);color:var(--ink);font:600 .8125rem/1 var(--mono);text-decoration:none;transition:background .1s steps(2,end),color .1s steps(2,end)}
 @media (max-width:760px){
   .pins-t tr{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;grid-template-areas:"pin name st" "pin fn go";column-gap:12px;row-gap:2px;padding:8px 0 9px;border-bottom:1px solid var(--hair2)}
   .pinsec .sheet-lede{font-size:1.0625rem;margin-bottom:22px}
@@ -347,7 +349,7 @@ a.pinref:hover{background:var(--cu);color:var(--g)}
 @keyframes pin-flash{0%,50%{background:var(--cu);color:var(--g)}100%{background:var(--g2);color:var(--ink)}}
 .js [data-wipe].cut{animation:cut-in .56s steps(10,end) both}
 .js .band[data-wipe].cut{animation-duration:.4s;animation-timing-function:steps(8,end)}
-.js .ds-in.cut .pinlead{animation:pin-flash .56s steps(1,end) both}
+.js .ds-in.cut .pinlead,.js .ds-in.go .pinlead{animation:pin-flash .56s steps(1,end)}
 
 /* ---------- Layout-Feinschliff ---------- */
 @media (max-width:1000px){
@@ -375,7 +377,7 @@ a.pinref:hover{background:var(--cu);color:var(--g)}
 }
 
 @media (prefers-reduced-motion:reduce){
-  .js [data-wipe].cut,.js .ds-in.cut .pinlead,.palette[open]{animation:none}
+  .js [data-wipe].cut,.js .ds-in.cut .pinlead,.js .ds-in.go .pinlead,.palette[open]{animation:none}
   *{scroll-behavior:auto!important;transition:none!important}
 }
 @media (forced-colors:active){
@@ -416,3 +418,74 @@ button,input{color:inherit}
 .kv .c-typ .q{font:500 .8125rem/1 var(--sans);color:var(--ink2);margin-right:.3em}
 /* ohne JavaScript keine Suche (ersetzt das frühere <noscript><style>, CSP ohne unsafe-inline) */
 html:not(.js) .kbtn{display:none}
+
+/* ---------- Bewegung, Runde 26.11.2026: mehr Leben, in der Sprache des Datenblatts ----------
+   Harte Stufen statt Blenden. Nichts läuft endlos: jede Folge endet nach wenigen Sekunden.
+   Alles Bewegte steht in prefers-reduced-motion: no-preference; ohne .js, .go und .cut ist jeder Inhalt sichtbar.
+   Die Klassen .go (Auftritt je Inhaltsart) und .is-scan (Selbsttest der Pins) setzt sheet.js. */
+.pin.is-scan .pin-no{background:var(--cu);color:var(--g)}
+.pin.is-scan .pin-name{color:var(--ink)}
+.pins-t tbody tr:hover .pinref{background:var(--cu);color:var(--g)}
+.pins-t tbody tr.is-main:hover .pinref{background:var(--ink);border-color:var(--ink);color:var(--g)}
+.ds--compact:hover .pinlead,.ds--compact:focus-within .pinlead{background:var(--cu);color:var(--g)}
+.lnk:hover{text-decoration-thickness:2px}
+
+@media (prefers-reduced-motion:no-preference){
+  @keyframes route{from{background-size:0% 2px}to{background-size:100% 2px}}
+  @keyframes tick-in{from{visibility:hidden}to{visibility:visible}}
+  @keyframes hold-cu{from,to{background:var(--cu);border-color:var(--cu);color:var(--g)}}
+  @keyframes hold-ink{from,to{background:var(--ink);border-color:var(--ink);color:var(--g)}}
+  @keyframes hold-g{from,to{color:var(--g)}}
+  @keyframes hold-val{from,to{color:var(--cu)}}
+  @keyframes scan-in{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes scan-line{from{background-position:0 0;opacity:1}94%{opacity:1}to{background-position:0 100%;opacity:0}}
+  @keyframes hop{0%,100%{transform:translateY(0)}30%,70%{transform:translateY(-6px)}}
+  @keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+  /* 1 Einschalten: der Titel wird eingeätzt, die Unterstreichungen laufen wie Leiterbahnen ein.
+       Danach hebt die.js den Deckel und sheet.js testet die Pins der Reihe nach. */
+  .js .hero-head .pn{animation:cut-in .36s steps(7,end) backwards}
+  .js .hero-head .pname{animation:cut-in .46s steps(9,end) .14s backwards}
+  .js .hero-head .leit{animation:cut-in .4s steps(8,end) .44s backwards}
+  .js .hero-head .leit em{animation:route .44s steps(9,end) .82s backwards}
+  .js .hero-head .leit em~em{animation-delay:1.08s}
+  .js .hero-head .facts{animation:cut-in .3s steps(6,end) .72s backwards}
+  .js .hero-head .actions{animation:cut-in .34s steps(6,end) .9s backwards}
+
+  /* 2 Lesefortschritt: ein Strich an der Unterkante des Kopfbands wächst mit dem Scrollen (nur wo der Browser das kann) */
+  @supports (animation-timeline:scroll()){
+    .topband::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ink);transform-origin:0 50%;pointer-events:none;animation:prog steps(48,end) both;animation-timeline:scroll(root block)}
+  }
+
+  /* 3 Pin-Tabelle: Durchgangsprüfung, ein Pin nach dem anderen */
+  .js .pins-t.go .pinref{animation:hold-ink .26s steps(1,end);animation-delay:calc(var(--i,0) * 75ms + .35s)}
+
+  /* 4 Hauptprojekte: Kopf und Text schneiden ein, die Messwerte kommen Zeile für Zeile, das Bild wird eingelesen */
+  .js .ds-in.go .ds-head{animation:cut-in .42s steps(8,end) backwards}
+  .js .ds-in.go .ds-text{animation:cut-in .4s steps(8,end) .12s backwards}
+  .js .ds-in.go .ds-table{animation:cut-in .32s steps(6,end) .22s backwards}
+  .js .ds-in.go .kv tbody tr{animation:tick-in .01s steps(1,end) backwards;animation-delay:calc(var(--i,0) * 90ms + .42s)}
+  .js .ds-in.go .kv td.v{animation:hold-val .45s steps(1,end) backwards;animation-delay:calc(var(--i,0) * 90ms + .42s)}
+  .js .ds-in.go .ds-links{animation:cut-in .3s steps(6,end) .72s backwards}
+  .js .ds-in.go .shot{animation:scan-in .7s steps(14,end) backwards;animation-delay:calc(var(--i,0) * .2s + .25s)}
+  .js .ds-in.go .shot::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--cu),var(--cu)) 0 0/100% 2px no-repeat;animation:scan-line .7s steps(14,end) both;animation-delay:calc(var(--i,0) * .2s + .25s)}
+
+  /* 5 Kurzeinträge: die rechte Spalte kommt einen Takt später */
+  .js .rest-grid .ds:nth-child(even) .ds-in.cut{animation-delay:.12s}
+
+  /* 6 Aufklappen: Kennwerte schneiden ein, das Bild wird eingelesen */
+  .more[open] .ds-table{animation:cut-in .3s steps(6,end)}
+  .more[open] .ds-media .shot{animation:scan-in .6s steps(12,end) .12s backwards}
+
+  /* 7 So baue ich: ein Signal läuft einmal durch die fünf Schichten */
+  .js .path.go li{animation:hold-cu .4s steps(1,end);animation-delay:calc(var(--i,0) * .4s + .5s)}
+  .js .path.go li p{animation:hold-g .4s steps(1,end);animation-delay:calc(var(--i,0) * .4s + .5s)}
+
+  /* 8 Revisionsverlauf: Zeile für Zeile, die neueste zuerst */
+  .js .rev.go tbody tr{animation:tick-in .01s steps(1,end) backwards;animation-delay:calc(var(--i,0) * 90ms + .4s)}
+  .js .rev.go .pinref{animation:hold-cu .3s steps(1,end) backwards;animation-delay:calc(var(--i,0) * 90ms + .4s)}
+
+  /* 9 Rückmeldung */
+  .pintab:hover{transform:translateX(3px)}
+  .avatar:hover{animation:hop .32s steps(4,end)}
+}
