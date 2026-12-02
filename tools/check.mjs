@@ -24,6 +24,8 @@
 //  12. JSON-LD (tools/jsonld.mjs): jeder Block ist gültiges JSON, jede Artikelseite hat einen
 //      TechArticle passend zu <h1>, <time> und canonical, die Startseiten nennen jedes verlinkte
 //      Repo als SoftwareSourceCode mit Sprungziel auf seine Kachel, DE und EN gleich.
+//  13. Feed (tools/feed.mjs): feed.xml und en/feed.xml entsprechen dem Revisionsverlauf der
+//      jeweiligen Startseite, und die Startseite verweist auf ihren Feed.
 //
 // Nur Entwicklungswerkzeug: Die Seite selbst lädt nichts aus tools/.
 
@@ -32,6 +34,7 @@ import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pruefeJsonLd } from './jsonld.mjs';
+import { pruefeFeeds } from './feed.mjs';
 
 // Unterordner der Domain, die aus anderen Repos kommen (eigene GitHub-Pages-Projekte).
 // Links und Sitemap-Einträge dorthin lassen sich lokal nicht prüfen.
@@ -306,6 +309,9 @@ export function pruefe(wurzel) {
 
   // 12. Strukturierte Daten (JSON-LD)
   funde.push(...pruefeJsonLd(seiten, basis));
+
+  // 13. Atom-Feed aus dem Revisionsverlauf
+  if (domain) funde.push(...pruefeFeeds(lies, dateien, basis));
 
   return { funde, seiten: seiten.size, dateien: dateiListe.length };
 }
