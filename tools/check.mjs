@@ -21,6 +21,9 @@
 //      Stelle zeigt genau die Zahl aus zahlen.json (DE 4.400, EN 4,400), data-zahl="projekt.version"
 //      die Release-Version; jedes Projekt steht markiert auf beiden Startseiten, und kein
 //      "über N Tests" steht unmarkiert im Text. Neu messen: node tools/zahlen.mjs
+//  12. JSON-LD (tools/jsonld.mjs): jeder Block ist gültiges JSON, jede Artikelseite hat einen
+//      TechArticle passend zu <h1>, <time> und canonical, die Startseiten nennen jedes verlinkte
+//      Repo als SoftwareSourceCode mit Sprungziel auf seine Kachel, DE und EN gleich.
 //
 // Nur Entwicklungswerkzeug: Die Seite selbst lädt nichts aus tools/.
 
@@ -28,6 +31,7 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pruefeJsonLd } from './jsonld.mjs';
 
 // Unterordner der Domain, die aus anderen Repos kommen (eigene GitHub-Pages-Projekte).
 // Links und Sitemap-Einträge dorthin lassen sich lokal nicht prüfen.
@@ -299,6 +303,9 @@ export function pruefe(wurzel) {
 
   // 8. Zahlen-Abgleich mit tools/zahlen.json
   funde.push(...pruefeZahlen(wurzel, seiten));
+
+  // 12. Strukturierte Daten (JSON-LD)
+  funde.push(...pruefeJsonLd(seiten, basis));
 
   return { funde, seiten: seiten.size, dateien: dateiListe.length };
 }
