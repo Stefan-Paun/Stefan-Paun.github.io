@@ -21,14 +21,15 @@ export const FEEDS = [
 const HTML_ZEICHEN = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ', '#160': ' ' };
 const ohneTags = (stueck) => stueck
   .replace(/<[^>]*>/g, '')
-  .replace(/&(amp|lt|gt|quot|#39|nbsp|#160);/g, (_, n) => HTML_ZEICHEN[n])
+  .replace(/&#(x[0-9a-f]+|\d+);/gi, (_, n) => String.fromCodePoint(n[0].toLowerCase() === 'x' ? parseInt(n.slice(1), 16) : Number(n)))
+  .replace(/&(amp|lt|gt|quot|nbsp);/g, (_, n) => HTML_ZEICHEN[n])
   .replace(/\s+/g, ' ')
   .trim();
-const xml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const xml = (text) => text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Zeilen des Revisionsverlaufs: [{ datum, ziele: ['p-matura', …], titel }]. Keine Tabelle -> [].
 export function eintraege(html) {
-  const tabelle = html.match(/<table\b[^>]*class="[^"]*\brev\b[^"]*"[^>]*>([\s\S]*?)<\/table\s*>/i);
+  const tabelle = html.match(/<table\b[^>]*class="(?:[^"]*\s)?rev(?:\s[^"]*)?"[^>]*>([\s\S]*?)<\/table\s*>/i);
   if (!tabelle) return [];
   const rumpf = tabelle[1].match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody\s*>/i)?.[1] ?? '';
   const liste = [];
@@ -47,8 +48,13 @@ export function baueFeed(html, { basis, feed, sprache, titel, pfad }) {
   const liste = eintraege(html);
   const domain = new URL(basis).host;
   const seite = `${basis}${pfad}`;
+  const vergeben = new Set();
   const zeilen = liste.map((e, i) => {
     if (!e.datum || !e.ziele.length || !e.titel) throw new Error(`Zeile ${i + 1} im Revisionsverlauf: Datum, Pin-Link oder Text fehlt`);
+    if (/&[a-z]+;/i.test(e.titel)) throw new Error(`Zeile ${i + 1} im Revisionsverlauf: unbekannte HTML-Entität im Text, bitte als Zeichen schreiben`);
+    const id = `${e.datum}:${sprache}/${e.ziele.join('+')}`;
+    if (vergeben.has(id)) throw new Error(`Zeile ${i + 1} im Revisionsverlauf: gleiches Datum und gleiche Pins wie eine andere Zeile, die Feed-id wäre doppelt`);
+    vergeben.add(id);
     return `  <entry>
     <title>${xml(e.titel)}</title>
     <link rel="alternate" type="text/html" href="${xml(`${seite}#${e.ziele[0]}`)}"/>

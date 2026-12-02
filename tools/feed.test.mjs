@@ -75,3 +75,10 @@ test('die echten Feeds passen zu den echten Startseiten', () => {
   assert.deepEqual(pruefeFeeds(lies, dateien, `https://${lies('CNAME').trim()}`), []);
   assert.equal(eintraege(lies('index.html')).length, eintraege(lies('en/index.html')).length);
 });
+
+test('Entitäten werden gelesen, doppelte ids und unbekannte Entitäten abgelehnt', () => {
+  assert.equal(eintraege(start([zeile('2026-11-16', ['p-a'], 'A &#8211; B &#x2014; C')]))[0].titel, 'Projekt A – B — C');
+  assert.throws(() => baueFeed(start([zeile('2026-11-16', ['p-a'], 'eins'), zeile('2026-11-16', ['p-a'], 'zwei')]), { basis: B, ...FEEDS[0] }), /doppelt/);
+  assert.throws(() => baueFeed(start([zeile('2026-11-16', ['p-a'], 'A &ndash; B')]), { basis: B, ...FEEDS[0] }), /Entität/);
+  assert.deepEqual(eintraege('<table class="kv rev-alt"><tbody><tr><td>x</td></tr></tbody></table>'), []);
+});

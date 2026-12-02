@@ -141,3 +141,17 @@ test('die echte Seite ist grün', () => {
   }
   assert.deepEqual(pruefeJsonLd(echte, 'https://stefanpaun.page'), []);
 });
+
+test('Startseite mit Repo-Links ohne JSON-LD', () => {
+  const funde = seiten((d) => { d['en/index.html'] = d['en/index.html'].replace(/<script[\s\S]*?<\/script>/, ''); });
+  assert.match(funde[0], /^en\/index\.html .*ohne JSON-LD/);
+});
+
+test('Repo muss in der eigenen Kachel stehen, Teile (hasPart) zählen mit', () => {
+  const zwei = (pfad, lang) => startSeite(pfad, [projekt(pfad, { name: 'Privat', url: `${B}${pfad}#p-privat` }), { '@type': 'CreativeWork', name: 'Werkzeug', url: `${B}${pfad}#p-werkzeug`, author: ich }], lang);
+  const funde = seiten((d) => { d['index.html'] = zwei('/'); d['en/index.html'] = zwei('/en/', 'en'); });
+  assert.equal(funde.length, 2, funde.join('\n'));
+  assert.match(funde[0], /^index\.html:1 .*steht nicht in der Kachel #p-privat/);
+  const teil = (pfad, lang) => startSeite(pfad, [{ '@type': 'CreativeWork', name: 'Werkzeug', url: `${B}${pfad}#p-werkzeug`, author: ich, hasPart: { '@type': 'SoftwareSourceCode', name: 'Teil', codeRepository: 'https://github.com/konto/werkzeug/' } }], lang);
+  assert.deepEqual(seiten((d) => { d['index.html'] = teil('/'); d['en/index.html'] = teil('/en/', 'en'); }), []);
+});

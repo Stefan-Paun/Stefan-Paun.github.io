@@ -60,6 +60,21 @@ export function metaDaten(html) {
 const sprache = (html) => (html.match(/<html\b[^>]*\blang="([^"]+)"/i)?.[1] ?? '').toLowerCase();
 const passtSprache = (wert, lang) => typeof wert === 'string' && lang && (wert.toLowerCase() === lang || wert.toLowerCase().startsWith(`${lang}-`));
 
+// github.com/<konto>/<repo> ohne Schrägstrich am Ende und ohne .git; andere Adressen -> null.
+const repoAdresse = (href) => {
+  const m = href.match(/^https:\/\/github\.com\/([^/#?]+)\/([^/#?]+?)(?:\.git)?\/?$/);
+  return m ? `https://github.com/${m[1]}/${m[2]}` : null;
+};
+
+// HTML der Kachel mit dieser id: vom Start-Tag bis zur nächsten <section> (Kacheln sind nicht verschachtelt).
+function kachelHtml(html, id) {
+  const start = html.search(new RegExp(`\\bid="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  if (start < 0) return '';
+  const rest = html.slice(start);
+  const ende = rest.slice(1).search(/<section\b/i);
+  return ende < 0 ? rest : rest.slice(0, ende + 1);
+}
+
 // Überschriften der Kacheln: id der <section> -> Text ihrer <h3>.
 function kacheln(html) {
   const karte = new Map();
@@ -113,11 +128,14 @@ export function pruefeJsonLd(seiten, basis) {
     // Startseiten: Projekte
     if (!STARTSEITEN.includes(datei)) continue;
     const projekte = knoten.filter(({ k }) => hatTyp(k, PROJEKT) && !hatTyp(k, ARTIKEL));
-    if (!bloecke.length) continue;
     const titel = kacheln(seite.html);
     const ids = new Set(seite.ids ?? []);
     const links = new Set([...seite.html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)].map((m) => m[1]));
-    const repoLinks = new Set([...links].filter((h) => /^https:\/\/github\.com\/[^/#?]+\/[^/#?]+$/.test(h)));
+    const repoLinks = new Set([...links].map(repoAdresse).filter(Boolean));
+    if (!bloecke.length) {
+      if (repoLinks.size) fund(datei, 0, 'Startseite mit Repo-Links, aber ohne JSON-LD');
+      continue;
+    }
     const imLd = new Set();
     const ziele = new Set();
     for (const { k, zeile } of projekte) {
@@ -131,12 +149,16 @@ export function pruefeJsonLd(seiten, basis) {
         if (titel.has(ziel) && titel.get(ziel) !== k.name) fund(datei, zeile, `${name}: heißt in der Kachel #${ziel} "${titel.get(ziel)}"`);
       }
       if (!autorOk(k.author)) fund(datei, zeile, `${name}: ohne author Stefan Paun`);
-      if (hatTyp(k, new Set(['SoftwareSourceCode']))) {
-        if (typeof k.codeRepository !== 'string') fund(datei, zeile, `${name}: SoftwareSourceCode ohne codeRepository`);
-        else {
-          imLd.add(k.codeRepository);
-          if (!links.has(k.codeRepository)) fund(datei, zeile, `${name}: codeRepository ${k.codeRepository} ist auf der Seite nicht verlinkt`);
-        }
+      // Repos des Projekts selbst und seiner Teile (hasPart), jeweils in der eigenen Kachel verlinkt.
+      const kachel = ziel && ids.has(ziel) ? kachelHtml(seite.html, ziel) : '';
+      const kachelRepos = new Set([...kachel.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)].map((m) => repoAdresse(m[1])).filter(Boolean));
+      for (const teil of [k, ...[k.hasPart ?? []].flat()]) {
+        if (!hatTyp(teil, new Set(['SoftwareSourceCode']))) continue;
+        const repo = typeof teil.codeRepository === 'string' ? repoAdresse(teil.codeRepository) : null;
+        if (!repo) { fund(datei, zeile, `${name}: SoftwareSourceCode ohne codeRepository`); continue; }
+        imLd.add(repo);
+        if (!repoLinks.has(repo)) fund(datei, zeile, `${name}: codeRepository ${repo} ist auf der Seite nicht verlinkt`);
+        else if (kachel && !kachelRepos.has(repo)) fund(datei, zeile, `${name}: codeRepository ${repo} steht nicht in der Kachel #${ziel}`);
       }
     }
     for (const repo of repoLinks) if (!imLd.has(repo)) fund(datei, 0, `Repo ${repo} ist verlinkt, fehlt aber im JSON-LD als SoftwareSourceCode`);
