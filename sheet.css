@@ -149,14 +149,27 @@ h1{font:800 min(var(--t1),13.4vw)/.95 var(--sans);font-stretch:105%;letter-spaci
 .journey-box{display:flex;flex-direction:column;gap:22px;padding:clamp(28px,4vw,48px) 0 clamp(36px,5vw,64px);border-top:1px solid var(--line1)}
 .journey-end{order:-1;font:800 var(--t3)/1.1 var(--sans);letter-spacing:-.02em}
 .j-count,.journey-lid{display:none}
-.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:18px 28px}
-.j-line{display:grid;align-content:start;gap:4px;padding-top:12px;border-top:1px solid var(--line3)}
-.j-pins{font:500 var(--t5)/1.3 var(--mono);color:var(--ink2);letter-spacing:.02em}
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:28px 28px}
+.j-line{display:grid;align-content:start;gap:0;padding-top:12px;border-top:1px solid var(--line3)}
 .j-kind{font:700 var(--t4)/1.3 var(--sans);color:var(--ink)}
-.j-names{font-size:var(--t5);line-height:1.45;color:var(--ink2)}
+/* Runde 5: je Bereich eine Zeile pro Projekt (Pin-Nummer, Name, Halbsatz), Link zum Projekt wie der Pin.
+   Schritt-Anzeige (.j-step, .jc-st) nur während der Fahrt. */
+.j-step,.jc-st{display:none}
+.j-projs{display:grid;margin-top:8px}
+.j-projs li{border-top:1px solid var(--line2)}
+.j-projs li:first-child{border-top:0}
+.j-proj{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:9px 0;color:var(--ink);text-decoration:none}
+.jp-no{flex:none;display:grid;place-items:center;min-width:2.3rem;height:1.5rem;margin-top:1px;padding:0 4px;border:1px solid var(--acc);border-radius:2px;background:var(--s1);font:600 .75rem/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;transition:background .2s var(--ease),color .2s var(--ease)}
+.jp-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.jp-name{display:block;font:700 var(--t4)/1.3 var(--sans);color:var(--ink);overflow-wrap:break-word;transition:color .2s var(--ease)}
+.jp-name::after{content:"";display:inline-block;width:6px;height:6px;margin-left:9px;border-top:2px solid currentColor;border-right:2px solid currentColor;opacity:0;transform:translate(-5px,-2px) rotate(45deg);transition:opacity .2s var(--ease),transform .25s var(--ease)}
+.jp-what{display:block;font-size:var(--t5);line-height:1.45;color:var(--ink2)}
+.j-proj:hover .jp-name,.j-proj:focus-visible .jp-name,.j-proj.is-on .jp-name{color:var(--acc)}
+.j-proj:hover .jp-name::after,.j-proj:focus-visible .jp-name::after,.j-proj.is-on .jp-name::after{opacity:1;transform:translate(0,-2px) rotate(45deg)}
+.j-proj:hover .jp-no,.j-proj.is-on .jp-no{background:var(--acc);color:var(--g)}
+.j-proj:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:2px}
 @media (max-width:760px){
-  .journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
-  .j-line:first-child{grid-column:1/-1}
+  .journey{gap:24px}
   .journey-box{gap:14px;padding:20px 0 24px}
 }
 
@@ -583,26 +596,46 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .is-journey .hero-head:focus-within{opacity:1;transform:none;pointer-events:auto}
 .is-journey:has(.hero-head:focus-within) :is(.journey-box,.j-count){opacity:0}
 .jm-wide .journey-box{position:absolute;left:0;top:0;bottom:0;width:min(40rem,43%);padding:0;border:0;display:grid;align-content:center;pointer-events:none}
+/* Runde 5: die Projektzeilen des aktuellen Bereichs sind klickbar, sobald die Karte weg ist; unsichtbare Zeilen nie */
+.jm-wide.j-gone .j-line.is-cur .j-proj,.jm-narrow .j-line.is-cur .j-proj{pointer-events:auto}
+.is-journey:has(.hero-head:focus-within) .j-proj{pointer-events:none}
 .is-journey .journey-box{display:grid;grid-template-areas:"j"}
 .is-journey .journey{grid-area:j;display:grid;grid-template-columns:none;grid-template-areas:"j";gap:0}
 .is-journey .j-line,.is-journey .journey-end,.is-journey .journey-lid{grid-area:j;border-top:0;padding-top:0;opacity:0;transform:translateY(14px)}
 .is-journey .journey-lid{display:grid;gap:12px;align-self:center}
 /* Übergänge erst, wenn der Modus steht (.j-live), sonst blenden beim Umschalten alle Zeilen sichtbar aus */
 .j-live .j-line,.j-live .journey-end,.j-live .journey-lid{transition:opacity .45s var(--ease),transform .6s var(--ease)}
+/* Projektzeilen kommen beim Wechsel leicht versetzt herein (nur hinein; hinaus gehen sie mit ihrer Zeile) */
+.is-journey .j-projs li{opacity:0;transform:translateY(10px)}
+.is-journey .j-line.is-cur .j-projs li{opacity:1;transform:none}
+.j-live .j-line.is-cur .j-projs li{transition:opacity .4s var(--ease),transform .5s var(--ease);transition-delay:.12s}
+.j-live .j-line.is-cur .j-projs li:nth-child(2){transition-delay:.18s}
+.j-live .j-line.is-cur .j-projs li:nth-child(3){transition-delay:.24s}
+.j-live .j-line.is-cur .j-projs li:nth-child(4){transition-delay:.3s}
 .is-journey .journey-end{order:0;align-self:center}
 .is-journey .j-line.is-cur,.is-journey .journey-end.is-end,.is-journey .journey-lid.is-cur{opacity:1;transform:none}
 .jl-big{font:800 var(--t2)/1 var(--sans);font-stretch:105%;letter-spacing:-.035em}
 .jl-sub{font-size:var(--t4);line-height:1.5;color:var(--ink2);max-width:30ch}
-/* Zähler links oben: aus „SP-17“ der Karte wird der laufende Pin-Zähler (Bereich, am Ende 01 … 11 mit dem Lauflicht) */
+/* Zähler links oben: aus „SP-17“ der Karte wird während der fünf Bereiche die Schritt-Anzeige (Runde 5: „Bereich 2 von 5“
+   und fünf Segmente, sheet.js setzt .j-stp), am Ende der Pin-Zähler mit dem Lauflicht (01 … 11) */
 .jm-wide .j-count{display:flex;align-items:center;gap:18px;position:absolute;left:0;top:clamp(28px,6svh,64px);margin:0;font:600 var(--t-num)/1 var(--mono);letter-spacing:-.03em;color:var(--ink2);opacity:0;transition:opacity .45s var(--ease)}
 .jm-wide .jc-pn{font-size:var(--t5);letter-spacing:.02em}
 .jm-wide.j-gone .j-count{opacity:1}
 .jc-pn{padding:6px 9px;border:1px solid var(--acc);border-radius:2px;background:var(--s1);color:var(--ink)}
 .jc-v{color:var(--acc);font-variant-numeric:tabular-nums}
-.jm-wide .j-line{gap:18px}
-.jm-wide .j-pins{display:none}
-.jm-wide .j-kind{font:800 clamp(3rem,4.6vw,4.75rem)/.98 var(--sans);font-stretch:105%;letter-spacing:-.04em;hyphens:auto;overflow-wrap:break-word}
-.jm-wide .j-names{font:500 var(--t3)/1.3 var(--sans);letter-spacing:-.01em;color:var(--ink2);max-width:22ch}
+.jm-wide.j-stp .jc-v{display:none}
+.jm-wide.j-stp .jc-st{display:grid;gap:9px;font:500 var(--t5)/1 var(--mono);letter-spacing:.02em;color:var(--ink2)}
+.jc-sn{color:var(--ink)}
+.jc-st[hidden]{display:none!important} /* nur während der fünf Halte (sheet.js), nie beim Deckel oder am Ende */
+.js-bar{display:flex;gap:5px}
+.js-bar i{width:22px;height:3px;border-radius:2px;background:var(--line3);transition:background .3s var(--ease)}
+.js-bar i.on{background:var(--acc)}
+.jm-wide .j-step{display:none}
+.jm-wide .j-kind{font:800 clamp(2.75rem,4.2vw,4.25rem)/.98 var(--sans);font-stretch:105%;letter-spacing:-.04em;hyphens:auto;overflow-wrap:break-word}
+.jm-wide .j-projs{margin-top:clamp(18px,3.4svh,30px);max-width:30rem}
+.jm-wide .j-proj{gap:16px;padding:12px 0}
+.jm-wide .jp-no{min-width:2.7rem;height:1.75rem;margin-top:0}
+.jm-wide .jp-what{font-size:1rem;line-height:1.4}
 .jm-wide .journey-end{font-size:var(--t2);line-height:var(--lh-d);letter-spacing:-.035em;max-width:12ch}
 
 /* Schmal (unter 1000px, vor allem Handy): Bühne ab dem Anfang angeheftet, genau ein Fenster hoch. Während der Deckel
@@ -624,31 +657,36 @@ a.pinref:hover,.pins-t tbody tr:hover .pinref{background:var(--acc);color:var(--
 .jm-narrow .journey-cap{display:block;grid-area:j;margin:0;font:600 var(--t4)/1.4 var(--sans);color:var(--ink);max-width:30ch;opacity:0;transform:translateY(14px)}
 .j-live.jm-narrow .journey-cap{transition:opacity .45s var(--ease),transform .6s var(--ease)}
 .jm-narrow.j-cap .journey-cap{opacity:1;transform:none}
-.jm-narrow .j-line{gap:2px}
-.jm-narrow .j-pins{color:var(--acc)}
-.jm-narrow .j-pins{font-size:var(--t5)}
+.jm-narrow .j-line{gap:0}
+/* Runde 5: jede Zeile so hoch wie ihr Inhalt (gemessen für --jlh und die Passt-Prüfung), nicht so hoch wie die höchste */
+.jm-narrow .j-line,.jm-narrow .journey-cap,.jm-narrow .journey-end{align-self:start}
+/* kleine Zeile über dem Titel: „Bereich 2 von 5“ und fünf Segmente */
+.jm-narrow .j-step{display:flex;align-items:center;gap:12px;margin-bottom:4px;font:500 var(--t5)/1.3 var(--mono);letter-spacing:.02em;color:var(--acc)}
+.jm-narrow .js-bar i{width:16px}
 .jm-narrow .j-kind{font:800 min(var(--t2),9.4vw)/1.05 var(--sans);letter-spacing:-.025em}
-.jm-narrow .j-names{margin-top:4px;font-size:var(--t4);line-height:1.4}
+.jm-narrow .j-projs{margin-top:6px}
+.jm-narrow .j-proj{gap:10px;padding:5px 0}
+.jm-narrow .jp-tx{gap:0}
+.jm-narrow .jp-what{line-height:1.35}
 .jm-narrow .journey-end{font-size:min(var(--t2),9.4vw);line-height:1.05;letter-spacing:-.025em;max-width:14ch}
 .jm-narrow .jl-big{font-size:min(var(--t2),9.4vw)}
 .jm-narrow .jl-sub{font-size:var(--t4)}
-.j-all.jm-narrow .j-line .j-kind{font-size:var(--t4)}
-/* Handy: unter dem Chip die Zeile (feste Höhe --jlh), darunter die elf Pin-Knöpfe. Die Knöpfe des aktuellen Bereichs
-   leuchten mit; am Ende läuft das Lauflicht über alle elf. Die Knöpfe liegen über der Fläche der Zeile (z-index der .pin). */
+/* Handy: unter dem Chip die Zeile (Höhe --jlh, misst sheet.js an Erklär- und Schlusszeile), darunter die elf Pin-Knöpfe.
+   Runde 5: während der fünf Bereiche stehen dort die Projektzeilen des Bereichs; die Knöpfe sind dann ausgeblendet
+   (visibility, also auch nicht fokussierbar, .j-blk) und kommen am Ende mit „Elf Projekte“ und dem Lauflicht zurück. */
 #datenblatt{--jlh:140px}
 @media (max-width:720px){
-  .jm-narrow .chip-body{width:min(100%,44svh);align-self:center}
+  .jm-narrow .chip-body{width:min(100%,43svh);align-self:center}
   .jm-narrow .pinout{transform:translateY(var(--jlh))}
   /* die.js blendet Pins und Bildunterschrift beim Zoomen inline aus (für die Pins am Gehäuse gedacht);
      die Knöpfe unter dem Chip bleiben stehen, die Unterschrift bleibt während der Fahrt weg */
   .jm-narrow .pinout .pin{opacity:1!important}
-  .jm-narrow .pin.is-blk{background:var(--s2);border-color:var(--acc-h);box-shadow:0 0 0 3px rgba(189,147,249,.22)}
+  .j-live.jm-narrow .pinout{transition:transform .5s var(--ease),opacity .3s var(--ease),visibility 0s}
+  .jm-narrow.j-blk .pinout{opacity:0;visibility:hidden}
+  .j-live.jm-narrow.j-blk .pinout{transition:transform .5s var(--ease),opacity .25s var(--ease),visibility 0s linear .25s}
 }
-/* Notlösung, falls die.js am Handy keine Bereiche meldet (block bleibt -1): ruhige Liste aller fünf statt einer Zeile */
-.j-all .journey .j-line{opacity:1;transform:none;grid-area:auto;display:flex;gap:10px;align-items:baseline}
-.j-all .journey{grid-template-areas:none;gap:6px}
-.j-all .j-line .j-kind{font-size:var(--t4)}
-.j-all .j-line .j-names{display:none}
+/* Runde 5: auf kleinen Handys (z. B. 375×667) etwas kleinerer Chip, damit Projektzeilen bzw. Knöpfe darunter Platz haben */
+@media (max-width:720px) and (max-height:700px){.jm-narrow .chip-body{width:min(100%,40svh)}}
 
 /* Handy: die Fahrt kostet Länge; dafür etwas straffere Abstände (kein Inhalt fällt weg), damit die Seite bei
    höchstens rund 12 Bildschirmen bleibt */

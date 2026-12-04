@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { formatiere, normal, pruefe, pruefeFakt, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
+import { formatiere, normal, pruefe, pruefeFahrt, pruefeFakt, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
 import { anzeige, zaehleFeldtest, zaehleFragen, zaehleLevels, zaehleSzenarien } from './zahlen.mjs';
 
 const BASIS = 'https://beispiel.test';
@@ -320,4 +320,35 @@ test('Handzahlen: "-anzeige" muss echt kleiner sein als der gemessene Wert', () 
   const funde = laufe(mitFakten3('', '', { ...FAKTEN3, nachtschule: { fragen: 1500, 'fragen-anzeige': 1500 } })).filter((f) => f.startsWith('tools/zahlen.json'));
   genauEiner(funde, /nachtschule\.fragen-anzeige: 1500 ist nicht kleiner als 1500/);
   genauEiner(laufe(mitFakten3('', '', { ...FAKTEN3, nachtschule: { 'fragen-anzeige': 1500 } })).filter((f) => f.startsWith('tools/zahlen.json')), /Zahl oder Grundwert fehlt/);
+});
+
+// Runde 5: Projektzeilen der Fahrt in den Chip
+const pinA = (n, ziel) => `<a class="pin" href="#p-${ziel}" data-pin="${n}" data-block="agent"><span class="pin-no">0${n}</span></a>`;
+const zeileA = (n, ziel, tab = ' tabindex="-1"') => `<a class="j-proj" href="#p-${ziel}" data-pin="${n}" data-block="agent"${tab}><span class="jp-no">0${n}</span></a>`;
+
+test('Fahrt: passende Projektzeilen sind grün, Seite ohne Pins bleibt ungeprüft', () => {
+  assert.deepEqual(pruefeFahrt(tags(pinA(1, 'a') + pinA(2, 'b') + zeileA(1, 'a') + zeileA(2, 'b'))), []);
+  assert.deepEqual(pruefeFahrt(tags('<a href="#x">x</a>')), []);
+});
+
+test('Fahrt: falsches Ziel, fehlende und doppelte Zeile, Zeile ohne tabindex werden gemeldet', () => {
+  const f = pruefeFahrt(tags(pinA(1, 'a') + pinA(2, 'b') + pinA(3, 'c') + zeileA(1, 'x') + zeileA(2, 'b', '') + zeileA(2, 'b') + zeileA(9, 'z')));
+  assert.ok(f.some((t) => /Pin 1 zeigt auf #p-x/.test(t)), f.join('\n'));
+  assert.ok(f.some((t) => /Pin 2 ohne tabindex/.test(t)), f.join('\n'));
+  assert.ok(f.some((t) => /Pin 2 hat 2 statt genau einer/.test(t)), f.join('\n'));
+  assert.ok(f.some((t) => /Pin 3 hat 0 statt genau einer/.test(t)), f.join('\n'));
+  assert.ok(f.some((t) => /Pin 9 hat keinen Pin am Chip/.test(t)), f.join('\n'));
+});
+
+test('Fahrt: echte Startseiten DE und EN haben elf Projektzeilen mit den Zielen der elf Pins', () => {
+  const wurzel = join(dirname(fileURLToPath(import.meta.url)), '..');
+  for (const datei of ['index.html', 'en/index.html']) {
+    const alle = tags(readFileSync(join(wurzel, datei), 'utf8'));
+    assert.deepEqual(pruefeFahrt(alle), [], datei);
+    const zeilen = alle.filter((t) => t.name === 'a' && / j-proj /.test(` ${t.attribute.class} `));
+    const pins = alle.filter((t) => t.name === 'a' && / pin /.test(` ${t.attribute.class} `));
+    assert.equal(zeilen.length, 11, datei);
+    assert.equal(pins.length, 11, datei);
+    assert.deepEqual(zeilen.map((t) => [t.attribute['data-pin'], t.attribute.href]), pins.map((t) => [t.attribute['data-pin'], t.attribute.href]), datei);
+  }
 });

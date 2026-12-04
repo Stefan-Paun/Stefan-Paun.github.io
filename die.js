@@ -44,7 +44,8 @@
      stellt  window.SPDie = {progress, block, lid, hold, end, open}
      setzt   .chip.is-live, solange die Leinwand in #chip zeichnet; data-die="1"
              auf #kchip, solange sie dort zeichnet; während des Zooms CSS-Variable
-             --die-zoom (0..1) auf #chip und blendet .pin und figcaption aus;
+             --die-zoom (0..1) auf #chip; blendet .pin und figcaption (WebGL) schon
+             in der Deckel-Phase aus (p 0,06–0,095) und erst ab p 0,935–0,95 wieder ein;
              data-fin="on"|"off" auf [data-fin-stage] (Finale läuft / kann nicht laufen).
              Kontextverlust: is-live und data-die weg, das SVG steht; kommt der
              Kontext zurück, baut sich der Chip neu auf.
@@ -643,9 +644,12 @@
     'uniform vec4 u_gb[4],u_ge,u_gy;',                 // Gravur: Buchstabengrenzen, Zeilen-Enden, Höhen
     'uniform float u_fin;',                            // 1 = Finale (Pins glühen hell, mit Hof)
     'uniform vec4 u_leg[6];',                          // Finale: Austritt der Beinchen am Gehäuserand (Pin 2i: xy, 2i+1: zw)
+    'uniform vec4 u_sw;uniform vec2 u_sd;',            // Lichtkegel der Fahrt: Gewicht je Block (0..3 | u_sd.x = 4), u_sd.y = Stärke
     'const vec3 OR=vec3(1.,.722,.424);',              // Metall: Dracula Orange #FFB86C
     'const vec3 ORH=vec3(1.,.86,.70);',
     'float rm(vec2 p,vec4 r){vec2 q=step(r.xy,p)*step(p,r.xy+r.zw);return q.x*q.y;}',
+    /* Lichtkegel: außerhalb des aktiven Blocks dunkel (30 %) und fast grau; a = Anteil 0..1 */
+    'vec3 dm(vec3 c,float a){return mix(c,mix(c,vec3(dot(c,vec3(.299,.587,.114))),.75)*.3,a);}',
     'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
     'float lamp(vec2 p){vec3 d=vec3(u_light.xy-p,u_light.z);return u_light.z*u_light.z/dot(d,d);}',
     /* Schillerfarben: Pink, Gelb, Grün, Cyan als Kreis */
@@ -674,7 +678,7 @@
     ' c+=vec3(1.,.96,.92)*(pow(nh,70.)*.45+pow(nh,12.)*.06)*(.12+.88*M);',
     ' return c;}',
     /* Leiterbahn aus T oder D: Pin-Nummer und Weg aus der Kodierung */
-    'vec4 trc(vec3 t,float lf){',
+    'vec4 trc(vec3 t,float lf,float sp){',
     ' float cov=t.r;if(cov<.004)return vec4(0.);',
     ' float id=t.g/cov*16.-1.,s=t.b/cov;',
     ' float brt=clamp(pinB(id),0.,1.);',
@@ -682,9 +686,9 @@
     ' col=mix(col,ORH*(.95+.15*lf),brt*.85);',
     ' col=mix(col,vec3(1.,.95,.86)*(1.05+.2*lf),brt*u_fin*.6);',
     ' if(abs(id-u_act)<.5&&u_pulseAmp>.01){float pf=exp(-pow((s*u_total-u_pulsePx)/16.,2.));col=mix(col,vec3(.973,.973,.949),pf*u_pulseAmp);}',
-    ' return vec4(col,clamp(cov,0.,1.));}',
+    ' return vec4(dm(col,sp*(1.-clamp(brt*2.,0.,1.))),clamp(cov,0.,1.));}',
     /* Bonddraht: nächster Draht der Seite analytisch, scharf in jeder Nähe; Pin-Nummer aus T an der Finger-Spitze */
-    'vec4 wire(vec2 pw,float lf){',
+    'vec4 wire(vec2 pw,float lf,float sp){',
     ' if(u_wire<.001)return vec4(0.);',
     ' vec2 du=(pw-u_die.xy)/u_die.z,q=du-.5;',
     ' float sw=0.,fl=0.;',
@@ -714,7 +718,7 @@
     ' col+=vec3(1.,.93,.82)*pow(sh,8.)*.3*lf;',
     ' col=mix(col,ORH,b*.8);',
     ' if(real>.5&&abs(id-u_act)<.5&&u_pulseAmp>.01){float s=u_wseg.x+(1.-h*u_wire)*u_wseg.y;float pf=exp(-pow((s*u_total-u_pulsePx)/16.,2.));col=mix(col,vec3(.973,.973,.949),pf*u_pulseAmp);}',
-    ' return vec4(col,cov);}',
+    ' return vec4(dm(col,sp*(1.-clamp(b*2.,0.,1.))),cov);}',
     /* Gravur (Finale): die Lasermarke des Deckels entsteht Zeile für Zeile, Buchstabe für Buchstabe von links.
        u_engr 0..2 (2 = fertig). Jeder Buchstabe erscheint als Ganzes (kurz orange glühend), nie angeschnitten:
        welcher Buchstabe ein Bildpunkt ist, sagen die gemessenen Grenzen u_gb (Zeile 1: [0], Zeile 2: [1],[2],[3].xy).
@@ -740,29 +744,35 @@
     ' float lift=0.;',
     ' for(int i=0;i<5;i++){lift+=rm(pw,u_blk[i])*u_lift[i];}',
     ' float fac=(1.-.5*u_focus*(1.-lift))*(1.+.25*lift);',
+    /* Lichtkegel der Fahrt: Abstand zum Blockrand in CSS-Pixeln; innen hell (weiche Kante), außen gedimmt; Rahmen knapp außerhalb */
+    ' float sp=0.,fr=0.;',
+    ' if(u_sd.y>.001){float inb=0.;for(int i=0;i<5;i++){float w=i==0?u_sw.x:i==1?u_sw.y:i==2?u_sw.z:i==3?u_sw.w:u_sd.x;if(w>.001){vec4 r=u_blk[i];',
+    '  vec2 dd=max(r.xy-pw,pw-r.xy-r.zw);float sd=max(dd.x,dd.y)*u_cam.z;',
+    '  inb+=w*(1.-smoothstep(-1.5,1.5,sd));float e=abs(sd-2.5);fr+=w*(1.-smoothstep(.6,1.3,e)+.3*exp(-max(sd-2.5,0.)/7.)*step(0.,sd));}}',
+    '  sp=u_sd.y*(1.-clamp(inb,0.,1.));fr*=u_sd.y;}',
     ' vec4 under=vec4(0.);',
     ' float inDie=rm(pw,u_die);',
     ' vec2 du=(pw-u_die.xy)/u_die.z;',
-    ' if(inDie>.5){under=vec4(die(pw,du,lift)*fac,1.);',
+    ' if(inDie>.5){under=vec4(dm(die(pw,du,lift)*fac,sp),1.);',
     '  if(u_test>.001){vec2 gq=fract(du*32.);float gl=max(step(gq.x,.05),step(gq.y,.05));float ch=mod(floor(du.x*32.)+floor(du.y*32.),2.);',
     '   under.rgb=mix(under.rgb,vec3(.314,.98,.482),u_test*(.42*gl+.08*ch));}',
     ' }',
     ' vec4 c=texture2D(u_C,uv)*inW;',
     ' vec2 dq=min(pw-u_cav.xy,u_cav.xy+u_cav.zw-pw);',
     ' float ao=mix(.5,1.,smoothstep(0.,16.,min(dq.x,dq.y)));',
-    ' c.rgb*=(.5+.85*lf)*ao;',
+    ' c.rgb=dm(c.rgb*(.5+.85*lf)*ao,sp);',
     ' under=c+(1.-c.a)*under;',
-    ' vec4 tr=inDie>.5?trc(texture2D(u_D,du).rgb,lf):trc(texture2D(u_T,uv).rgb*inW,lf);',
+    ' vec4 tr=inDie>.5?trc(texture2D(u_D,du).rgb,lf,sp):trc(texture2D(u_T,uv).rgb*inW,lf,sp);',
     ' under=vec4(tr.rgb,1.)*tr.a+under*(1.-tr.a);',
     ' float inCav=rm(pw,u_cav);',
-    ' if(inCav>.5){vec4 w=wire(pw,lf);under=vec4(w.rgb,1.)*w.a+under*(1.-w.a);}',
+    ' if(inCav>.5){vec4 w=wire(pw,lf,sp);under=vec4(w.rgb,1.)*w.a+under*(1.-w.a);}',
     /* Deckel: Rand bleibt, die Platte über der Kavität hebt sich, Schatten darunter */
     ' float eu=u_lid;',
     ' vec4 o=under;',
     ' if(eu>.0005&&inCav>.5){vec2 so=vec2(.03,.055)*u_body.z*eu;float bl=2.+.1*u_body.z*eu;vec2 qq=pw-so;',
     '  vec2 dd=max(u_cav.xy-qq,qq-u_cav.xy-u_cav.zw);float sm=1.-smoothstep(-bl,bl,max(dd.x,dd.y));',
     '  o.rgb*=1.-sm*.7*(1.-eu);}',
-    ' vec4 L=texture2D(u_L,uv)*inW;L.rgb*=(.45+.9*lf);',
+    ' vec4 L=texture2D(u_L,uv)*inW;L.rgb=dm(L.rgb*(.45+.9*lf),sp);',
     ' if(inCav<.5){o=L+(1.-L.a)*o;if(tr.a>0.)o=vec4(tr.rgb,1.)*tr.a+o*(1.-tr.a);}',
     ' if(eu<.9995){',
     '  vec2 pc=u_cav.xy+u_cav.zw*.5;float sc=1.+.2*eu;vec2 off=vec2(-.02,-.3)*u_body.z*eu;',
@@ -787,6 +797,8 @@
     '   hg+=u_pb[2*k]*exp(-dot(d1,d1)/(hr*hr));if(k<5)hg+=u_pb[2*k+1]*exp(-dot(d2,d2)/(hr*hr));}',
     '  hg=clamp(hg,0.,1.);vec3 hc=mix(ORH,vec3(1.,.97,.9),hg*hg);',
     '  o=o+vec4(hc*hg*.85,hg*.85)*(1.-o.a);o.rgb+=hc*hg*.35*o.a;}',
+    /* Rahmen in Lila (#BD93F9) um den aktiven Block, mit weichem Schein nach außen */
+    ' if(fr>.002){fr=clamp(fr,0.,1.);o=vec4(vec3(.741,.576,.976)*fr,fr)+o*(1.-fr);}',
     /* Nah dran: Ränder weich in den Seitengrund auslaufen lassen */
     ' if(u_zoom>.001){vec2 e=min(ps,u_view-ps);float vg=smoothstep(0.,56.,min(e.x,e.y));o*=mix(1.,vg,u_zoom);}',
     ' o.rgb+=(hash(ps+1.7)-.5)/200.*o.a;',
@@ -825,7 +837,7 @@
     var al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
     var U = {}, names = ['u_A', 'u_D', 'u_C', 'u_L', 'u_T'], tex = {};
     names.concat(['u_size', 'u_anchor', 'u_cam', 'u_light', 'u_die', 'u_cav', 'u_body', 'u_blk', 'u_lift', 'u_pb', 'u_px', 'u_nofs', 'u_focus',
-      'u_lid', 'u_wire', 'u_ww', 'u_act', 'u_pulsePx', 'u_pulseAmp', 'u_total', 'u_test', 'u_zoom', 'u_wseg', 'u_view', 'u_engr', 'u_gb', 'u_ge', 'u_gy', 'u_fin', 'u_leg']).forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      'u_lid', 'u_wire', 'u_ww', 'u_act', 'u_pulsePx', 'u_pulseAmp', 'u_total', 'u_test', 'u_zoom', 'u_wseg', 'u_view', 'u_engr', 'u_gb', 'u_ge', 'u_gy', 'u_fin', 'u_leg', 'u_sw', 'u_sd']).forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     names.forEach(function (n, k) {
       var t = gl.createTexture(); tex[n] = t; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -867,6 +879,7 @@
         gl.uniform1f(U.u_act, s.act); gl.uniform2f(U.u_wseg, s.wseg[0], s.wseg[1]);
         gl.uniform1f(U.u_pulsePx, s.pulsePx); gl.uniform1f(U.u_pulseAmp, s.pulseAmp); gl.uniform1f(U.u_total, s.total);
         gl.uniform3f(U.u_light, s.light[0], s.light[1], s.light[2]);
+        gl.uniform4f(U.u_sw, s.sw[0], s.sw[1], s.sw[2], s.sw[3]); gl.uniform2f(U.u_sd, s.sw[4], s.spot);
         gl.uniform1f(U.u_test, s.test); gl.uniform1f(U.u_zoom, s.zoom); gl.uniform1f(U.u_engr, s.engr); gl.uniform1f(U.u_fin, s.fin);
         if (g.engr && !g.engrSet) {                            // Gravur-Grenzen ändern sich nur mit der Geometrie
           var e = g.engr, gb = new Float32Array(16).fill(1e6);
@@ -892,9 +905,10 @@
     var a = PAL[i0], b = PAL[(i0 + 1) % 4];
     for (var ch = 0; ch < 3; ch++) out[ch] = (a[ch] + (b[ch] - a[ch]) * f) / 255;
   }
-  function metalCss(br, a) {
-    var f = .66 + .34 * br;
-    return 'rgba(' + Math.round(METAL[0] * f) + ',' + Math.round(METAL[1] * f + 36 * br) + ',' + Math.round(METAL[2] * f + 70 * br) + ',' + a + ')';
+  function metalCss(br, a, dk) {                              // dk: Lichtkegel, 0..1 abgedunkelt und grau (wie dm im Shader)
+    var f = .66 + .34 * br, c = [METAL[0] * f, METAL[1] * f + 36 * br, METAL[2] * f + 70 * br];
+    if (dk > 0) { var l = .299 * c[0] + .587 * c[1] + .114 * c[2]; c = c.map(function (v) { return v + ((v + (l - v) * .75) * .3 - v) * dk; }); }
+    return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')';
   }
   function Canvas2DRenderer(cv) {
     var x = cv.getContext('2d');
@@ -970,16 +984,29 @@
           x.fillStyle = 'rgba(25,26,33,' + (.5 * s.focus * (1 - s.lift[bi])).toFixed(3) + ')'; x.fillRect(rx, ry, b.w * d.s, b.h * d.s);
           if (s.lift[bi] > .01) { x.fillStyle = 'rgba(248,248,242,' + (.1 * s.lift[bi]).toFixed(3) + ')'; x.fillRect(rx, ry, b.w * d.s, b.h * d.s); }
         });
+        var sp = s.spot > .001 ? s.spot : 0;
+        function spotDim(fn) {                                 // Lichtkegel: alles Gezeichnete außer den Blöcken (nach Gewicht) auf 30 %
+          x.save(); fn(); x.globalCompositeOperation = 'source-atop';
+          x.fillStyle = 'rgba(25,26,33,' + (.7 * sp).toFixed(3) + ')'; x.beginPath(); x.rect(0, 0, g.W, g.H);
+          DIE_BLOCKS.forEach(function (b, bi) { if (s.sw[bi] > .001) x.rect(d.x + b.x * d.s, d.y + b.y * d.s, b.w * d.s, b.h * d.s); });
+          x.fill('evenodd');
+          DIE_BLOCKS.forEach(function (b, bi) {
+            var w = s.sw[bi]; if (w > .001 && w < .999) { x.fillStyle = 'rgba(25,26,33,' + (.7 * sp * (1 - w)).toFixed(3) + ')'; x.fillRect(d.x + b.x * d.s, d.y + b.y * d.s, b.w * d.s, b.h * d.s); }
+          });
+          x.restore();
+        }
+        if (sp) spotDim(function () { x.beginPath(); x.rect(d.x, d.y, d.s, d.s); x.clip(); });
         if (s.test > .01) { // Testmuster über dem Die
           x.strokeStyle = 'rgba(80,250,123,' + (.3 * s.test).toFixed(3) + ')'; x.lineWidth = 1; x.beginPath();
           for (var gq = 0; gq <= 32; gq++) { var gp = d.s * gq / 32; x.moveTo(d.x + gp, d.y); x.lineTo(d.x + gp, d.y + d.s); x.moveTo(d.x, d.y + gp); x.lineTo(d.x + d.s, d.y + gp); }
           x.stroke();
         }
         x.drawImage(tex.u_C.c, 0, 0, g.W, g.H);
+        if (sp) spotDim(function () { x.beginPath(); x.rect(0, 0, g.W, g.H); x.rect(d.x, d.y, d.s, d.s); x.clip('evenodd'); });
         x.lineJoin = 'round'; x.lineCap = 'round';
         traces.forEach(function (tr, ti) {
           var br = s.pinB[tr.i] || 0;
-          x.strokeStyle = metalCss(br, 1);
+          x.strokeStyle = metalCss(br, 1, sp * (1 - clamp(br * 2, 0, 1)));
           [0, 1, 3].forEach(function (q) { var po = tr.polys[q]; x.lineWidth = po.w; strokePoly(x, po.pts); });
           if (s.wire > .001) { var w = tr.polys[2].pts; x.lineWidth = g.ww; seg(w[1], w[0], s.wire); }
           if (ti === s.activeIdx && s.pulseAmp > .05) { // Puls als helles Teilstück
@@ -995,7 +1022,7 @@
           }
         });
         if (s.wire > .001) {
-          x.strokeStyle = metalCss(s.test, .62); x.lineWidth = g.ww;
+          x.strokeStyle = metalCss(s.test, .62, sp); x.lineWidth = g.ww;
           g.dummy.forEach(function (w) { seg(w[1], w[0], s.wire); });
         }
         var p = s.lid;  // Deckel: Fenster wächst mit dem Scrollen
@@ -1006,7 +1033,16 @@
         } else {
           x.save(); x.beginPath(); x.rect(0, 0, g.W, g.H); x.rect(g.cav.x, g.cav.y, g.cav.w, g.cav.h);
           x.clip('evenodd'); x.drawImage(tex.u_L.c, 0, 0, g.W, g.H); x.restore();
+          if (sp) spotDim(function () {                          // Gehäuserand: nur der Körper, die Beinchen färbt metalCss
+            x.beginPath(); x.rect(g.b.x, g.b.y, g.b.s, g.b.s); x.rect(g.cav.x, g.cav.y, g.cav.w, g.cav.h); x.clip('evenodd');
+          });
         }
+        if (sp) DIE_BLOCKS.forEach(function (b, bi) {          // Rahmen in Lila um den aktiven Block, weicher Schein
+          var w = sp * s.sw[bi]; if (w < .01) return;
+          x.save(); x.strokeStyle = 'rgba(189,147,249,' + w.toFixed(3) + ')'; x.lineWidth = 1.75;
+          x.shadowColor = 'rgba(189,147,249,' + (.6 * w).toFixed(3) + ')'; x.shadowBlur = 8;
+          x.strokeRect(d.x + b.x * d.s - 2.5, d.y + b.y * d.s - 2.5, b.w * d.s + 5, b.h * d.s + 5); x.restore();
+        });
       }
     };
   }
@@ -1191,6 +1227,16 @@
       var up = sstep(h[0] + JT.app * .35, h[1], p), down = 1 - sstep(h[2], h[2] + JT.app * .5, p);
       J.glow[k] = up * down * (.6 + .4 * sstep(0, .45, t) - .2 * sstep(.45, 1, t));
     }
+    /* Lichtkegel (Runde 5): spot = Stärke der Abdunklung außerhalb des aktiven Blocks, kommt mit der ersten
+       Anfahrt (wie glow) und geht nach dem letzten Halt; sw = Gewicht je Block, Summe immer 1. Zwischen zwei
+       Bereichen wandert das Licht in der Mitte der Anfahrt weich hinüber, die Abdunklung bleibt stehen. */
+    var a0 = holdOf(0), a4 = holdOf(4);
+    J.spot = sstep(a0[0] + JT.app * .35, a0[1], p) * (1 - sstep(a4[2], a4[2] + JT.app * .5, p));
+    J.sw = [1, 0, 0, 0, 0];
+    for (k = 1; k < 5; k++) {
+      var x = holdOf(k - 1)[2], f = sstep(x + JT.app * .2, x + JT.app * .8, p);
+      J.sw[k] = f; J.sw[k - 1] -= f;
+    }
     return J;
   }
 
@@ -1210,7 +1256,7 @@
     return clamp((sr.top - hr.top) / span, 0, 1);
   }
 
-  var fade = 1;
+  var fade = 1, fadeZ = 0;
   function applyJourney(p, force, quiet) {
     var J = st.J = journey(p), tn = now();
     // Klang: Deckel beginnt sich zu heben / zu senken (einmal je Richtung)
@@ -1236,12 +1282,12 @@
   }
 
   /* Pins und Bildunterschrift weichen, solange die Kamera nah dran ist */
-  function fadeDom(z) {
-    var o = Math.round((1 - z) * 100) / 100;
+  function fadeDom(z, h) {
+    var o = Math.round((1 - (h === undefined ? z : h)) * 100) / 100, zr = Math.round(z * 100) / 100;
+    if (zr !== fadeZ) { fadeZ = zr; chip.style.setProperty('--die-zoom', String(zr)); }
     if (o === fade) return;
     fade = o;
     var v = o >= 1 ? '' : String(o);
-    chip.style.setProperty('--die-zoom', String(Math.round(z * 100) / 100));
     pinEls.forEach(function (el) { el.style.opacity = el === document.activeElement ? '' : v; });
     if (capEl) capEl.style.opacity = v;
   }
@@ -1367,9 +1413,13 @@
     var o = { lx: s.lx.x, ly: s.ly.x, activeIdx: ai, cam: cam, view: view() };
     o.zoom = F ? 0 : clamp((cam.z - 1) / .35, 0, 1);
     o.light = [cam.x + s.lx.x * b.s * .62 / cam.z, cam.y + s.ly.x * b.s * .62 / cam.z, b.s * .6 / cam.z];
-    var glow = F ? [0, 0, 0, 0, 0] : J.glow, gmax = Math.max.apply(null, glow);
+    var glow = F ? [0, 0, 0, 0, 0] : J.glow;
     o.lift = s.blocks.map(function (q, k) { return Math.max(clamp(q.x, 0, 1.3), .55 * glow[k]); });
-    o.focus = Math.max(clamp(s.focus.x, 0, 1), .55 * gmax);
+    o.focus = clamp(s.focus.x, 0, 1);                          // Fahrt: abgedunkelt wird über den Lichtkegel
+    o.spot = F || reduced ? 0 : J.spot; o.sw = J.sw;
+    /* Pins und Bildunterschrift (fadeDom): mit WebGL schon in der Deckel-Phase ganz weg (0,06–0,095, vor dem
+       Zoom ab 0,115), zurück erst, wenn die Kamera fast in Ruhelage ist (0,935–0,95) */
+    o.dom = webgl && !reduced && !F ? Math.max(o.zoom, sstep(.06, .095, J.p) * (1 - sstep(.935, JT.open, J.p))) : o.zoom;
     o.lid = Math.max(F ? F.lid : J.lid, test); o.wire = Math.max(F ? 1 : J.wire, test); o.test = test;
     o.engr = F ? F.engr : 2; o.fin = F ? 1 : 0;
     if (!G.legs) { G.legs = []; traces.forEach(function (t) { G.legs[t.i] = t.leg; }); }
@@ -1393,7 +1443,7 @@
     st.dirty = false;
     if (fin.on) { if (!fin.drawn) { fin.drawn = true; kEl.setAttribute('data-die', '1'); } }
     else {
-      fadeDom(u.zoom);
+      fadeDom(u.zoom, u.dom);
       if (!live) { live = true; chip.classList.add('is-live'); }
     }
   }

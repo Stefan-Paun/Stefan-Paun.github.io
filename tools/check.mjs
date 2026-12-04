@@ -303,10 +303,38 @@ export function pruefe(wurzel) {
     }
   }
 
-  // 8. Zahlen-Abgleich mit tools/zahlen.json
+  // 8. Fahrt in den Chip: Projektzeilen passen zu den Pins (Runde 5)
+  for (const datei of STARTSEITEN) {
+    const seite = seiten.get(datei);
+    if (seite) for (const text of pruefeFahrt(seite.tags)) fund(datei, 0, text);
+  }
+
+  // 9. Zahlen-Abgleich mit tools/zahlen.json
   funde.push(...pruefeZahlen(wurzel, seiten));
 
   return { funde, seiten: seiten.size, dateien: dateiListe.length };
+}
+
+// Fahrt in den Chip (Runde 5): Jede Projektzeile a.j-proj doppelt den Pin a.pin mit derselben Nummer (gleiches Ziel),
+// jeder Pin hat genau eine Zeile, und die Zeilen sind aus der Tab-Reihenfolge genommen (tabindex="-1", sheet.js schaltet
+// sie schmal frei). Seiten ohne Projektzeilen und ohne Pins bleiben ungeprüft.
+export function pruefeFahrt(alleTags) {
+  const klasse = (t, k) => ` ${t.attribute.class ?? ''} `.includes(` ${k} `);
+  const pins = alleTags.filter((t) => t.name === 'a' && klasse(t, 'pin'));
+  const zeilen = alleTags.filter((t) => t.name === 'a' && klasse(t, 'j-proj'));
+  if (!pins.length && !zeilen.length) return [];
+  const funde = [];
+  const ziel = new Map(pins.map((t) => [t.attribute['data-pin'], t.attribute.href]));
+  const gezaehlt = new Map();
+  for (const z of zeilen) {
+    const n = z.attribute['data-pin'];
+    gezaehlt.set(n, (gezaehlt.get(n) ?? 0) + 1);
+    if (!ziel.has(n)) funde.push(`Projektzeile mit Pin ${n} hat keinen Pin am Chip`);
+    else if (ziel.get(n) !== z.attribute.href) funde.push(`Projektzeile Pin ${n} zeigt auf ${z.attribute.href}, der Pin auf ${ziel.get(n)}`);
+    if (z.attribute.tabindex !== '-1') funde.push(`Projektzeile Pin ${n} ohne tabindex="-1" (doppelter Tab-Stopp neben dem Pin)`);
+  }
+  for (const n of ziel.keys()) if (gezaehlt.get(n) !== 1) funde.push(`Pin ${n} hat ${gezaehlt.get(n) ?? 0} statt genau einer Projektzeile in der Fahrt`);
+  return funde;
 }
 
 // Inhalt eines Elements ab Index (nach dem Start-Tag) bis zum passenden End-Tag, ohne Tags.

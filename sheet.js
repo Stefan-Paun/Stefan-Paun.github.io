@@ -225,33 +225,56 @@
   var head = host && $(".hero-head", host), chipEl = $("#chip"), jbox = host && $(".journey-box", host);
   var jl = host ? $$(".j-line", host) : [], jend = host && $(".journey-end", host);
   var fitPins = null; /* Pin-Namen am Gehäuse passen? (unten, beim ResizeObserver) */
-  var J = { mode: "", span: 1, shift: 0, cur: -2, a: 1, k: -1, gone: false, cap: false };
+  var J = { mode: "", span: 1, shift: 0, cur: -2, a: 1, k: -1, gone: false, cap: false, grid: false };
   var jcount = host && $(".jc-v", host), jlid = host && $(".journey-lid", host), pinout = chipEl && $(".pinout", chipEl);
   var LID = 6; /* Zeilen-Index der Deckel-Zeile; 0–4 Bereiche, 5 Schluss, -1 keine (Karte steht) */
+  /* Runde 5: Projektzeilen je Bereich (a.j-proj, Doppelung der Pin-Links, im HTML tabindex=-1) und Schritt-Anzeige */
+  var jprojs = host ? $$(".j-proj", host) : [], jcap = host && $(".journey-cap", host);
+  var jst = host && $(".jc-st", host);
+  var jsn = host && $(".jc-sn", host), jseg = host ? $$(".jc-st .js-bar i", host) : [];
+  var jtab = null; /* Zeile, deren Links gerade per Tab erreichbar sind (nur schmal, solange die Pin-Knöpfe weg sind) */
+  function rowTabs(line) {
+    if (line === jtab) return;
+    if (jtab) $$(".j-proj", jtab).forEach(function (a) { a.setAttribute("tabindex", "-1"); });
+    jtab = line;
+    if (line) $$(".j-proj", line).forEach(function (a) { a.setAttribute("tabindex", "0"); });
+  }
 
   /* Die Karte tritt nur über Deckkraft zurück (CSS-Variable --ha), nie visibility/display:
      so bleibt sie in der Tab-Reihenfolge (2.4.3), :focus-within holt sie sofort zurück. */
   function resetHead() { if (host) { host.style.removeProperty("--ha"); host.classList.remove("j-gone"); } J.a = 1; J.gone = false; }
   function setMode() {
     if (!host || !stage || !smain || !jbox || !jl.length) return;
-    host.classList.remove("is-journey", "jm-wide", "jm-narrow", "j-live", "j-run", "j-cap");
-    pinEls.forEach(function (a) { a.classList.remove("is-blk"); });
-    ["--jy", "--jlt", "--cclip"].forEach(function (v) { host.style.removeProperty(v); });
+    host.classList.remove("is-journey", "jm-wide", "jm-narrow", "j-live", "j-run", "j-cap", "j-blk", "j-stp");
+    rowTabs(null);
+    if (jst) jst.hidden = true;
+    ["--jy", "--jlt", "--cclip", "--jlh"].forEach(function (v) { host.style.removeProperty(v); });
     resetHead(); J.mode = ""; J.cur = -2; J.k = -1; J.cap = false;
     if (REDUCE) return;
     var wide = innerWidth >= 1000, avail = innerHeight - bandH();
     host.classList.add("is-journey", wide ? "jm-wide" : "jm-narrow");
     if (wide) {
-      if (smain.offsetHeight > avail + 2) { host.classList.remove("is-journey", "jm-wide"); return; }
+      /* Passt-Prüfung breit: die Karte und (Runde 5) der höchste Bereich samt Projektzeilen, Deckel- und Schlusszeile.
+         Die Zeilen stehen mittig in der Bühne, oben und unten bleibt der Platz des Zählers frei. */
+      var jc = $(".j-count", host), top = jc ? jc.offsetTop + jc.offsetHeight + 16 : 0, tall = jlid ? jlid.offsetHeight : 0;
+      jl.forEach(function (li) { tall = Math.max(tall, li.offsetHeight); });
+      if (jend) tall = Math.max(tall, jend.offsetHeight);
+      if (smain.offsetHeight > avail + 2 || tall > stage.clientHeight - 2 * top) { host.classList.remove("is-journey", "jm-wide"); return; }
       J.mode = "wide";
     } else {
       /* Chip rückt nach oben (Abstand 8 px unter die Kopfleiste); darunter die Zeile bzw. am Handy die Pin-Knöpfe */
       var grid = pinout && getComputedStyle(pinout).display === "grid";
       J.shift = Math.max(0, chipEl.offsetTop - 8);
-      var jlh = parseFloat(getComputedStyle(host).getPropertyValue("--jlh")) || 140;
+      /* Runde 5: --jlh = Platz für Erklär- bzw. Schlusszeile über den Knöpfen (gemessen); die Bereiche mit ihren
+         Projektzeilen dürfen tiefer reichen, weil die Knöpfe währenddessen ausgeblendet sind (.j-blk) */
+      var jlh = Math.ceil(Math.max(jcap ? jcap.offsetHeight : 0, jend ? jend.offsetHeight : 0)) + 14;
+      var tall = 0;
+      jl.forEach(function (li) { tall = Math.max(tall, li.offsetHeight); });
       var lt = grid ? chipEl.offsetTop + pinout.offsetTop - 2 : chipEl.offsetTop + chipEl.offsetHeight + 12;
-      var need = lt - J.shift + jlh + (grid ? pinout.offsetHeight + 8 : 0);
+      var need = lt - J.shift + Math.max(grid ? jlh + pinout.offsetHeight + 8 : jlh, tall + 8);
       if (need > avail) { host.classList.remove("is-journey", "jm-narrow"); return; }
+      J.grid = !!grid;
+      host.style.setProperty("--jlh", jlh + "px");
       host.style.setProperty("--jlt", Math.round(lt) + "px");
       var body = $(".chip-body", chipEl);
       if (body) host.style.setProperty("--cclip", Math.max(0, chipEl.offsetHeight - (body.offsetTop + body.offsetHeight + 4)) + "px");
@@ -319,13 +342,29 @@
       jl.forEach(function (li, n) { li.classList.toggle("is-cur", n === i); });
       if (jlid) jlid.classList.toggle("is-cur", i === LID);
       if (jend) jend.classList.toggle("is-end", i === 5);
-      /* Handy: die Pin-Knöpfe des aktuellen Bereichs leuchten mit */
-      if (!wide) {
-        var blk = i >= 0 && i <= 4 ? jl[i].getAttribute("data-block") : "";
-        pinEls.forEach(function (a) { a.classList.toggle("is-blk", !!blk && a.getAttribute("data-block") === blk); });
+      var inBlk = i >= 0 && i <= 4;
+      /* Runde 5: breit zeigt der Zähler die Schritt-Anzeige; schmal stehen die Projektzeilen im Platz der Pin-Knöpfe,
+         die solange ausgeblendet sind. Dann (und nur dann) sind die Zeilen des Bereichs der Tastaturweg. */
+      host.classList.toggle("j-stp", inBlk);
+      if (jst) jst.hidden = !inBlk;
+      if (inBlk) {
+        if (jsn) jsn.textContent = String(i + 1);
+        jseg.forEach(function (s, n) { s.classList.toggle("on", n === i); });
       }
-      if (i >= 0 && i <= 4) setCount(jl[i].querySelector(".j-pins").textContent);
-      else if (i === 5 && !seq.on) setCount("Pin 01–11");
+      if (!wide) {
+        var hide = inBlk && J.grid, fa = document.activeElement;
+        if (jtab && jtab.contains(fa) && jl[i] !== jtab) {
+          /* Fokus liegt auf einer Zeile, die gleich verschwindet: weiter zur Zeile derselben Stelle im neuen Bereich
+             bzw. zum Pin derselben Nummer (gleiches Ziel), damit der Fokus nie unsichtbar wird */
+          var to = hide ? $(".j-proj", jl[i]) : pinsByNo[+fa.getAttribute("data-pin") - 1];
+          host.classList.toggle("j-blk", hide);
+          rowTabs(hide ? jl[i] : null);
+          if (to) try { to.focus({ preventScroll: true }); } catch (e) {}
+        }
+        host.classList.toggle("j-blk", hide);
+        rowTabs(hide ? jl[i] : null);
+      }
+      if (i === 5 && !seq.on) setCount("Pin 01–11");
       else if (i === LID || i === -1) setCount("");
     }
     /* Lauflicht am Ende der Fahrt; Abbruch, wenn p zurückfällt oder die Bühne das Fenster verlässt */
@@ -373,6 +412,23 @@
   pinEls.forEach(function (a) {
     a.addEventListener("pointerenter", function () { stopSeq(a); });
     a.addEventListener("focus", function () { stopSeq(a); });
+  });
+  /* Runde 5: Projektzeilen der Fahrt verhalten sich wie der Pin mit derselben Nummer: Zeigen/Fokus lässt ihn im Chip
+     leuchten (sp:pin enter/leave über firePin, also mit Ton und ohne Doppelmeldung), Klick meldet select und setzt den
+     Fokus auf das Projekt; das Lauflicht bricht ab. */
+  jprojs.forEach(function (a) {
+    var pin = pinsByNo[+a.getAttribute("data-pin") - 1];
+    function on() { stopSeq(pin); a.classList.add("is-on"); firePin(a, "enter"); }
+    function off() { a.classList.remove("is-on"); firePin(a, "leave"); }
+    a.addEventListener("pointerenter", on);
+    a.addEventListener("pointerleave", function () { if (document.activeElement !== a) off(); });
+    a.addEventListener("focus", on);
+    a.addEventListener("blur", off);
+    a.addEventListener("click", function () {
+      firePin(a, "select");
+      var t = document.getElementById((a.getAttribute("href") || "").slice(1));
+      if (t) setTimeout(function () { try { t.focus({ preventScroll: true }); } catch (e) {} }, 0);
+    });
   });
 
   /* ---------- S2: angeheftete Projektszenen nur, wenn das Innere in ein Fenster passt ---------- */
