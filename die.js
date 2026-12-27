@@ -86,7 +86,7 @@
     { id: 'sec', name: 'SEC ENGINE', x: .60, y: .09, w: .31, h: .37, exit: 2, ports: [.13, .43] },
     { id: 'oss', name: 'OSS I/O', x: .60, y: .49, w: .31, h: .17, exit: 2, ports: [.54, .62] },
     { id: 'learn', name: 'LEARN ROM', x: .09, y: .54, w: .36, h: .37, exit: 0, ports: [.6, .87] },
-    { id: 'vis', name: 'VIS DSP', x: .48, y: .69, w: .43, h: .22, exit: 2, ports: [.74, .86] }
+    { id: 'vis', name: 'RESERVED', x: .48, y: .69, w: .43, h: .22, exit: 2, ports: [.74, .86] }
   ];
   var SLOTS = 9;
   function padT(k) { return .14 + .72 * k / (SLOTS - 1); }          // Pad-Tangente (Die-Einheiten)
