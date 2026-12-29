@@ -1,6 +1,6 @@
 /* Unterseiten: Fallstudien, Notizen, Rechtstexte; 404.css baut darauf auf.
-   Dieselbe Welt wie die Startseite (seite.css): weißes Papier, Tinte, ein Markergelb, Linien statt Kästen.
-   Gelb ist die Fläche des Titels, sonst nur ein Strich: auf dem einen verlorenen Fall, bei Textauswahl, unter Links.
+   Dieselbe Welt wie die Startseite (seite.css): weißes Papier, Tinte, Mint, ein gelber Marker, Linien statt Kästen.
+   Mint ist die Fläche des Titels, Gelb nur ein Strich: auf dem einen verlorenen Fall, bei Textauswahl, unter Links.
    Umbrüche als Container-Abfragen in rem: Sehr große Browserschrift bekommt von selbst die schmale Anordnung. */
 @font-face{font-family:"Archivo";src:url("fonts/archivo.woff2") format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"Martian Mono";src:url("fonts/martian-mono.woff2") format("woff2");font-weight:400 600;font-display:swap}
@@ -11,8 +11,8 @@
 @page{size:A4;margin:16mm 15mm}
 
 :root{
-  --papier:#FFFFFF;--tinte:#101214;--marker:#FBF04A;
-  --neben:#4A4F54;--neben-gelb:#3A3813;--haar:#C6C6C7; /* Tinte mit 24 % auf Weiß; deckend, weil Safari durchsichtige Tabellenlinien doppelt malt */
+  --papier:#FFFFFF;--tinte:#0E211E;--grund:#B7E0D0;--marker:#FFE066;
+  --neben:#445350;--neben-mint:#24403A;--haar:#C5CAC9; /* Tinte mit 24 % auf Weiß; deckend, weil Safari durchsichtige Tabellenlinien doppelt malt */
   --zieh:var(--marker);--ziehschrift:var(--tinte); /* Strich, der beim Überfahren unter das Wort zieht */
   --sans:"Archivo","Archivo Ersatz",Arial,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
   --rand:max(clamp(1rem,4.6vw,3rem),(100% - 90rem)/2,env(safe-area-inset-left),env(safe-area-inset-right)); /* wie die Startseite, im Querformat neben der Kamera */
@@ -23,19 +23,19 @@
 }
 *{box-sizing:border-box}
 html:lang(en){--zeile:27.1em} /* englische Wörter sind kürzer, die Zeile fasst mehr davon */
-html{scroll-padding-top:3.5rem;background:var(--marker);-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-color:var(--tinte) var(--papier)}
+html{scroll-padding-top:3.5rem;background:var(--grund);-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-color:var(--tinte) var(--papier)}
 body{min-height:100vh;min-height:100svh;margin:0;background:var(--papier);color:var(--tinte);font:400 clamp(1.0625rem,1.02rem + .2vw,1.125rem)/1.6 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-wrap:break-word}
 ::selection{background:var(--marker);color:var(--tinte)}
-.leiste ::selection,.titel ::selection{background:var(--tinte);color:var(--marker)}
+.leiste ::selection,.titel ::selection{background:var(--tinte);color:var(--grund)}
 :focus-visible{outline:3px solid var(--tinte);outline-offset:3px}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* Links: Die Unterstreichung bleibt, beim Überfahren zieht der Marker von links durch; auf Gelb Tinte mit gelber Schrift */
+/* Links: Die Unterstreichung bleibt, beim Überfahren zieht der Marker von links durch; auf Mint Tinte mit mintfarbener Schrift */
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.24em;background:linear-gradient(var(--zieh),var(--zieh)) 0 50%/0 1.16em no-repeat;transition:background-size .16s var(--zug),color .16s var(--zug)}
 @media (hover:hover){a:hover{background-size:100% 1.16em;color:var(--ziehschrift)}}
-.leiste,.titel{--zieh:var(--tinte);--ziehschrift:var(--marker);background:var(--marker)}
+.leiste,.titel{--zieh:var(--tinte);--ziehschrift:var(--grund);background:var(--grund)}
 
-/* Kopfleiste und Titel: ein gelbes Feld. Die Leiste bleibt beim Lesen oben stehen, wie auf der Startseite. */
+/* Kopfleiste und Titel: ein Feld in Mint. Die Leiste bleibt beim Lesen oben stehen, wie auf der Startseite. */
 .leiste{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--navluft);min-height:2.875rem;padding:0 var(--rand);font-size:clamp(.9375rem,.86rem + .3vw,1.0625rem);font-weight:560;line-height:1.4}
 .wege,.leiste ul{display:flex;flex-wrap:wrap;gap:0 var(--navluft)}
 .leiste ul{margin:0;padding:0;list-style:none}
@@ -49,7 +49,7 @@ main{container:seite/inline-size}
 .titel{padding:clamp(1.75rem,5vw,4.5rem) var(--rand) clamp(2rem,4.5vw,4rem)}
 h1,h2,h3{margin:0;font-weight:720;text-wrap:balance}
 h1{max-width:17em;font-size:min(clamp(2.25rem,1.6rem + 2.7vw,4rem),13vw);line-height:1.04;letter-spacing:-.035em}
-h1>span:last-child{display:block;margin-top:.85rem;color:var(--neben-gelb);font-size:clamp(1.1875rem,1.05rem + .6vw,1.5rem);font-weight:400;letter-spacing:-.01em;line-height:1.3}
+h1>span:last-child{display:block;margin-top:.85rem;color:var(--neben-mint);font-size:clamp(1.1875rem,1.05rem + .6vw,1.5rem);font-weight:400;letter-spacing:-.01em;line-height:1.3}
 
 /* Gerüst: links Überschrift oder Angaben, rechts der Text. Schmal steht beides untereinander. */
 .anfang,.liste{margin:clamp(1.75rem,4vw,3.25rem) var(--rand) 0}
@@ -172,14 +172,14 @@ footer a{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--t
   @view-transition{navigation:none}
   a{transition:none}
 }
-@media (prefers-contrast:more){:root{--neben:var(--tinte);--neben-gelb:var(--tinte);--haar:var(--tinte)}}
+@media (prefers-contrast:more){:root{--neben:var(--tinte);--neben-mint:var(--tinte);--haar:var(--tinte)}}
 @media (forced-colors:active){
   .titel{border-bottom:3px solid CanvasText}
   mark{forced-color-adjust:none;background:Mark;color:MarkText}
 }
 
 @media print{
-  html:root{--rand:0px;--zeile:34em;--neben:#333;--neben-gelb:#333;--haar:#999;background:none}
+  html:root{--rand:0px;--zeile:34em;--neben:#333;--neben-mint:#333;--haar:#999;background:none}
   body{min-height:0;font-size:10.5pt;line-height:1.45}
   .leiste,.hinaus,footer a{display:none}
   .titel{padding:0;background:none}

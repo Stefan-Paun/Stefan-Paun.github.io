@@ -359,7 +359,7 @@ test('Unterseiten: Gerüst, Seitenkopf und Farben der neuen Gestaltung, nichts m
     assert.equal(alle.filter((t) => t.name === 'h1').length, 1, `${name}: genau eine h1`);
     assert.doesNotMatch(html, /SP-17|#daten|#p-|#ausprobieren|#weitere|topband|resonan|spotify/i, name);
     assert.doesNotMatch(html, /favicon-32|-latin\.woff2|vorschau(-en)?\.png|#F6CE0A/i, `${name}: Datei oder Farbe der alten Seite`);
-    assert.equal(meta('name', 'theme-color'), '#FBF04A', name);
+    assert.equal(meta('name', 'theme-color'), '#B7E0D0', name);
     assert.equal(meta('name', 'color-scheme'), 'light only', name);
     // Vorschaukarte: Fallstudien haben eine eigene, og und twitter nennen dieselbe
     const bild = meta('property', 'og:image');

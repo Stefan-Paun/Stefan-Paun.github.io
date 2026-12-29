@@ -1,7 +1,7 @@
 /* Startseite stefanpaun.page
-   Weiß, Tinte, Textmarker, Nacht. Gelb heißt: Hier hat jemand etwas versteckt. Als ganze Fläche genau dreimal (Auftakt, Angriff, Kontakt).
+   Weiß, Mint, Tinte, Nacht, dazu ein gelber Textmarker. Gelb heißt: Hier hat jemand etwas versteckt. Mint steht als ganze Fläche genau dreimal (Auftakt, Angriff, Kontakt).
    Der große Satz ist die Gliederung; seine drei Teile stehen als Kapitelköpfe wieder da, jedes Mal gleich gebaut.
-   Die Übersicht zeigt die drei Kapitel vorweg als drei Felder in ihren Farben: Weiß, Gelb, Nacht.
+   Die Übersicht zeigt die drei Kapitel vorweg als drei Felder in ihren Farben: Weiß, Mint, Nacht.
    Am Desktop beginnt alles an einer von zwei Kanten: Spalte 1 oder Spalte 6. Linien statt Kästen: 3 px öffnen, Haarlinien trennen.
    Umbrüche stehen in em: Wer im Browser eine große Grundschrift einstellt, bekommt von selbst die schmale Anordnung. */
 
@@ -18,8 +18,8 @@
 ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,0,0,1)}
 
 :root{
-  --papier:#FFFFFF;--tinte:#101214;--marker:#FBF04A;--nacht:#0C0D10;
-  --neben:#4A4F54;--haar:rgb(16 18 20/.24);--strich:var(--tinte);
+  --papier:#FFFFFF;--tinte:#0E211E;--grund:#B7E0D0;--marker:#FFE066;--nacht:#0E211E;
+  --neben:#445350;--haar:rgb(14 33 30/.24);--strich:var(--tinte);
   --zieh:var(--marker);--ziehschrift:var(--tinte);                 /* Strich, der beim Überfahren unter das Wort zieht */
   --sans:"Archivo","Archivo Ersatz",Arial,sans-serif;
   --mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -47,7 +47,7 @@
   color-scheme:light only;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{background:var(--marker);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--kopf) + 1.25rem);scrollbar-color:var(--tinte) var(--papier);-webkit-tap-highlight-color:rgb(16 18 20/.14)}
+html{background:var(--grund);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--kopf) + 1.25rem);scrollbar-color:var(--tinte) var(--papier);-webkit-tap-highlight-color:rgb(14 33 30/.14)}
 body{display:flow-root;container:seite/inline-size;margin:0;background:var(--papier);color:var(--tinte);font:400 var(--t-text)/1.42 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-wrap:break-word}
 h1,h2,h3,p,ul,ol,figure,table{margin:0;padding:0}
 ul,ol{list-style:none}
@@ -66,7 +66,7 @@ h3{font-size:var(--t-name);line-height:1.06;letter-spacing:-.03em}
 .klein,.zusatz,.status,figcaption{color:var(--neben);font-size:var(--t-klein);line-height:1.42}
 code{font-family:var(--mono);font-size:.84em}
 ::selection{background:var(--marker);color:var(--tinte)}
-.gelb ::selection{background:var(--tinte);color:var(--marker)}
+.mint ::selection{background:var(--tinte);color:var(--grund)}
 .blatt ::selection{background:var(--marker);color:var(--tinte)}
 :focus-visible{outline:3px solid var(--strich);outline-offset:3px}
 [hidden]{display:none!important}
@@ -114,9 +114,9 @@ summary::-webkit-details-marker{display:none}
 
 /* ---------- Flächen und Kopfleiste ---------- */
 .flaeche{position:relative;padding:calc(var(--oben) - var(--kopf)) var(--seite) var(--unten);background:var(--papier)}
-.gelb{--neben:var(--tinte);--haar:rgb(16 18 20/.25);--zieh:var(--tinte);--ziehschrift:var(--marker);background:var(--marker)}
-.nacht{--neben:#C9CCD1;--haar:rgb(255 255 255/.32);--strich:var(--papier);background:var(--nacht);color:var(--papier)}
-.blatt{--neben:#4A4F54;--haar:rgb(16 18 20/.24);--zieh:var(--marker);--ziehschrift:var(--tinte);position:relative;background:var(--papier);color:var(--tinte)}
+.mint{--neben:var(--tinte);--haar:rgb(14 33 30/.25);--zieh:var(--tinte);--ziehschrift:var(--grund);background:var(--grund)}
+.nacht{--neben:#C5D1CD;--haar:rgb(255 255 255/.32);--strich:var(--papier);background:var(--nacht);color:var(--papier)}
+.blatt{--neben:#445350;--haar:rgb(14 33 30/.24);--zieh:var(--marker);--ziehschrift:var(--tinte);position:relative;background:var(--papier);color:var(--tinte)}
 /* Jede Fläche bringt ihren eigenen Streifen unter der Leiste mit: Er klebt oben, solange die Fläche im Bild ist.
    So nimmt die Leiste den Grund des Abschnitts an, auch mitten im Wechsel und ohne Skript.
    Er hat unten keinen Außenabstand: Der hielte ihn am Ende der Fläche zu früh an, und die letzte Zeile schiene durch. */
@@ -145,7 +145,7 @@ summary::-webkit-details-marker{display:none}
 .sprung{position:absolute;left:var(--seite);top:-6rem;z-index:11;padding:.75rem 1.1rem;background:var(--tinte);color:var(--papier);outline-color:var(--papier);outline-offset:-7px}
 .sprung:focus{top:.5rem}
 
-/* ---------- Auftakt: Die Stadt steht ohne Rahmen auf dem Gelb und schiebt sich mit ihrer Spitze neben den Satz ---------- */
+/* ---------- Auftakt: Die Stadt steht ohne Rahmen auf dem Mint und schiebt sich mit ihrer Spitze neben den Satz ---------- */
 .auftakt{--oben:var(--kopf);--unten:0rem}
 .start{margin-top:calc(-1*var(--kopf))}                            /* der Auftakt beginnt schon neben der Leiste */
 .person{position:relative;z-index:6;width:fit-content;padding-top:.875rem}
@@ -177,7 +177,7 @@ h1{font-size:1.75rem;line-height:1.08;letter-spacing:-.025em}
 /* Zeichen: läuft der Film, zwei Balken; steht er, ein Dreieck. */
 .filmknopf::before{content:"";position:absolute;left:50%;top:50%;width:.95rem;height:1.2rem;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);transform:translate(-40%,-50%)}
 .filmknopf[data-an]::before{height:1.05rem;clip-path:polygon(0 0,32% 0,32% 100%,68% 100%,68% 0,100% 0,100% 100%,0 100%);transform:translate(-50%,-50%)}
-@media (hover:hover){.filmknopf:hover{background:var(--tinte);color:var(--marker)}}
+@media (hover:hover){.filmknopf:hover{background:var(--tinte);color:var(--grund)}}
 
 /* ---------- Übersicht: drei Felder von Rand zu Rand in den Farben der Kapitel. Name und Text ergeben einen Satz, am Handy steht er in einer Zeile. ---------- */
 .uebersicht{position:relative;z-index:3;margin:.9rem var(--bis-rand) 0;padding:1.15rem var(--seite) 0;background:var(--papier);scroll-margin-top:-1.25rem}   /* am Handy steht die Überschrift schon auf dem Weiß der ersten Gruppe */
@@ -331,7 +331,7 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
 .davor,.ort{display:none}                                               /* am Handy genügen die letzten Zeilen */
 .neu{color:var(--tinte);font-weight:600}
 /* Jedes Leerzeichen ein Punkt: Die Schrift ist 0,6 em breit. Die ersten 22 Spalten (der sichtbare Code) deckt Weiß ab. */
-.neu code{background:linear-gradient(var(--papier),var(--papier)) 0 0/calc(22*.6em) 100% no-repeat,radial-gradient(circle at 50% 50%,rgb(16 18 20/.5) 0 .075em,transparent .1em) 0 .05em/.6em 1.6em repeat-x}
+.neu code{background:linear-gradient(var(--papier),var(--papier)) 0 0/calc(22*.6em) 100% no-repeat,radial-gradient(circle at 50% 50%,rgb(14 33 30/.5) 0 .075em,transparent .1em) 0 .05em/.6em 1.6em repeat-x}
 .neu mark{position:relative;padding:.16em .4em;margin-left:-.4em}
 .probe[data-verborgen] mark{background:var(--papier)}
 .probe[data-gefunden] .neu mark,.fund[open] mark{animation:markieren .42s var(--zug)}
@@ -510,7 +510,7 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
    wenn jemand die Schrift mit einem eigenen Stil vergrößert statt in den Einstellungen. ---------- */
 @container seite (max-width:17rem){
   .leiste,.flaeche::before{position:relative}
-  .leiste{flex-wrap:wrap;height:auto;margin:0;padding-block:.4rem;background:var(--marker)}
+  .leiste{flex-wrap:wrap;height:auto;margin:0;padding-block:.4rem;background:var(--grund)}
   .leiste :is(nav,ul){display:contents}
   .leiste .nav{justify-content:flex-start;min-height:1.75rem}
   .person{padding-top:.3rem}
@@ -543,7 +543,7 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
 @media (max-width:43.99em) and (scripting:enabled){
   :root{--vorlauf:.65rem}                                          /* die Links stehen auf der Grundlinie des Namens */
   @container seite (min-width:17.01rem){
-    .leiste:not([data-name]):has(:focus-visible){background:var(--marker)}
+    .leiste:not([data-name]):has(:focus-visible){background:var(--grund)}
     .leiste:not([data-name]):has(:focus-visible)~main .person{padding-top:calc(var(--vorlauf) + var(--kopf))}
     @media (min-height:26.01em){
       .leiste li{transition:opacity .16s var(--zug)}
@@ -574,7 +574,7 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
   .aktionen li:first-child,.aktionen li:nth-child(2){flex:none}
   .absatz{max-width:34em;margin-top:1rem}
   [data-film] video{-webkit-mask-image:url("img/stadt-maske-breit.webp");mask-image:url("img/stadt-maske-breit.webp")}
-  .film{margin:-.35rem 0 0}
+  .film{margin:.65rem 0 0}
   [data-film]{width:min(46rem,100% + var(--seite));margin:0 var(--bis-rand) 0 auto}
   /* Knopf und Satz stehen links unten, wo die Stadt spitz zuläuft */
   .film figcaption{position:absolute;bottom:0;left:-.9rem;flex-direction:row-reverse;gap:.25rem;padding:0}
@@ -631,8 +631,8 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
   .aktionen{grid-column:1/6;grid-row:4;gap:.5rem .9rem;margin:1.6rem 0 5rem;pointer-events:none}   /* darunter steht noch die Überschrift der Übersicht */
   .aktionen a{pointer-events:auto}
   /* Die Stadt beginnt gleich neben der Textspalte und steht ganz im Bild. Ihre Spitze reicht bis neben den Satz, ohne ihn zu berühren. */
-  .film{grid-column:6/13;grid-row:3/6;align-self:end;width:auto;margin:-7% var(--bis-rand) 0 -1.75rem}
-  [data-film]{width:min(100% - .75rem,66rem);margin:0}
+  .film{grid-column:6/13;grid-row:3/6;align-self:end;width:auto;margin:-3.5% var(--bis-rand) 0 -1.75rem}
+  [data-film]{width:min(100% - 1.25rem,66rem);margin:0 0 0 .5rem}
   /* Satz und Knopf stehen links unten neben ihrer Spitze, an Spalte 6. */
   .film figcaption{left:.85rem;gap:.35rem}
 
@@ -768,7 +768,7 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
 
 /* Wer mehr Kontrast verlangt, bekommt Nebentext und Haarlinien in voller Tinte. */
 @media (prefers-contrast:more){
-  :root,.gelb,.blatt{--neben:#101214;--haar:#101214}
+  :root,.mint,.blatt{--neben:#0E211E;--haar:#0E211E}
   .nacht{--neben:#FFFFFF;--haar:#FFFFFF}
 }
 
@@ -792,7 +792,7 @@ mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--t
   html,body{background:none}
   body{color:#000;line-height:1.36}
   .sprung,.leiste,.flaeche::before,.film,.uebersicht,.portrait,.haus,.gang,.abfrage,.vorschau,.falle,.aufforderung,.regler,.vorher,.band,.ort,.mehr,.notizen,.kontakt,.z,.hinaus,.seiten,.davor,.bild svg,.meldung,.raster,.aktionen li:first-child,.pruefstand .einstieg>:not(h3,.lead),.verdeckt{display:none!important}
-  .flaeche,.gelb,.nacht,.blatt,.befund{--neben:#333;--haar:#999;--strich:#000;padding:0;background:none;color:#000}
+  .flaeche,.mint,.nacht,.blatt,.befund{--neben:#333;--haar:#999;--strich:#000;padding:0;background:none;color:#000}
   a{text-decoration:none}
   h2,h3{break-after:avoid}
   article{break-inside:avoid}
