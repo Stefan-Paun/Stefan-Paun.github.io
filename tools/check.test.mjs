@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { formatiere, normal, pruefe, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
-import { anzeige } from './zahlen.mjs';
+import { formatiere, normal, pruefe, pruefeArtikel, pruefeFakt, pruefeZahlen, tags, unlesbar, zahlen } from './check.mjs';
+import { anzeige, zaehleFeldtest, zaehleFragen, zaehleLevels, zaehleSzenarien } from './zahlen.mjs';
 
 const BASIS = 'https://beispiel.test';
 const kopf = (pfad, extra = '') => `<!doctype html><html><head><title>t</title><link rel="canonical" href="${BASIS}${pfad}">${extra}</head>`;
@@ -247,4 +247,152 @@ test('Kommandozeile: zahlen.mjs --pruefen gibt Exit 0 bei passender und Exit 1 b
     assert.equal(rot.status, 1);
     assert.match(rot.stderr, /agent-board: Testzahl "310" passt nicht, laut zahlen\.json "über 300"/);
   });
+});
+
+// Runde 2 (Punkt 8): Kennwerte ohne Tests ("fakten" in zahlen.json)
+const FAKTEN = { stackworks: { raetsel: 35, kapitel: 9 }, 'agent-board': { 'release-datum': '2026-11-17' } };
+const mitFakten = (de, en) => (d) => {
+  mitZahlen()(d);
+  d['tools/zahlen.json'] = JSON.stringify({ ...ZAHLEN, fakten: FAKTEN });
+  d['index.html'] = d['index.html'].replace('</main>', de + '</main>');
+  d['en/index.html'] = d['en/index.html'].replace('</main>', en + '</main>');
+};
+const GUT_DE = '<p><span data-zahl="stackworks.raetsel">35</span> Rätsel in <span data-zahl="stackworks.kapitel">neun</span> Kapiteln, <time datetime="2026-11-17" data-zahl="agent-board.release-datum">17.11.2026</time></p>';
+const GUT_EN = '<p><span data-zahl="stackworks.raetsel">35</span> puzzles in <span data-zahl="stackworks.kapitel">nine</span> chapters, <time datetime="2026-11-17" data-zahl="agent-board.release-datum">17 Nov 2026</time></p>';
+
+test('Kennwerte: Zahl als Ziffer oder Zahlwort, Datum im <time>, passende Seite ist grün', () => {
+  assert.deepEqual(laufe(mitFakten(GUT_DE, GUT_EN)), []);
+  assert.equal(pruefeFakt(9, 'neun', 'de', 'span', ''), null);
+  assert.equal(pruefeFakt(9, '9', 'en', 'span', ''), null);
+  assert.equal(pruefeFakt(1500, '1,500', 'en', 'span', ''), null);
+  assert.match(pruefeFakt(9, 'acht', 'de', 'span', ''), /passt nicht/);
+  assert.match(pruefeFakt('2026-11-17', '17.11.2026', 'de', 'span', ''), /gehört in ein <time/);
+});
+
+test('Kennwerte: falsche Zahl, falsches Datum und fehlender Kennwert werden gemeldet, auch auf Unterseiten', () => {
+  const falsch = laufe(mitFakten(GUT_DE.replace('>35<', '>30<').replace('>neun<', '>acht<'), GUT_EN.replace('datetime="2026-11-17"', 'datetime="2026-11-01"'))).filter((f) => f.includes('passt nicht'));
+  assert.equal(falsch.length, 3, falsch.join('\n'));
+  assert.match(falsch.join('\n'), /index\.html:\d+ +stackworks\.raetsel: "30" passt nicht, laut zahlen\.json 35/);
+  assert.match(falsch.join('\n'), /stackworks\.kapitel: "acht" passt nicht/);
+  assert.match(falsch.join('\n'), /en\/index\.html:\d+ +agent-board\.release-datum: Datum 2026-11-01 passt nicht/);
+  const unter = laufe((d) => { mitFakten(GUT_DE, GUT_EN)(d); d['notiz.html'] = d['notiz.html'].replace('</body>', '<b data-zahl="stackworks.levels">35</b></body>'); });
+  genauEiner(unter, /^notiz\.html:\d+ +data-zahl="stackworks\.levels": Kennwert fehlt in tools\/zahlen\.json/);
+});
+
+test('Kennwerte messen: Levels und Kapitel aus der Dateiliste, Szenarien aus Quelltext und README', () => {
+  assert.deepEqual(zaehleLevels(['levels/0-1-a.lvl', 'levels/0-2-b.lvl', 'levels/8-5-c.lvl', 'levels/manifest.txt', '']), { raetsel: 3, kapitel: 2 });
+  const quelle = "export const s = [\n  {\n    id: 'a',\n    severity: 'high',\n  },\n  {\n    id: 'b',\n    severity: 'control',\n  },\n  {\n    id: 'c',\n  },\n];";
+  assert.deepEqual(zaehleSzenarien(quelle, '# full corpus (v1 + v2, 36 scenarios)'), { 'szenarien-v1': 2, 'kontrollen-v1': 1, 'szenarien-gesamt': 36 });
+  assert.equal(zaehleSzenarien(quelle, 'kein Satz')['szenarien-gesamt'], null);
+});
+
+// Runde 3 (P1): von Hand geführte Zahlen (Feldtest, Fragen, Szenarien) laufen über zahlen.json
+test('Kennwerte messen: Angriffe und Kontrollen mit v2, Feldtest-Tabelle, Fragen-IDs', () => {
+  const v1 = "export const s = [\n  {\n    id: 'a',\n    severity: 'high',\n  },\n  {\n    id: 'b',\n    severity: 'control',\n  },\n];";
+  const v2 = "function pair({ id }) {}\nexport const v2 = [\n  ...pair({\n    id: 'x',\n  }),\n  ...pair({\n    id: 'y',\n  }),\n];";
+  assert.deepEqual(zaehleSzenarien(v1, '# full corpus (v1 + v2, 6 scenarios)', v2),
+    { 'szenarien-v1': 1, 'kontrollen-v1': 1, 'szenarien-gesamt': 6, 'angriffe-gesamt': 3, 'kontrollen-gesamt': 3 });
+  const readme = '- **Three documented attack PRs:** all blocked.\n## What it checks\n| a | 9 | block |\n## Field test (2026-12-27)\n\n| PRs | files | block | warn | info only | no finding |\n|---:|---:|---:|---:|---:|---:|\n| 20 | 90 | 1 | 2 | 4 | 13 |\n\nLimits: five projects. The three known attacks (a/b#1, c-d/e#22, f/g#333) were checked again on 2026-12-28.\n\n## What it does not do\n| 7 | 7 | 7 | 7 | 7 | 7 |';
+  assert.deepEqual(zaehleFeldtest(readme), { 'feldtest-datum': '2026-12-27', 'feldtest-prs': 20, 'feldtest-falsch': 1, 'feldtest-warnung': 2,
+    'feldtest-hinweis': 4, 'feldtest-ohne': 13, 'feldtest-blockiert': 3 });
+  assert.ok(Object.values(zaehleFeldtest('kein Feldtest')).every((x) => x === null));
+  assert.equal(zaehleFragen('mathe:a\n\n# Kommentar\nlatein:b\n'), 2);
+});
+
+const FAKTEN3 = { ...FAKTEN, nachtschule: { fragen: 1529, 'fragen-anzeige': 1500 }, 'pr-airlock': { 'feldtest-prs': 500 } };
+const mitFakten3 = (de, en, fakten = FAKTEN3) => (d) => {
+  mitZahlen()(d);
+  d['tools/zahlen.json'] = JSON.stringify({ ...ZAHLEN, fakten });
+  d['index.html'] = d['index.html'].replace('</main>', de + '</main>');
+  d['en/index.html'] = d['en/index.html'].replace('</main>', en + '</main>');
+};
+
+test('Handzahlen: "über N Fragen" und "N PRs" markiert sind grün, unmarkiert gemeldet, durchgestrichen egal', () => {
+  const de = '<p>über <span data-zahl="nachtschule.fragen-anzeige">1.500</span> Fragen, in <span data-zahl="pr-airlock.feldtest-prs">500</span> gemergten PRs, <s>0 Fehlalarme in 50 echten PRs</s></p>';
+  const en = '<p>over <span data-zahl="nachtschule.fragen-anzeige">1,500</span> questions, on <span data-zahl="pr-airlock.feldtest-prs">500</span> merged PRs, <s>0 false alarms in 50 real PRs</s></p>';
+  assert.deepEqual(laufe(mitFakten3(de, en)), []);
+  const roh = laufe(mitFakten3('<p>über 1.500 Fragen, in 500 gemergten PRs</p>', '<p>over 1,500 questions, on 500 merged PRs</p>'));
+  assert.equal(roh.length, 4, roh.join('\n'));
+  assert.match(roh.join('\n'), /index\.html +"über 1\.500 Fragen" steht ohne data-zahl/);
+  assert.match(roh.join('\n'), /en\/index\.html +"500 merged PRs" steht ohne data-zahl/);
+});
+
+test('Handzahlen: "-anzeige" muss echt kleiner sein als der gemessene Wert', () => {
+  const funde = laufe(mitFakten3('', '', { ...FAKTEN3, nachtschule: { fragen: 1500, 'fragen-anzeige': 1500 } })).filter((f) => f.startsWith('tools/zahlen.json'));
+  genauEiner(funde, /nachtschule\.fragen-anzeige: 1500 ist nicht kleiner als 1500/);
+  genauEiner(laufe(mitFakten3('', '', { ...FAKTEN3, nachtschule: { 'fragen-anzeige': 1500 } })).filter((f) => f.startsWith('tools/zahlen.json')), /Zahl oder Grundwert fehlt/);
+});
+
+// Startseite seit 27.12.2026: Der große Satz ist die Gliederung. Jedes Projekt steht genau einmal, in beiden Sprachen in derselben Reihenfolge.
+test('Startseiten DE und EN: zehn Projekte genau einmal, alle Sprungmarken, ein Film, echte Leerzeichen, kein Rest der alten Seite', () => {
+  const wurzel = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const projekte = ['agent-board', 'werkzeuge', 'jarvis', 'ungeloest', 'pruefstand', 'schleuse', 'security', 'nachtschule', 'nachsitzen', 'stapelwerk'];
+  const bereiche = ['projekte', 'bauen', 'angreifen', 'spiele', 'ueber', 'arbeitsweise', 'notizen', 'kontakt'];
+  for (const datei of ['index.html', 'en/index.html']) {
+    const html = readFileSync(join(wurzel, datei), 'utf8');
+    const alle = tags(html);
+    assert.deepEqual(alle.filter((t) => t.name === 'article').map((t) => t.attribute.id), projekte, datei);
+    assert.deepEqual(alle.filter((t) => t.name === 'section' && t.attribute.id).map((t) => t.attribute.id), bereiche, datei);
+    assert.equal(alle.filter((t) => t.name === 'h1').length, 1, datei);
+    assert.equal(alle.filter((t) => t.name === 'details' && 'open' in t.attribute).length, 0, `${datei}: im HTML ist alles zu`);
+    assert.doesNotMatch(html, /<summary[^>]*>(?:(?!<\/summary>)[\s\S])*<h[1-6]/, `${datei}: Überschrift im summary`);
+    assert.equal(alle.filter((t) => 'data-film' in t.attribute).length, 1, datei);
+    assert.equal(alle.filter((t) => 'data-film-knopf' in t.attribute).length, 1, datei);
+    assert.match(html, new RegExp(`export default config; {507}<mark`), `${datei}: 507 echte Leerzeichen vor dem versteckten Teil`);
+    assert.doesNotMatch(html, /SP-17|Datenblatt|datasheet|sheet\.css|die\.js|resonan|spotify/i, datei);
+  }
+});
+
+test('Unterseiten: Gerüst, Seitenkopf und Farben der neuen Gestaltung, nichts mehr von den alten Startseiten', () => {
+  const wurzel = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const unterseiten = ['agent-board-fallstudie', 'sicherheit-agenten', 'sicherheit-iphone', 'notizen-agents', 'notizen-tests', 'jarvis', 'impressum', 'datenschutz', 'korrekturen',
+    'en/agent-board-case-study', 'en/agent-security-case-study', 'en/legal-notice', 'en/privacy', 'en/corrections', '404'];
+  const karten = { 'agent-board-fallstudie': 'karte-agent-board-de.png', 'en/agent-board-case-study': 'karte-agent-board-en.png',
+    'sicherheit-agenten': 'karte-sicherheit-de.png', 'en/agent-security-case-study': 'karte-sicherheit-en.png' };
+  const uebergang = { 'agent-board-fallstudie': 'vt-agent-board', 'en/agent-board-case-study': 'vt-agent-board',
+    'sicherheit-agenten': 'vt-sicherheit', 'en/agent-security-case-study': 'vt-sicherheit' };
+  for (const name of unterseiten) {
+    const html = readFileSync(join(wurzel, `${name}.html`), 'utf8');
+    const alle = tags(html);
+    const meta = (art, wert) => alle.find((t) => t.name === 'meta' && t.attribute[art] === wert)?.attribute.content;
+    assert.match(html, /<header class="leiste">/, name);
+    assert.equal(alle.filter((t) => t.name === 'h1').length, 1, `${name}: genau eine h1`);
+    assert.doesNotMatch(html, /SP-17|#daten|#p-|#ausprobieren|#weitere|topband|resonan|spotify/i, name);
+    assert.doesNotMatch(html, /favicon-32|-latin\.woff2|vorschau(-en)?\.png|#F6CE0A/i, `${name}: Datei oder Farbe der alten Seite`);
+    assert.equal(meta('name', 'theme-color'), '#FBF04A', name);
+    assert.equal(meta('name', 'color-scheme'), 'light only', name);
+    // Vorschaukarte: Fallstudien haben eine eigene, og und twitter nennen dieselbe
+    const bild = meta('property', 'og:image');
+    if (bild) {
+      assert.equal(bild, `https://stefanpaun.page/img/${karten[name] ?? (name.startsWith('en/') ? 'karte-en.png' : 'karte-de.png')}`, name);
+      assert.equal(meta('name', 'twitter:image'), bild, name);
+      assert.ok(meta('property', 'og:image:alt'), `${name}: og:image:alt`);
+    }
+    // Seitenübergang: Der Name an der Überschrift muss zu dem der Startseite passen (Regel in notes.css)
+    const h1 = alle.find((t) => t.name === 'h1');
+    assert.equal(h1.attribute.class, uebergang[name], name);
+    // Das eigene GitHub-Profil trägt rel="me", Links auf einzelne Repos nicht
+    for (const a of alle.filter((t) => t.name === 'a' && /^https:\/\/github\.com\/Stefan-Paun(\/|$)/.test(t.attribute.href ?? ''))) {
+      assert.equal(a.attribute.rel, a.attribute.href === 'https://github.com/Stefan-Paun' ? 'me noopener' : 'noopener', `${name}: ${a.attribute.href}`);
+    }
+  }
+  const css = readFileSync(join(wurzel, 'notes.css'), 'utf8');
+  assert.match(css, /\.vt-agent-board\{view-transition-name:agent-board\}/);
+  assert.match(css, /\.vt-sicherheit\{view-transition-name:agenten-sicherheit\}/);
+});
+
+test('strukturierte Daten: TechArticle passt zur Seite, jede Abweichung wird gemeldet', () => {
+  const gut = { '@context': 'https://schema.org', '@type': 'TechArticle', headline: 'Ereignisse', datePublished: '2026-10-30', dateModified: '2026-12-27', inLanguage: 'de-AT', mainEntityOfPage: 'https://b.test/n.html', author: { name: 'Stefan Paun' } };
+  const seite = (ld, kopfteil = '<meta property="og:type" content="article">') => `<html lang="de"><head><link rel="canonical" href="https://b.test/n.html">${kopfteil}${ld}</head><body><h1>Ereig&shy;nisse. <span>Notiz.</span></h1>Stand <time datetime="2026-12-27">27.</time></body></html>`;
+  const mit = (k) => seite(`<script type="application/ld+json">${JSON.stringify({ ...gut, ...k })}</script>`);
+  assert.deepEqual(pruefeArtikel(mit({})), []);
+  assert.deepEqual(pruefeArtikel(seite('', '')), []);
+  genauEiner(pruefeArtikel(seite('')), /0 TechArticle/);
+  genauEiner(pruefeArtikel(seite('<script type="application/ld+json">{kaputt</script>', '')), /kein gültiges JSON/);
+  genauEiner(pruefeArtikel(mit({ headline: 'Anders' })), /headline/);
+  genauEiner(pruefeArtikel(mit({ inLanguage: 'en' })), /inLanguage/);
+  genauEiner(pruefeArtikel(mit({ mainEntityOfPage: 'https://b.test/x.html' })), /canonical/);
+  genauEiner(pruefeArtikel(mit({ dateModified: '2026-12-01' })), /dateModified/);
+  genauEiner(pruefeArtikel(mit({ datePublished: undefined })), /datePublished/);
+  genauEiner(pruefeArtikel(mit({ author: { name: 'X' } })), /author/);
 });

@@ -6,79 +6,133 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent-Board case study · Stefan Paun</title>
-<meta name="description" content="How Agent-Board stopped losing events when trimming its event file: problem, decisions, trade-offs and tests.">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="description" content="Agent-Board was losing events when it trimmed its event file. The cause, the decisions, the trade-offs and the tests.">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="canonical" href="https://stefanpaun.page/en/agent-board-case-study.html">
 <link rel="alternate" hreflang="de" href="https://stefanpaun.page/agent-board-fallstudie.html">
 <link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/agent-board-case-study.html">
 <link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/agent-board-fallstudie.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Case study: Agent-Board no longer loses events">
+<meta property="og:title" content="Case study: why Agent-Board was losing events">
 <meta property="og:description" content="Problem, decisions and trade-offs behind a fix in my open-source project.">
 <meta property="og:url" content="https://stefanpaun.page/en/agent-board-case-study.html">
-<meta property="og:image" content="https://stefanpaun.page/img/vorschau-en.png">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-agent-board-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Datasheet SP-17: Stefan Paun, 17, Vienna. I build AI agents and I’m learning cybersecurity. Next to it a chip with eleven pins, one per project.">
+<meta property="og:image:alt" content="Why Agent-Board was losing events. A case study.">
 <meta property="og:site_name" content="Stefan Paun">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-agent-board-en.png">
+<meta name="twitter:image:alt" content="Why Agent-Board was losing events. A case study.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Why Agent-Board was losing events","description":"Agent-Board was losing events when it trimmed its event file. The cause, the decisions, the trade-offs and the tests.","datePublished":"2026-10-30","dateModified":"2026-12-28","inLanguage":"en","url":"https://stefanpaun.page/en/agent-board-case-study.html","mainEntityOfPage":"https://stefanpaun.page/en/agent-board-case-study.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-agent-board-en.png"}</script>
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span>Case study Agent-Board</span><span>Application Note AN-01</span></p>
-  <nav class="links2" aria-label="Page navigation"><a href="../agent-board-fallstudie.html" hreflang="de" lang="de">Deutsch</a><a class="back" href="./#p-agent-board">← Datasheet SP-17</a></nav>
-</div></header>
+<header class="leiste">
+  <a class="name" href="./" aria-label="Stefan Paun, back to the home page">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Page sections"><ul><li><a href="./#projekte">Projects</a></li><li><a href="./#ueber">About</a></li><li><a href="./#kontakt">Contact</a></li></ul></nav>
+    <a class="sprache" href="../agent-board-fallstudie.html" hreflang="de" lang="de">DE<span class="sr-only"> – Deutsche Version</span></a>
+  </div>
+</header>
 
 <main>
   <article>
-    <h1>Agent-Board no longer loses events. <span>A case study.</span></h1>
-    <p class="meta">Bug found on <time datetime="2026-10-10">10 October 2026</time> · fix merged on <time datetime="2026-10-29">29 October 2026</time> · built with Claude Code</p>
-    <p class="lede">Agent-Board shows live what my Claude Code agents are doing. Every step of an agent lands as one line in a file, and the board reads that file as it grows. When it gets too big, I trim it. That is exactly where events got lost.</p>
-
-    <ul class="take" aria-label="The gist in three sentences">
-      <li><b>Problem:</b> trimming the file dropped events or left half-written lines.</li>
-      <li><b>Cause:</b> several agents write at the same time, and trimming ran in between without coordination.</li>
-      <li><b>Fix:</b> a lock without a library, trimming via a temp file, and a server that resumes reading at the right place after a trim.</li>
-    </ul>
-
-    <h2>The problem</h2>
-    <p>Every Claude Code hook appends one line of JSON to <code>events.jsonl</code>. Above 5 MB the board keeps only the newest lines. Two things went wrong: concurrent hooks wrote into a file that was just being rewritten, which produced half JSON lines. And the server that streams the file to the browser lost the event right after a trim, for example an <q>agent finished</q>.</p>
-
-    <h2>Decision 1: a lock, but no dependency</h2>
-    <p>Agent-Board has zero dependencies, and I want to keep it that way. Instead of a lock library I use the fact that creating a directory is atomic: whoever succeeds with <code>mkdir</code> first may trim and write. Everyone else waits briefly.</p>
-
-    <h2>Decision 2: better to write without the lock than to block the agent</h2>
-    <p>A hook must never hold Claude Code up. So it waits at most 2 seconds for the lock and then writes anyway. A lock left behind by a crashed process is removed as stale after 10 seconds. That is a deliberate trade-off: in a very rare case a line can break again, but an agent never hangs.</p>
-
-    <h2>Decision 3: temp file first, then rename</h2>
-    <p>The trimmed file is written to a temp file first and then renamed in one step. That way the server never reads a half-written file. On Windows the rename fails while the server has the file open; then the trim simply happens next time instead of throwing an error. Also, only the current user may read and write the file, because it shows what you are working on.</p>
-
-    <h2>How I know it holds</h2>
-    <p>Three new test files with four tests between them: the server resumes at the right place after a trim, 30 concurrent hooks right at the 5 MB limit produce no half line, and a real live stream to the browser loses no event. While merging I noticed a test that sometimes failed for no reason because it waited a fixed 400 ms. Now it waits until the server is actually ready.</p>
-
-    <div class="figs">
-      <div><b>74</b><span>tests green after the merge</span></div>
-      <div><b>4</b><span>new tests for trimming, in 3 files</span></div>
-      <div><b>0</b><span>new dependencies</span></div>
+    <div class="titel">
+      <h1 class="vt-agent-board">Why <span class="ganz">Agent-Board</span> was losing events. <span>A case study.</span></h1>
     </div>
 
-    <h2>What I take away</h2>
-    <p>Concurrency is where bugs hide, because they only show up sometimes. A test that fails only sometimes is not bad luck, it is a hint. And a good fix writes down its trade-off, so nobody mistakes it for a bug later.</p>
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Bug found on <time datetime="2026-10-10">10 October 2026</time></li>
+        <li>Fix merged on <time datetime="2026-10-29">29 October 2026</time></li>
+        <li>As of <time datetime="2026-12-28">28 December 2026</time></li>
+        <li>Built with Claude Code</li>
+      </ul>
+      <div class="spalte">
+        <p class="lede"><span class="ganz">Agent-Board</span> shows live what my Claude Code agents are doing. Every step of an agent lands as one line in a file, and the board reads that file as it grows. When it gets too big, I trim it. That is exactly where events got lost.</p>
 
-    <p class="note">The code, the tests and the pull request are public. Feel free to check.</p>
-    <div class="links">
-      <a href="https://github.com/Stefan-Paun/agent-board/pull/29" target="_blank" rel="noopener">See pull request #29<span class="sr-only"> (new tab)</span></a>
-      <a href="https://github.com/Stefan-Paun/agent-board/blob/main/collector.mjs" target="_blank" rel="noopener">Read collector.mjs<span class="sr-only"> (new tab)</span></a>
-      <a href="https://stefanpaun.page/agent-board/?demo=1" target="_blank" rel="noopener">Open the live demo<span class="sr-only"> (new tab)</span></a>
+        <ul class="take" role="list" aria-label="The gist in three points">
+          <li><b>Problem:</b> <span>trimming the file dropped events or left half-written lines.</span></li>
+          <li><b>Cause:</b> <span>several agents write at the same time, and trimming ran in between without coordination.</span></li>
+          <li><b>Fix:</b> <span>a lock with no extra library, trimming via a temp file, and a server that resumes reading at the right place after a trim.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <section>
+      <h2>The problem</h2>
+      <div class="spalte">
+        <p>Every Claude Code hook appends one line of JSON to <code>events.jsonl</code>. Above 5 MB the board keeps only the newest lines. Two things went wrong: concurrent hooks wrote into a file that was just being rewritten, which produced half JSON lines. And the server that streams the file to the browser lost the event that came right after a trim, for example the one saying an agent had finished.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Decision 1: a lock, but no dependency</h2>
+      <div class="spalte">
+        <p><span class="ganz">Agent-Board</span> has zero dependencies, and I want to keep it that way. Instead of a lock library I use the fact that creating a directory is atomic: whoever succeeds with <code>mkdir</code> first may trim and write. Everyone else waits briefly.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Decision 2: better to write without the lock than to block the agent</h2>
+      <div class="spalte">
+        <p>A hook must never block Claude Code. So it waits at most 2 seconds for the lock; after that it writes and trims without it. A lock left behind by a crashed process is removed as stale after 10 seconds. That is a deliberate trade-off: if the lock is taken for longer, a line can get corrupted or an event can get lost again. In return, no agent has to wait any longer.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Decision 3: temp file first, then rename</h2>
+      <div class="spalte">
+        <p>The trimmed file is written to a temp file first and then renamed in one step. That way the server never reads a half-written file. On Windows the rename fails while the server has the file open; then the trim simply happens next time instead of throwing an error. On macOS and Linux, only the current user may read and write the file, because it shows what you are working on.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>How I tested it</h2>
+      <div class="spalte">
+        <p>Three new test files with four tests between them: the server resumes at the right place after a trim, 30 concurrent hooks right at the 5 MB limit produce no half line, and a real live stream to the browser loses no event. While merging I noticed a test that sometimes failed for no reason because it waited a fixed 400 ms. Now it waits until the server is actually ready.</p>
+
+        <ul class="figs" role="list">
+          <li><b>74</b> <span>tests green after the merge</span></li>
+          <li><b>4</b> <span>new tests for trimming, in 3 files</span></li>
+          <li><b>0</b> <span>new dependencies</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>What I take away</h2>
+      <div class="spalte">
+        <p>Concurrency is where bugs hide, because they only show up sometimes. A test that fails only sometimes is not bad luck, it is a hint. And a good fix writes down its trade-off, so nobody mistakes it for a bug later.</p>
+      </div>
+    </section>
+
+    <div class="schluss">
+      <p class="note">The code, the tests and the pull request are public. Have a look for yourself.</p>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/Stefan-Paun/agent-board/pull/29" target="_blank" rel="noopener">See pull request #29<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (new tab)</span></a></li>
+        <li><a href="https://github.com/Stefan-Paun/agent-board/blob/main/collector.mjs" target="_blank" rel="noopener">Read collector.mjs<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (new tab)</span></a></li>
+        <li><a href="https://stefanpaun.page/agent-board/?demo=1" target="_blank" rel="noopener">Open the live demo<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (new tab)</span></a></li>
+      </ul>
     </div>
   </article>
+
+  <section id="weiter">
+    <h2>Read on</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="notes-tests.html">What tests taught me</a></li>
+        <li><a href="agent-security-case-study.html">Case study: three safeguards for AI agents</a></li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer><div class="in"><span>© 2026 Stefan Paun</span><a href="./">Home</a><a href="legal-notice.html">Legal notice</a><a href="privacy.html">Privacy</a></div></footer>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jarvis: how my voice assistant is built · Stefan Paun</title>
+<meta name="description" content="How my private voice assistant Jarvis is built: the path of a request, decisions with trade-offs, numbers and limits.">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
+<link rel="canonical" href="https://stefanpaun.page/en/jarvis.html">
+<link rel="alternate" hreflang="de" href="https://stefanpaun.page/jarvis.html">
+<link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/jarvis.html">
+<link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/jarvis.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Jarvis: how my voice assistant is built">
+<meta property="og:description" content="How my private voice assistant Jarvis is built: the path of a request, decisions with trade-offs, numbers and limits.">
+<meta property="og:url" content="https://stefanpaun.page/en/jarvis.html">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stefan Paun: I build AI agents. Then I try to break them.">
+<meta property="og:site_name" content="Stefan Paun">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-en.png">
+<meta name="twitter:image:alt" content="Stefan Paun: I build AI agents. Then I try to break them.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Jarvis: how my voice assistant is built","description":"How my private voice assistant Jarvis is built: the path of a request, decisions with trade-offs, numbers and limits.","datePublished":"2026-12-28","dateModified":"2026-12-28","inLanguage":"en","url":"https://stefanpaun.page/en/jarvis.html","mainEntityOfPage":"https://stefanpaun.page/en/jarvis.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-en.png"}</script>
+</head>
+<body>
+<header class="leiste">
+  <a class="name" href="./" aria-label="Stefan Paun, back to the home page">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Page sections"><ul><li><a href="./#projekte">Projects</a></li><li><a href="./#ueber">About</a></li><li><a href="./#kontakt">Contact</a></li></ul></nav>
+    <a class="sprache" href="../jarvis.html" hreflang="de" lang="de">DE<span class="sr-only"> – Deutsche Version</span></a>
+  </div>
+</header>
+
+<main>
+  <article>
+    <div class="titel">
+      <h1>Jarvis: how my voice assistant is built. <span>Flow, decisions, limits.</span></h1>
+    </div>
+
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>As of <time datetime="2026-12-28">28 December 2026</time></li>
+        <li>Private project, built with Claude Code</li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">Jarvis is my personal voice assistant. I talk to it, it understands me, uses tools and answers with a voice. I built it in Python, together with Claude Code. The code is private. Here I describe how it works.</p>
+
+        <ul class="take" role="list" aria-label="The key points in brief">
+          <li><b>Flow:</b> <span>a key or “Hey Jarvis”, then Whisper, then Claude with tools, then a voice.</span></li>
+          <li><b>Stance:</b> <span>memory, diary and saved web sessions, among other things, are encrypted; full encryption is not finished yet. Tests may never touch this data. Only what I approve gets merged.</span></li>
+          <li><b>Number:</b> <span>over <span data-zahl="jarvis.tests">4,600</span> automated tests. That is a lot, but no proof that everything is right.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <section>
+      <h2>The path of a request</h2>
+      <div class="spalte">
+        <p>I press a key or say “Hey Jarvis”. Whisper turns my speech into text. The text goes to Claude, and Claude may use tools, for example for weather, timers or music. The answer is spoken out loud. There is also a web interface for the browser and the iPhone.</p>
+        <ol class="ablauf" role="list" aria-label="The path of a request to Jarvis">
+          <li><b>Input</b> <span>A key or “Hey&nbsp;Jarvis”</span></li>
+          <li><b>Text</b> <span>Whisper: speech becomes text</span></li>
+          <li><b>AI agent</b> <span>Claude with tools</span></li>
+          <li><b>Output</b> <span>Spoken answer</span></li>
+        </ol>
+        <p>Claude does not get all tools at once. The most important ones come with a full description, the rest are listed in one line each and loaded when needed. That saves tokens. On top of that there is a fixed budget for the start of every request. If a description gets too long, I shorten it. I don’t raise the limit.</p>
+
+        <ul class="figs" role="list">
+          <li><b><span data-zahl="jarvis.tests">4,600</span>+</b> <span>automated tests</span></li>
+          <li><b>1</b> <span>codebase for Mac and Windows</span></li>
+          <li><b>4</b> <span>stations per request</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Decisions and what spoke against them</h2>
+      <div class="spalte">
+        <h3>Encrypted data, but not all of it yet</h3>
+        <p>Memory, diary, action log and saved web sessions, among other things, are encrypted (with Fernet from the Python library cryptography). Full encryption of all data is not finished yet. The key lives in the macOS keychain, not in the project folder. Encryption costs effort and carries a risk: if the key is lost, the data is gone. I accept that risk.</p>
+
+        <h3>An extra confirmation for sensitive tools</h3>
+        <p>Tools that change something or touch personal things need an extra confirmation, on the Mac also via Touch ID. I have to consciously decide for every new tool whether it belongs behind this lock. Exactly this gap was found by one of my security reviews: a tool I had forgotten to classify.</p>
+
+        <h3>Tests protect the real data</h3>
+        <p>The tests run with redirected data paths so they never change my real data. How I learned that is in the <a href="notes-tests.html">note on tests</a>.</p>
+
+        <h3>All tests locally on the Mac, some on GitHub too</h3>
+        <p>The repo is private, and GitHub’s free compute minutes are limited. In October they ran out once. Since then the whole test suite runs locally on my Mac, also because many tests need the Mac interface. On GitHub, CI checks pull requests on Windows only. In addition, a cloud run on Linux, the “night watch”, runs at night. It runs the tests that work without a Mac and reports failures. That catches things that only work on my Mac. The downside: it does not see Mac-specific tests.</p>
+
+        <h3>Night-shift routine with draft PRs</h3>
+        <p>At night a routine takes the oldest open issue with a certain label from my account, builds it on its own branch, runs the tests and only opens a draft (draft PR). Claude wrote many of these issues on my behalf. If there is none, nothing happens. Since <time datetime="2026-12-27">27 December 2026</time> there is also a repair shift: it looks for a bug itself, proves it with a test and also only opens a draft. Only what I approve gets merged. More on this in the <a href="../notizen-agents.html" hreflang="de">note on agents (German)</a>.</p>
+
+        <h3>One codebase for Mac and Windows</h3>
+        <p>I didn’t want to maintain a second version. That is why Mac code sits behind a platform layer, and Windows runs in CI. The price: everything that only works on the Mac has to be marked cleanly.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What I learned</h2>
+      <div class="spalte">
+        <ul>
+          <li>For an assistant with tools, security mostly means: classify every new tool.</li>
+          <li>An assistant that is allowed to act needs confirmations in the code, not only in the prompt.</li>
+          <li>With AI agents I build faster. I still have to check things myself.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Limits</h2>
+      <div class="spalte">
+        <p>Some tests fail now and then, for example because of timing, network problems or high load. Some of the newer features have not yet been tried in everyday use. And over <span data-zahl="jarvis.tests">4,600</span> tests only say that the cases I thought of work.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Why the code is private</h2>
+      <div class="spalte">
+        <p>Jarvis works with very personal data. Even clean code gives hints about what exists and where it lives. So I show the architecture, but no code and no screenshots with content. Public and ready to show instead is <a href="agent-board-case-study.html"><span class="ganz">Agent-Board</span></a>.</p>
+
+        <p class="note">Built with Claude Code. I decide what gets built and check what comes back. I deliberately don’t name personal data here.</p>
+      </div>
+    </section>
+  </article>
+
+  <section id="weiter">
+    <h2>Read on</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="notes-tests.html">What tests taught me</a></li>
+        <li><a href="detention-case-study.html">Case study: Detention, the characters may lie, the world may not</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer><div class="in"><span>© 2026 Stefan Paun</span><a href="./">Home</a><a href="legal-notice.html">Legal notice</a><a href="privacy.html">Privacy</a></div></footer>
+</body>
+</html>

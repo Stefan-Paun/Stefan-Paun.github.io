@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What tests taught me · Stefan Paun</title>
+<meta name="description" content="Lessons from Jarvis and Agent-Board: why tests must protect real data, what flaky tests mean and why red tests don’t get pushed.">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
+<link rel="canonical" href="https://stefanpaun.page/en/notes-tests.html">
+<link rel="alternate" hreflang="de" href="https://stefanpaun.page/notizen-tests.html">
+<link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/notes-tests.html">
+<link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/notizen-tests.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What tests taught me">
+<meta property="og:description" content="Lessons from Jarvis and Agent-Board: why tests must protect real data, what flaky tests mean and why red tests don’t get pushed.">
+<meta property="og:url" content="https://stefanpaun.page/en/notes-tests.html">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stefan Paun: I build AI agents. Then I try to break them.">
+<meta property="og:site_name" content="Stefan Paun">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-en.png">
+<meta name="twitter:image:alt" content="Stefan Paun: I build AI agents. Then I try to break them.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"What tests taught me","description":"Lessons from Jarvis and Agent-Board: why tests must protect real data, what flaky tests mean and why red tests don’t get pushed.","datePublished":"2026-12-28","dateModified":"2026-12-28","inLanguage":"en","url":"https://stefanpaun.page/en/notes-tests.html","mainEntityOfPage":"https://stefanpaun.page/en/notes-tests.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-en.png"}</script>
+</head>
+<body>
+<header class="leiste">
+  <a class="name" href="./" aria-label="Stefan Paun, back to the home page">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Page sections"><ul><li><a href="./#projekte">Projects</a></li><li><a href="./#ueber">About</a></li><li><a href="./#kontakt">Contact</a></li></ul></nav>
+    <a class="sprache" href="../notizen-tests.html" hreflang="de" lang="de">DE<span class="sr-only"> – Deutsche Version</span></a>
+  </div>
+</header>
+
+<main>
+  <article>
+    <div class="titel">
+      <h1>What tests taught me. <span>Lessons from two projects.</span></h1>
+    </div>
+
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Note</li>
+        <li>As of <time datetime="2026-12-28">28 December 2026</time></li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">At first I thought writing tests was a side issue. Then tests did real damage on my machine, and I understood why tests themselves need rules.</p>
+
+        <ul class="take" role="list" aria-label="The key points in brief">
+          <li><b>Data protection:</b> <span>tests must never touch real data. A guard in the code and a check after every run make sure of that.</span></li>
+          <li><b>Flaky tests:</b> <span>a test that is sometimes red and sometimes green often points to a real problem.</span></li>
+          <li><b>Rule:</b> <span>I don’t push red tests, and I look at the exit code, not just the output.</span></li>
+        </ul>
+
+        <ul class="figs" role="list">
+          <li><b><span data-zahl="jarvis.tests">4,600</span>+</b> <span>tests in Jarvis</span></li>
+          <li><b><span data-zahl="agent-board.tests">310</span>+</b> <span>automated tests in <span class="ganz">Agent-Board</span></span></li>
+          <li><b>0</b> <span>new files allowed in the data folder after a run</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <section>
+      <h2>A test run changed real data</h2>
+      <div class="spalte">
+        <p>In Jarvis, tests wrote files into the real data folder several times. Once a file the assistant needs every day was even overwritten. The second time, an agent had started the tests through its own script. Real test notifications probably went to my phone as well.</p>
+        <p>The cause was simple: my guard recognises a test run by its start arguments. A custom script bypassed it. That was my gap, not only the agent’s.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What I do since then</h2>
+      <div class="spalte">
+        <ul>
+          <li>A guard module recognises test runs, redirects the data paths and locks the data folder for other users.</li>
+          <li>Tests only run through the normal command. Custom runner scripts are off-limits and written down as a rule in the project instructions.</li>
+          <li>Before every run I create a marker file. Afterwards there must be no newer files in the data folder. If there are, a test is leaking.</li>
+          <li>The notification tool refuses real push messages under tests.</li>
+          <li>New data sources have to be replaced in tests.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Flaky tests are hints</h2>
+      <div class="spalte">
+        <p>Some tests in Jarvis fail under load or because of the time of day. I used to restart them and carry on. One case turned out to depend on the time. I wrote an issue for it, and the fix came as a PR. Another finding of the nightly test runs was a write that could collide when two processes ran at the same time. I switched it to atomic saving.</p>
+        <p>Not every flaky test has a cause. Some stay unexplained, and then I write them down as “known flaky” instead of pretending I know. Live tests with a network and tests with real hardware are unreliable by nature.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>I don’t push red tests</h2>
+      <div class="spalte">
+        <p>In <span class="ganz">Agent-Board</span> I once pushed although two tests were red. I had only searched the output for a keyword and not checked the exit code. Since then I look at the exit code. My guard also asks before a push if the current state has no green test run, in Jarvis always. Even a green run on the Mac is not always enough: CI tests Windows, and the night cloud doesn’t see some Mac tests.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>A test that doesn’t need real data is better</h2>
+      <div class="spalte">
+        <p>Where I can, I replace real things with fakes. That makes tests faster and safer. It has limits: a fake can drift from reality, and then the test stays green although the feature is broken.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What I take away</h2>
+      <div class="spalte">
+        <p>More tests don’t automatically mean more safety. What matters more is that I can trust them. That takes a guard against side effects, a close look at flaky tests and a clear rule for when to push.</p>
+
+        <p class="note">Built and tested with Claude Code. For Jarvis I deliberately give no details about the personal data.</p>
+      </div>
+    </section>
+  </article>
+
+  <section id="weiter">
+    <h2>Read on</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="jarvis.html">Jarvis: how my voice assistant is built</a></li>
+        <li><a href="agent-board-case-study.html">Case study: why <span class="ganz">Agent-Board</span> was losing events</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer><div class="in"><span>© 2026 Stefan Paun</span><a href="./">Home</a><a href="legal-notice.html">Legal notice</a><a href="privacy.html">Privacy</a></div></footer>
+</body>
+</html>

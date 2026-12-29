@@ -1,107 +1,211 @@
-/* Application Notes zum Datenblatt SP-17: Lese-Modus. Tokens identisch zu sheet.css (Briefing 03.11.2026). */
-@font-face{font-family:"Archivo";src:url("fonts/archivo-latin.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-@font-face{font-family:"Martian Mono";src:url("fonts/martian-mono-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
+/* Unterseiten: Fallstudien, Notizen, Rechtstexte; 404.css baut darauf auf.
+   Dieselbe Welt wie die Startseite (seite.css): weißes Papier, Tinte, ein Markergelb, Linien statt Kästen.
+   Gelb ist die Fläche des Titels, sonst nur ein Strich: auf dem einen verlorenen Fall, bei Textauswahl, unter Links.
+   Umbrüche als Container-Abfragen in rem: Sehr große Browserschrift bekommt von selbst die schmale Anordnung. */
+@font-face{font-family:"Archivo";src:url("fonts/archivo.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url("fonts/martian-mono.woff2") format("woff2");font-weight:400 600;font-display:swap}
+/* Arial auf die Maße von Archivo gebracht, damit beim Laden nichts springt (wie in seite.css) */
+@font-face{font-family:"Archivo Ersatz";src:local("Arial");font-weight:400 500;size-adjust:99%;ascent-override:88.7%;descent-override:21.2%;line-gap-override:0%}
+@font-face{font-family:"Archivo Ersatz";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:600 800;size-adjust:99%;ascent-override:88.7%;descent-override:21.2%;line-gap-override:0%}
+@view-transition{navigation:auto}
+@page{size:A4;margin:16mm 15mm}
+
 :root{
-  --ground:#0E1013;--ground-2:#15181D;--ink:#ECE8E1;--ink-body:#D2CDC5;--ink-2:#A6A29A;
-  --hair:rgba(236,232,225,.2);--hair-strong:rgba(236,232,225,.38);--copper:#D9773B;
-  --sans:"Archivo","Helvetica Neue",Arial,sans-serif;
-  --mono:"Martian Mono",ui-monospace,"SF Mono",Menlo,monospace;
-  --gutter:max(22px,env(safe-area-inset-left));
-  --col:min(56rem,100% - 2*var(--gutter));
+  --papier:#FFFFFF;--tinte:#101214;--marker:#FBF04A;
+  --neben:#4A4F54;--neben-gelb:#3A3813;--haar:#C6C6C7; /* Tinte mit 24 % auf Weiß; deckend, weil Safari durchsichtige Tabellenlinien doppelt malt */
+  --zieh:var(--marker);--ziehschrift:var(--tinte); /* Strich, der beim Überfahren unter das Wort zieht */
+  --sans:"Archivo","Archivo Ersatz",Arial,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
+  --rand:max(clamp(1rem,4.6vw,3rem),(100% - 90rem)/2,env(safe-area-inset-left),env(safe-area-inset-right)); /* wie die Startseite, im Querformat neben der Kamera */
+  --navluft:clamp(.45rem,3.4vw - 5px,2rem); /* Leiste deckungsgleich mit der Startseite, damit beim Seitenwechsel nichts springt */
+  --zeile:27.8em; /* höchstens 68 Zeichen */
+  --zug:cubic-bezier(.2,0,0,1);
+  color-scheme:light only;
 }
 *{box-sizing:border-box}
-html{background:var(--ground);-webkit-text-size-adjust:100%;scrollbar-color:#3B3F46 var(--ground);scrollbar-width:thin}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:var(--ground)}
-::-webkit-scrollbar-thumb{background:#3B3F46;border:2px solid var(--ground)}
-::-webkit-scrollbar-thumb:hover{background:var(--copper)}
-body{margin:0;background:var(--ground);color:var(--ink-body);font:400 1.0625rem/1.68 var(--sans);font-stretch:100%;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-::selection{background:var(--copper);color:var(--ground)}
-a{color:var(--copper);text-underline-offset:.22em;text-decoration-thickness:1px}
-a:hover{color:var(--ink)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+html:lang(en){--zeile:27.1em} /* englische Wörter sind kürzer, die Zeile fasst mehr davon */
+html{scroll-padding-top:3.5rem;background:var(--marker);-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-color:var(--tinte) var(--papier)}
+body{min-height:100vh;min-height:100svh;margin:0;background:var(--papier);color:var(--tinte);font:400 clamp(1.0625rem,1.02rem + .2vw,1.125rem)/1.6 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-wrap:break-word}
+::selection{background:var(--marker);color:var(--tinte)}
+.leiste ::selection,.titel ::selection{background:var(--tinte);color:var(--marker)}
+:focus-visible{outline:3px solid var(--tinte);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* Kopfband: Kupfer, volle Breite */
-.nav{background:var(--copper);color:var(--ground);border-bottom:1px solid var(--ground)}
-.nav .in{width:var(--col);margin:0 auto;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px}
-.nav .id{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;padding:8px 0;color:var(--ground);font:500 .75rem/1.4 var(--mono);letter-spacing:.02em;text-transform:uppercase}
-.nav .id b{font:800 1.15rem/1 var(--sans);font-stretch:125%;letter-spacing:0;text-transform:none}
-.nav .links2{display:flex;flex-wrap:wrap;gap:0 22px}
-.nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--ground);font:500 .75rem/1.2 var(--mono);letter-spacing:.02em;text-transform:uppercase;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
-.nav a:hover{color:var(--ground);text-decoration-thickness:2px}
-.nav :focus-visible{outline-color:var(--ground)}
+/* Links: Die Unterstreichung bleibt, beim Überfahren zieht der Marker von links durch; auf Gelb Tinte mit gelber Schrift */
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.24em;background:linear-gradient(var(--zieh),var(--zieh)) 0 50%/0 1.16em no-repeat;transition:background-size .16s var(--zug),color .16s var(--zug)}
+@media (hover:hover){a:hover{background-size:100% 1.16em;color:var(--ziehschrift)}}
+.leiste,.titel{--zieh:var(--tinte);--ziehschrift:var(--marker);background:var(--marker)}
 
-main{width:var(--col);margin:0 auto;padding:clamp(40px,7vw,80px) 0 96px}
-p,li{max-width:70ch}
-h1{margin:0;max-width:22ch;font:700 clamp(2rem,5.2vw,3.25rem)/1.08 var(--sans);font-stretch:112%;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-h1 span{display:block;margin-top:.6em;font-size:1.25rem;font-weight:400;font-stretch:100%;letter-spacing:0;line-height:1.35;color:var(--ink-2)}
-.meta{margin:28px 0 0;padding:10px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);max-width:none;color:var(--ink-2);font:400 .75rem/1.6 var(--mono)}
-.lede{margin:32px 0 0;color:var(--ink);font-size:1.25rem;line-height:1.55;text-wrap:pretty}
+/* Kopfleiste und Titel: ein gelbes Feld. Die Leiste bleibt beim Lesen oben stehen, wie auf der Startseite. */
+.leiste{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--navluft);min-height:2.875rem;padding:0 var(--rand);font-size:clamp(.9375rem,.86rem + .3vw,1.0625rem);font-weight:560;line-height:1.4}
+.wege,.leiste ul{display:flex;flex-wrap:wrap;gap:0 var(--navluft)}
+.leiste ul{margin:0;padding:0;list-style:none}
+.leiste a{display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap;text-decoration:none}
+.leiste .name{margin-right:auto;font-weight:720}
+.sprache{justify-content:flex-end;min-width:1.55rem}
+@media (min-width:62em){html{scroll-padding-top:4.5rem}.leiste{min-height:3.75rem}}
+@media (max-width:21.5em),(max-height:26em){html{scroll-padding-top:0}.leiste{position:static}} /* zu wenig Platz: Sie läuft mit */
 
-/* Features-Liste */
-.take{margin:36px 0 0;padding:0;list-style:none;border-top:1px solid var(--hair-strong)}
-.take li{position:relative;max-width:none;margin:0;padding:12px 0 12px 26px;border-bottom:1px solid var(--hair);color:var(--ink-body)}
-.take li::before{content:"";position:absolute;left:2px;top:1.15em;width:8px;height:8px;background:var(--copper)}
-.take b{color:var(--ink);font-weight:700}
+main{container:seite/inline-size}
+.titel{padding:clamp(1.75rem,5vw,4.5rem) var(--rand) clamp(2rem,4.5vw,4rem)}
+h1,h2,h3{margin:0;font-weight:720;text-wrap:balance}
+h1{max-width:17em;font-size:min(clamp(2.25rem,1.6rem + 2.7vw,4rem),13vw);line-height:1.04;letter-spacing:-.035em}
+h1>span:last-child{display:block;margin-top:.85rem;color:var(--neben-gelb);font-size:clamp(1.1875rem,1.05rem + .6vw,1.5rem);font-weight:400;letter-spacing:-.01em;line-height:1.3}
 
-h2{margin:72px 0 0;padding-top:14px;border-top:1px solid var(--hair-strong);max-width:none;font:700 clamp(1.3rem,2.6vw,1.65rem)/1.2 var(--sans);font-stretch:112%;letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
-h3{margin:36px 0 0;max-width:none;font:700 1.0625rem/1.3 var(--sans);font-stretch:100%;color:var(--ink)}
-h3 + p{margin-top:8px}
-h2 + p{margin-top:16px}
-p{margin:1em 0 0;text-wrap:pretty}
-strong,b{font-weight:700}
+/* Gerüst: links Überschrift oder Angaben, rechts der Text. Schmal steht beides untereinander. */
+.anfang,.liste{margin:clamp(1.75rem,4vw,3.25rem) var(--rand) 0}
+.liste table{margin:0;border-top:3px solid var(--tinte)}          /* Korrekturen: Tabelle über die ganze Breite */
+.liste s{text-decoration-thickness:1px}
+section,.schluss{margin:clamp(3.25rem,6.5vw,5.5rem) var(--rand) 0;padding-top:1.1rem;border-top:3px solid var(--tinte)}
+section{scroll-margin-top:1rem}
+.spalte{min-width:0;margin-top:1.25rem}
+.spalte>:first-child{margin-top:0}
+h2{font-size:clamp(1.75rem,1.564rem + .762vw,2.25rem);line-height:1.1;letter-spacing:-.025em}
+h3{margin-top:2.5rem;font-size:clamp(1.25rem,1.18rem + .3vw,1.375rem);line-height:1.25;letter-spacing:-.012em}
+p,.spalte li{max-width:var(--zeile)}
+p,li,dd,.take span,.figs span{text-wrap:pretty}
+p{margin:1.1em 0 0}
+h3+p{margin-top:.5rem}
+b,strong{font-weight:680}
 q{quotes:"„" "“" "‚" "‘"}
-code,kbd,samp,pre{font-family:var(--mono);font-size:.82em;font-variant-ligatures:none}
-code{padding:.12em .4em;background:var(--ground-2);border:1px solid var(--hair);color:var(--ink)}
-pre{margin:1.4em 0 0;padding:16px 18px;overflow-x:auto;background:var(--ground-2);border:1px solid var(--hair);color:var(--ink);line-height:1.6}
-pre code{padding:0;background:none;border:0}
-time{font-family:var(--mono);font-size:max(.92em,12px)}
+:lang(en) q{quotes:"“" "”" "‘" "’"}
+code{font-family:var(--mono);font-size:.84em;font-variant-ligatures:none}
+.meta,.take,.figs,.links,.ablauf{margin:0;padding:0;list-style:none}
+.meta{color:var(--neben);font-size:1rem;line-height:1.55}
+.lede{font-size:clamp(1.25rem,1.157rem + .381vw,1.5rem);line-height:1.4;letter-spacing:-.008em}
 
-/* Tabellen im Datenblatt-Stil */
-table{width:100%;margin:1.8em 0 0;border-collapse:collapse;border-top:1px solid var(--hair-strong);border-bottom:1px solid var(--hair-strong)}
-caption{caption-side:top;padding:0 0 8px;text-align:left;color:var(--ink);font:700 .8rem/1.2 var(--sans);font-stretch:75%;letter-spacing:.06em;text-transform:uppercase}
-th{padding:8px 12px 8px 0;text-align:left;color:var(--ink-2);font:600 .75rem/1.2 var(--sans);font-stretch:75%;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--hair-strong)}
-td{padding:9px 12px 9px 0;border-bottom:1px solid var(--hair);font:400 .78rem/1.5 var(--mono);color:var(--ink);vertical-align:top}
-tr:last-child td{border-bottom:0}
-td:first-child,th:first-child{padding-left:0}
+/* Listen und Tabellen: nur Haarlinien */
+.take,.figs,.facts,.ablauf{margin:2.25rem 0 0;border-bottom:1px solid var(--haar)}
+.take li,.figs li,.ablauf li,.facts div{display:grid;gap:.1rem 1.5rem;max-width:none;padding:.85rem 0;border-top:1px solid var(--haar)}
+.take span,.figs span,.facts dd{max-width:var(--zeile)}
+.figs b{font-size:1.625rem;font-weight:720;line-height:1.15;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.facts dt{font-weight:680}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.facts dd a{padding-block:.2em} /* Tippfläche ab 24 px */
+.ablauf{counter-reset:schritt}
+.ablauf li{grid-template-columns:1.6rem minmax(0,1fr);gap:0 .5rem;counter-increment:schritt}
+.ablauf li::before{content:counter(schritt);grid-row:span 2;font-weight:720;font-variant-numeric:tabular-nums}
+.spalte ul:not([class]){margin:0;padding-left:1.15em}
+.spalte *+ul:not([class]){margin-top:1.1em}
+.spalte ul:not([class]) li+li{margin-top:.6em}
+.spalte li::marker{color:var(--tinte)}
+table{width:100%;margin:2.75rem 0 0;border-collapse:collapse;border-bottom:1px solid var(--haar);font-size:1rem;line-height:1.5}
+caption{padding-bottom:.65rem;text-align:left;font-size:1.125rem;font-weight:680}
+th,td{padding:.75rem 1.25rem .75rem 0;text-align:left;font-weight:400;vertical-align:top}
+th:last-child,td:last-child{padding-right:0}
+thead th{padding-top:.1rem;color:var(--neben)}
+tbody tr{border-top:1px solid var(--haar)}
+tbody th{font-weight:680}
+table:not(.kette) td{white-space:nowrap}
+th a{display:inline-block;line-height:1.5rem}
+mark{background:linear-gradient(var(--marker),var(--marker)) 0 60%/100% 80% no-repeat;color:inherit}
+.take+p,.figs+p,.ablauf+p,table+p{margin-top:1.75rem}
+.take+.figs{margin-top:2.75rem}
 
-/* Kennwerte: Zahlen in Mono, Zellen durch Haarlinien getrennt */
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:36px 0 0;border-top:1px solid var(--hair-strong);border-bottom:1px solid var(--hair-strong)}
-.figs div{padding:16px 18px;border-left:1px solid var(--hair)}
-.figs div:first-child{border-left:0}
-.figs b{display:block;color:var(--ink);font:600 clamp(1.5rem,3.4vw,2rem)/1.1 var(--mono);letter-spacing:-.03em}
-.figs span{display:block;margin-top:8px;color:var(--ink-2);font-size:.875rem;line-height:1.45}
-@media (max-width:560px){
-  .figs div{border-left:0;border-top:1px solid var(--hair)}
-  .figs div:first-child{border-top:0}
+.links{margin-top:1.1rem}
+.links li+li{border-top:1px solid var(--haar)}
+.spalte .links li{max-width:none} /* Weiterlesen: Linien über die ganze Spalte wie im Schluss */
+.links a{display:inline-block;padding-block:.65rem;font-weight:600;line-height:1.45}
+.hinaus{flex:none;width:.66em;height:.66em;margin-left:.3em;fill:none;stroke:currentColor;stroke-width:2.1}
+.schluss .note{margin:0}
+.spalte .note{margin-top:2.25rem;padding-top:1rem;border-top:1px solid var(--haar);color:var(--neben)}
+
+footer{margin-top:clamp(3.5rem,7vw,6rem);padding:1.1rem var(--rand) calc(1.5rem + env(safe-area-inset-bottom));color:var(--neben);font-size:.9375rem}
+footer .in{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.75rem}
+footer a{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--tinte)}
+
+/* Schmal wird jede Zeile der Kette ein Block, der Spaltenname steht davor; bei sehr großer Schrift gilt das für jede Tabelle */
+@container seite (max-width:39.99rem){
+  .kette,.kette tbody,.kette tr,.kette th,.kette td{display:block;padding:0}
+  .kette thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .kette tbody tr{padding:.85rem 0}
+  .kette tbody th{font-size:1.0625rem}
+  .kette td{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:0 1rem;margin-top:.25rem}
+  .kette td::before{content:attr(data-kopf);content:attr(data-kopf)/"";color:var(--neben)}
+}
+@container seite (max-width:21.99rem){
+  table,tbody,tr,th,td,.kette td{display:block;padding:0}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tbody tr{padding:.85rem 0}
+  td::before{display:block;content:attr(data-kopf);content:attr(data-kopf)/"";color:var(--neben)}
+}
+@container seite (max-width:21.99rem){
+  /* sehr schmal oder sehr große Schrift: lange Wörter an der Silbe trennen statt irgendwo, Adressen und Code ohne Trennstrich */
+  .spalte,.note,h1,h2{-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:12 5 5}
+  code,a[href^="mailto:"]{-webkit-hyphens:none;hyphens:none;overflow-wrap:anywhere}
+}
+@container seite (min-width:20rem){.ganz,time,a[href^="mailto:"]{white-space:nowrap}h1 .ganz{white-space:normal}}
+@container seite (min-width:30rem){
+  h1,h2{-webkit-hyphens:none;hyphens:none} /* weiche Trennstellen in Titeln nur, wo es eng ist */
+  h1 .ganz{white-space:nowrap}
+}
+@container seite (min-width:20rem){
+  code{white-space:nowrap}
+  .figs li{grid-template-columns:7.25rem minmax(0,1fr);gap:.1rem 1rem;align-items:baseline}
+}
+@container seite (min-width:40rem){
+  .take li,.facts div,.figs li{grid-template-columns:minmax(0,2fr) minmax(0,5fr);column-gap:1.5rem}
+  .ablauf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem;border:0}
+  .ablauf li{display:block;padding:.6rem 0 0}
+  .ablauf li::before{display:block;font-size:1.625rem;line-height:1.3}
+  .ablauf b,.ablauf span{display:block}
+  .kette th:first-child{width:30.8%} /* zweite Spalte in der Flucht der Listen */
+  .liste th:first-child{width:8.5rem}
+  .liste td{width:50%}
+  .liste thead th{padding-top:.75rem}
+  tbody th{white-space:nowrap}
+}
+@container seite (min-width:62rem){
+  .anfang,section,.schluss{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:baseline;column-gap:2rem}
+  .spalte{margin-top:0}
+  h2{position:sticky;top:5rem} /* Die Überschrift bleibt neben ihrem Abschnitt stehen */
+  .figs b{font-size:2rem}
+  .links{margin-top:0}
 }
 
-.note{margin:32px 0 0;padding:14px 18px;max-width:70ch;background:var(--ground-2);border:1px solid var(--hair);color:var(--ink-body);font-size:1rem}
-svg[role=img]{display:block;max-width:100%;height:auto}
+/* Seitenwechsel: Der Projektname der Startseite wird zum Titel der Fallstudie */
+.vt-agent-board{view-transition-name:agent-board}
+.vt-sicherheit{view-transition-name:agenten-sicherheit}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.28s;animation-timing-function:var(--zug)}
+::view-transition-old(agent-board),::view-transition-new(agent-board),::view-transition-old(agenten-sicherheit),::view-transition-new(agenten-sicherheit){inline-size:auto;block-size:auto} /* Schrift nicht verzerren */
 
-/* Verweise: Zeilen mit Haarlinie, Pfeil aus Linien */
-.links{display:flex;flex-direction:column;margin:40px 0 0;border-top:1px solid var(--hair-strong);max-width:70ch}
-.links a{position:relative;display:flex;align-items:center;min-height:48px;padding:6px 36px 6px 0;border-bottom:1px solid var(--hair);color:var(--ink);text-decoration:none;font-weight:500}
-.links a::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border-top:2px solid var(--copper);border-right:2px solid var(--copper);transform:translateY(-50%) rotate(45deg)}
-.links a:hover{color:var(--copper)}
-.links a:hover::after{border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  a{transition:none}
+}
+@media (prefers-contrast:more){:root{--neben:var(--tinte);--neben-gelb:var(--tinte);--haar:var(--tinte)}}
+@media (forced-colors:active){
+  .titel{border-bottom:3px solid CanvasText}
+  mark{forced-color-adjust:none;background:Mark;color:MarkText}
+}
 
-footer{border-top:1px solid var(--hair-strong);padding:20px 0 calc(22px + env(safe-area-inset-bottom));color:var(--ink-2);font:400 .75rem/1.5 var(--mono)}
-footer .in{width:var(--col);margin:0 auto;display:flex;gap:6px 24px;flex-wrap:wrap;align-items:center}
-footer a{display:inline-flex;align-items:center;min-height:44px}
-main ul:not(.take),main ol{margin:1em 0 0;padding-left:1.3em}
-main li::marker{color:var(--copper)}
-
-/* Rechtsseiten: Angaben als Kennwert-Tabelle mit Haarlinien (statt Live-Karte) */
-.facts{margin:36px 0 0;border-top:1px solid var(--hair-strong);border-bottom:1px solid var(--hair-strong)}
-.facts div{display:grid;grid-template-columns:minmax(120px,13em) 1fr;gap:4px 20px;padding:12px 0;border-top:1px solid var(--hair)}
-.facts div:first-child{border-top:0}
-.facts dt{padding-top:.2em;color:var(--ink-2);font:600 .75rem/1.4 var(--sans);font-stretch:75%;letter-spacing:.08em;text-transform:uppercase}
-.facts dd{margin:0;color:var(--ink)}
-.facts dd a{display:inline-flex;align-items:center;min-height:24px}
-.legal li{margin:6px 0}
-.legal h3{margin:36px 0 0}
-@media (max-width:520px){.facts div{grid-template-columns:1fr}}
-/* Jarvis: Ablaufdiagramm (vorher Inline-Stil, wegen CSP ohne unsafe-inline als Klasse) */
-.flow-svg{width:100%;max-width:640px;margin:1.6em 0}
+@media print{
+  html:root{--rand:0px;--zeile:34em;--neben:#333;--neben-gelb:#333;--haar:#999;background:none}
+  body{min-height:0;font-size:10.5pt;line-height:1.45}
+  .leiste,.hinaus,footer a{display:none}
+  .titel{padding:0;background:none}
+  h1{font-size:25pt}
+  h1>span:last-child{margin-top:4pt;font-size:13pt}
+  h2{font-size:15pt}
+  h3{margin-top:14pt;font-size:12pt}
+  .lede{max-width:none;font-size:12.5pt}
+  .anfang,section,.schluss{margin-top:16pt}
+  section,.schluss{padding-top:6pt}
+  .spalte{margin-top:8pt}
+  .meta,table,footer{font-size:9.5pt}
+  .take,.figs,.facts,.ablauf,table,.spalte .note{margin-top:12pt}
+  .take+p,.figs+p,.ablauf+p,table+p{margin-top:10pt}
+  .take li,.figs li,.facts div{padding:5pt 0}
+  .figs b{font-size:14pt}
+  .ablauf li::before{font-size:12pt}
+  th,td{padding-block:4pt}
+  .links li{padding:4pt 0}
+  .links a{display:inline;padding:0}
+  p{orphans:3;widows:3}
+  h2,h3,caption{break-after:avoid}
+  .take,.figs,.ablauf,table,.facts div,.schluss{break-inside:avoid}
+  th a{display:inline;line-height:inherit}
+  a[href^="http"]{text-decoration:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-weight:400;overflow-wrap:anywhere}
+  footer{margin-top:16pt;padding:6pt 0 0;border-top:1px solid var(--haar)}
+  footer .in::after{content:"stefanpaun.page"}
+}

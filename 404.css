@@ -1,40 +1,29 @@
-/* Eigenständig (kein notes.css): die 404 wird unter jedem Pfad ausgeliefert, deshalb nur absolute Adressen. Tokens wie sheet.css. */
-@font-face{font-family:"Archivo";src:url("/fonts/archivo-latin.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-@font-face{font-family:"Martian Mono";src:url("/fonts/martian-mono-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
-:root{
-  --ground:#0E1013;--ground-2:#15181D;--ink:#ECE8E1;--ink-body:#D2CDC5;--ink-2:#A8A39B;
-  --hair:rgba(236,232,225,.18);--hair-strong:rgba(236,232,225,.38);--copper:#D9773B;
-  --sans:"Archivo","Helvetica Neue",Arial,sans-serif;
-  --mono:"Martian Mono",ui-monospace,"SF Mono",Menlo,monospace;
-  --gutter:max(22px,env(safe-area-inset-left));
-  --col:min(56rem,100% - 2*var(--gutter));
+/* 404, baut auf notes.css auf. Dieselbe Idee wie die Schleuse-Zeile der Startseite: links steht etwas Harmloses,
+   dann lange nichts, und erst unter dem Marker ganz rechts wird sichtbar, was wirklich da steht. */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+main{--zieh:var(--tinte);--ziehschrift:var(--marker);flex:1;padding-bottom:clamp(2rem,5vw,4rem);background:var(--marker)}
+h1{max-width:none;padding:clamp(1.25rem,4.5vw,4.5rem) var(--rand) clamp(1.25rem,3vw,2.75rem);font-size:min(clamp(2.75rem,1.9rem + 7vw,8.25rem),14.5vw);line-height:.96}
+.zeile{display:flex;align-items:flex-end;justify-content:space-between;gap:1.5rem;padding:1rem var(--rand) 1.15rem;border-block:3px solid var(--tinte);background:var(--papier)}
+.zeile p{flex:none;margin:0}
+dl{min-width:0;margin:0}
+dt{color:var(--neben);font-size:1rem;line-height:1.5}
+dd,mark{font:500 clamp(1.0625rem,.9rem + .8vw,1.625rem)/1.5 var(--mono)}
+dd{margin:0;overflow-wrap:anywhere}
+mark{display:block;padding-inline:.45em;background:var(--marker)}
+.hilfe{padding:clamp(1.5rem,3.5vw,3rem) var(--rand) 0}
+.hilfe p{max-width:28em;margin:0;font-size:clamp(1.1875rem,1.08rem + .5vw,1.5rem);line-height:1.42;font-weight:500}
+.hilfe .aktionen{display:flex;flex-wrap:wrap;gap:.75rem;max-width:none;margin-top:1.6rem;font-size:1.0625rem}
+.knopf{display:inline-flex;align-items:center;min-height:3rem;padding:.5rem 1.2rem;border:3px solid var(--tinte);background:none;font-weight:640;line-height:1.15;text-decoration:none;transition:background-color .16s var(--zug),color .16s var(--zug)}
+.voll{background:var(--tinte);color:var(--papier)}
+@media (hover:hover){.knopf:hover{background:var(--zieh);color:var(--ziehschrift)}}
+footer{margin:0}
+@media (prefers-reduced-motion:no-preference){
+  mark{animation:zeigen .32s var(--zug) .5s backwards}
 }
-*{box-sizing:border-box}
-html{background:var(--ground);-webkit-text-size-adjust:100%;scrollbar-color:#3B3F46 var(--ground);scrollbar-width:thin}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink-body);font:400 1.0625rem/1.65 var(--sans);-webkit-font-smoothing:antialiased}
-::selection{background:var(--copper);color:var(--ground)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.nav{background:var(--copper);color:var(--ground);border-bottom:1px solid var(--ground)}
-.nav .in{width:var(--col);margin:0 auto;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px}
-.nav .id{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;padding:8px 0;font:500 .75rem/1.4 var(--mono);letter-spacing:.02em;text-transform:uppercase}
-.nav .id b{font:800 1.15rem/1 var(--sans);font-stretch:125%;text-transform:none}
-.nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--ground);font:500 .75rem/1.2 var(--mono);letter-spacing:.02em;text-transform:uppercase;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
-.nav a:hover{text-decoration-thickness:2px}
-.nav :focus-visible{outline-color:var(--ground)}
-main{flex:1;width:var(--col);margin:0 auto;padding:clamp(40px,8vw,88px) 0 64px}
-h1{margin:0;max-width:16ch;font:700 clamp(2.2rem,6vw,3.75rem)/1.06 var(--sans);font-stretch:112%;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
-p.t{margin:20px 0 0;max-width:62ch;text-wrap:pretty}
-.trace{display:block;width:100%;max-width:640px;height:auto;margin:36px 0 0}
-table{width:100%;max-width:640px;margin:28px 0 0;border-collapse:collapse;border-top:1px solid var(--hair-strong);border-bottom:1px solid var(--hair-strong)}
-th{padding:8px 12px 8px 0;text-align:left;color:var(--ink-2);font:600 .75rem/1.2 var(--sans);font-stretch:75%;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--hair-strong)}
-td{padding:9px 12px 9px 0;border-bottom:1px solid var(--hair);font:400 .78rem/1.5 var(--mono);color:var(--ink);vertical-align:top;overflow-wrap:anywhere}
-tr:last-child td{border-bottom:0}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;font:500 .8rem/1 var(--mono);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;border:1px solid var(--copper)}
-.btn-p{background:var(--copper);color:var(--ground)}
-.btn-p:hover{background:var(--ink);border-color:var(--ink)}
-.btn-s{color:var(--ink);border-color:var(--hair-strong)}
-.btn-s:hover{border-color:var(--copper);color:var(--copper)}
-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;border-top:1px solid var(--hair-strong);padding:20px max(var(--gutter),calc((100% - 56rem)/2));color:var(--ink-2);font:400 .75rem/1.5 var(--mono)}
-footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--copper);text-underline-offset:.22em}
-footer a:hover{color:var(--ink)}
+@keyframes zeigen{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media (forced-colors:active){.knopf{border-color:LinkText}}
+@media print{
+  body{min-height:0}
+  main{background:none}
+  .aktionen{display:none!important}
+}
