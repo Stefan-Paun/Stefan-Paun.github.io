@@ -21,6 +21,14 @@
 //      Stelle zeigt genau die Zahl aus zahlen.json (DE 4.400, EN 4,400), data-zahl="projekt.version"
 //      die Release-Version; jedes Projekt steht markiert auf beiden Startseiten, und kein
 //      "über N Tests" steht unmarkiert im Text. Neu messen: node tools/zahlen.mjs
+//      Kennwerte ohne Tests (Abschnitt "fakten" in zahlen.json, z. B. data-zahl="stackworks.raetsel"):
+//      eine Zahl muss genau so dastehen (als Ziffern oder als Zahlwort bis zwölf), ein Datum steht in
+//      einem <time> mit genau diesem datetime. Das gilt auf allen Seiten, nicht nur auf den Startseiten.
+//      Ein Feld "<name>-anzeige" (z. B. fragen-anzeige 1500 zu fragen 1529, für "über 1.500") muss echt
+//      kleiner sein als "<name>". Unmarkiert gemeldet werden "über N Tests/Fragen" und "N PRs"; was in
+//      <s> steht (durchgestrichene alte Angaben in den Errata), zählt nicht.
+//   9. Strukturierte Daten: Jeder ld+json-Block ist gültiges JSON. Jede indexierbare Unterseite mit
+//      og:type article hat genau einen TechArticle, der zu <h1>, Sprache, canonical und Stand passt.
 //
 // Nur Entwicklungswerkzeug: Die Seite selbst lädt nichts aus tools/.
 
@@ -300,7 +308,38 @@ export function pruefe(wurzel) {
   // 8. Zahlen-Abgleich mit tools/zahlen.json
   funde.push(...pruefeZahlen(wurzel, seiten));
 
+  // 9. Strukturierte Daten
+  for (const [datei, seite] of seiten) for (const text of pruefeArtikel(seite.html)) fund(datei, 0, text);
+
   return { funde, seiten: seiten.size, dateien: dateiListe.length };
+}
+
+// Strukturierte Daten einer Seite: gültiges JSON, und auf Artikelseiten ein TechArticle, der zur Seite passt.
+export function pruefeArtikel(html) {
+  const funde = [], artikel = [];
+  for (const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+    let daten;
+    try { daten = JSON.parse(m[1]); } catch (e) { funde.push(`ld+json ist kein gültiges JSON (${e.message})`); continue; }
+    if (!daten || typeof daten !== 'object' || !/^https?:\/\/schema\.org\/?$/.test(daten['@context'] ?? '')) { funde.push('ld+json ohne "@context": "https://schema.org"'); continue; }
+    artikel.push(...(daten['@graph'] ?? [daten]).filter((k) => k?.['@type'] === 'TechArticle'));
+  }
+  const sauber = ohneCode(html);
+  const wert = (muster) => sauber.match(muster)?.[1];
+  const erwartet = /property="og:type" content="article"/.test(sauber) && !/name="robots"[^>]*noindex/.test(sauber);
+  if (artikel.length !== (erwartet ? 1 : 0)) { funde.push(`${artikel.length} TechArticle im JSON-LD, erwartet ${erwartet ? 1 : 0}`); return funde; }
+  if (!erwartet) return funde;
+  const text = (s) => s.replace(/<[^>]*>/g, '').replace(/&shy;/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const [a] = artikel;
+  const titel = text((wert(/<h1\b[^>]*>([\s\S]*?)<\/h1>/) ?? '').replace(/<span>[^<]*<\/span>\s*$/, '')).replace(/\.$/, '');
+  if (a.headline !== titel) funde.push(`headline "${a.headline}" passt nicht zur <h1> "${titel}"`);
+  if (a.mainEntityOfPage !== wert(/<link rel="canonical" href="([^"]+)"/)) funde.push(`mainEntityOfPage ${a.mainEntityOfPage} ist nicht die canonical`);
+  if (String(a.inLanguage).split('-')[0] !== wert(/<html\b[^>]*\blang="([a-z]+)/)) funde.push(`inLanguage "${a.inLanguage}" passt nicht zu <html lang>`);
+  if (a.author?.name !== 'Stefan Paun') funde.push('TechArticle ohne author Stefan Paun');
+  if (!/^\d{4}-\d\d-\d\d$/.test(a.datePublished ?? '')) funde.push('TechArticle ohne datePublished');
+  const stand = wert(/(?:Stand|[Aa]s of) <time datetime="([^"]+)"/);
+  if (a.dateModified !== stand) funde.push(`dateModified ${a.dateModified ?? '(fehlt)'} passt nicht zum Stand ${stand ?? '(keiner)'} auf der Seite`);
+  if (a.dateModified && a.dateModified < a.datePublished) funde.push('dateModified liegt vor datePublished');
+  return funde;
 }
 
 // Inhalt eines Elements ab Index (nach dem Start-Tag) bis zum passenden End-Tag, ohne Tags.
@@ -317,7 +356,26 @@ function elementText(sauber, name, ab) {
 
 const sichtbar = (stueck) => stueck.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
 export const formatiere = (zahl, sprache) => String(zahl).replace(/\B(?=(\d{3})+(?!\d))/g, sprache === 'en' ? ',' : '.');
-const UNMARKIERT = /(?<![\w])(über|over)\s+\d[\d.,]*\s+(automatische\s+|automated\s+)?tests\b/gi;
+const ZAHLWORT = {
+  de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'],
+  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+};
+// Prüft einen Kennwert aus "fakten" gegen den sichtbaren Text bzw. das datetime eines <time>.
+export function pruefeFakt(wert, text, sprache, tag, datetime) {
+  if (typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert)) {
+    if (tag !== 'time') return `ein Datum gehört in ein <time datetime="${wert}">`;
+    return datetime === wert ? null : `Datum ${datetime || '(kein datetime)'} passt nicht, laut zahlen.json ${wert}`;
+  }
+  if (Number.isInteger(wert)) {
+    const ziffern = text.match(/\d+(?:[.,]\d+)*/g) ?? [];
+    if (ziffern.length === 1 && ziffern[0] === formatiere(wert, sprache)) return null;
+    const wort = (ZAHLWORT[sprache] ?? ZAHLWORT.de)[wert];
+    if (!ziffern.length && wort && text.toLowerCase() === wort) return null;
+    return `"${text}" passt nicht, laut zahlen.json ${formatiere(wert, sprache)}`;
+  }
+  return `Wert ${JSON.stringify(wert)} in zahlen.json ist weder Zahl noch Datum`;
+}
+const UNMARKIERT = /(?<![\w])(?:(?:über|over)\s+\d[\d.,]*\s+(?:automatische\s+|automated\s+)?(?:tests|fragen|questions)\b|\d+\s+(?:gemergten?\s+|merged\s+|echten?\s+|real\s+|vergiftete\s+|poisoned\s+)?PRs\b)/gi;
 
 // Prüft die mit data-zahl markierten Stellen gegen tools/zahlen.json. seiten: Map wie in pruefe()
 // (fehlt sie, werden alle HTML-Dateien gelesen). Gibt die Funde als Textzeilen zurück.
@@ -339,6 +397,14 @@ export function pruefeZahlen(wurzel, seiten = null) {
     else if (!(e.anzeige < e.tests)) fund('tools/zahlen.json', 0, `${id}: anzeige ${e.anzeige} ist nicht kleiner als ${e.tests} ("über" wäre falsch)`);
     if (e.fehlgeschlagen) fund('tools/zahlen.json', 0, `${id}: ${e.fehlgeschlagen} rote Tests beim Messen, Zahl so nicht zeigen`);
   }
+  for (const [id, f] of Object.entries(daten?.fakten ?? {})) {
+    for (const [feld, wert] of Object.entries(f)) {
+      if (!feld.endsWith('-anzeige')) continue;
+      const basis = f[feld.slice(0, -'-anzeige'.length)];
+      if (!Number.isInteger(wert) || !Number.isInteger(basis)) fund('tools/zahlen.json', 0, `${id}.${feld}: Zahl oder Grundwert fehlt`);
+      else if (!(wert < basis)) fund('tools/zahlen.json', 0, `${id}.${feld}: ${wert} ist nicht kleiner als ${basis} ("über" wäre falsch)`);
+    }
+  }
 
   const gefunden = new Map(); // datei -> Set der Projekt-ids
   for (const [datei, seite] of seiten) {
@@ -353,6 +419,14 @@ export function pruefeZahlen(wurzel, seiten = null) {
       rest = rest.slice(0, m.index) + rest.slice(m.index, ende).replace(/[^\n]/g, ' ') + rest.slice(ende);
       const text = sichtbar(roh);
       const [id, feld] = m[2].split('.');
+      if (feld !== 'tests' && feld !== 'version') {
+        const fakt = daten.fakten?.[id];
+        if (!fakt || !(feld in fakt)) { fund(datei, zeile, `data-zahl="${m[2]}": Kennwert fehlt in tools/zahlen.json (fakten.${id}.${feld}; node tools/zahlen.mjs --fakten)`); continue; }
+        const datetime = m[0].match(/\bdatetime="([^"]*)"/)?.[1] ?? '';
+        const fehler = pruefeFakt(fakt[feld], text, sprache, m[1].toLowerCase(), datetime);
+        if (fehler) fund(datei, zeile, `${m[2]}: ${fehler}`);
+        continue;
+      }
       const e = projekte[id];
       if (!e) { fund(datei, zeile, `data-zahl="${m[2]}": Projekt ${id} fehlt in tools/zahlen.json`); continue; }
       if (!gefunden.has(datei)) gefunden.set(datei, new Set());
@@ -366,7 +440,8 @@ export function pruefeZahlen(wurzel, seiten = null) {
         else if (!new RegExp(`(^|[^\\w.])${e.release.replace(/\./g, '\\.')}($|[^\\w.])`).test(text)) fund(datei, zeile, `${id}: Version "${text}" passt nicht, aktuelles Release ist ${e.release}`);
       } else fund(datei, zeile, `data-zahl="${m[2]}": unbekanntes Feld (tests oder version)`);
     }
-    if (daten) for (const u of sichtbar(rest.replace(/<[^>]*>/g, (t) => t.replace(/[^\n]/g, ' '))).matchAll(UNMARKIERT)) {
+    const ohneAlt = rest.replace(/<s\b[^>]*>[\s\S]*?<\/s\s*>/gi, (t) => t.replace(/[^\n]/g, ' '));
+    if (daten) for (const u of sichtbar(ohneAlt.replace(/<[^>]*>/g, (t) => t.replace(/[^\n]/g, ' '))).matchAll(UNMARKIERT)) {
       fund(datei, 0, `"${u[0]}" steht ohne data-zahl im Text, wird beim Zahlen-Abgleich nicht geprüft`);
     }
   }

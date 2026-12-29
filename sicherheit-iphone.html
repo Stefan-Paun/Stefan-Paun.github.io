@@ -7,71 +7,118 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPhone auf Spyware prüfen · Stefan Paun</title>
 <meta name="description" content="Wie ich mein eigenes iPhone mit dem Mobile Verification Toolkit auf bekannte Spyware-Spuren geprüft habe: Vorgehen, Ergebnis und Grenzen.">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="canonical" href="https://stefanpaun.page/sicherheit-iphone.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Wie ich mein iPhone auf Spyware geprüft habe">
 <meta property="og:description" content="Vorgehen, Ergebnis und Grenzen eines Abgleichs mit dem Mobile Verification Toolkit.">
 <meta property="og:url" content="https://stefanpaun.page/sicherheit-iphone.html">
-<meta property="og:image" content="https://stefanpaun.page/img/vorschau.png">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-de.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Datenblatt SP-17: Stefan Paun, 17, Wien. Ich baue KI-Agents und lerne Cybersecurity. Daneben ein Chip mit elf Pins, einer pro Projekt.">
+<meta property="og:image:alt" content="Stefan Paun: Ich baue KI-Agents. Und ich greife sie an.">
 <meta property="og:site_name" content="Stefan Paun">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-de.png">
+<meta name="twitter:image:alt" content="Stefan Paun: Ich baue KI-Agents. Und ich greife sie an.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Wie ich mein iPhone auf Spyware geprüft habe","description":"Wie ich mein eigenes iPhone mit dem Mobile Verification Toolkit auf bekannte Spyware-Spuren geprüft habe: Vorgehen, Ergebnis und Grenzen.","datePublished":"2026-10-30","inLanguage":"de-AT","url":"https://stefanpaun.page/sicherheit-iphone.html","mainEntityOfPage":"https://stefanpaun.page/sicherheit-iphone.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-de.png"}</script>
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span>Sicherheit: iPhone-Check</span><span>Application Note AN-05</span></p>
-  <nav class="links2" aria-label="Seitennavigation"><a class="back" href="index.html#p-security">← Datenblatt SP-17</a></nav>
-</div></header>
+<header class="leiste">
+  <a class="name" href="index.html" aria-label="Stefan Paun, zurück zur Startseite">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Seitenbereiche"><ul><li><a href="index.html#projekte">Projekte</a></li><li><a href="index.html#ueber">Über mich</a></li><li><a href="index.html#kontakt">Kontakt</a></li></ul></nav>
+  </div>
+</header>
 
 <main>
   <article>
-    <h1>Wie ich mein iPhone auf Spyware geprüft habe. <span>Vorgehen, Ergebnis, Grenzen.</span></h1>
-    <p class="meta">Geprüft am <time datetime="2026-10-28">28. Oktober 2026</time> · eigenes Gerät, per USB vom Mac aus</p>
-    <p class="lede">Ich wollte wissen, wie man ein Handy auf staatliche Spyware wie Pegasus oder Predator untersucht. Also habe ich es an meinem eigenen iPhone ausprobiert, mit den Werkzeugen, die auch Forschende verwenden.</p>
-
-    <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
-      <li><b>Werkzeug:</b> das Mobile Verification Toolkit (MVT) von Amnesty International und die öffentlichen Indikatoren für bekannte Spyware.</li>
-      <li><b>Ergebnis:</b> keine Treffer. Ein paar Auffälligkeiten habe ich einzeln nachgeprüft, alle waren Fehlalarme.</li>
-      <li><b>Grenze:</b> Das ist ein Abgleich mit bekannten Mustern. Neue oder unbekannte Spyware findet so ein Test nicht.</li>
-    </ul>
-
-    <h2>Was ich untersucht habe</h2>
-    <p>Absturzberichte und ein Diagnosepaket des Systems, beides per USB ausgelesen. Dazu einen achtminütigen Mitschnitt des Netzwerkverkehrs, damit ich sehe, mit welchen Servern das Handy spricht. Außerdem habe ich nachgesehen, ob Konfigurationsprofile installiert sind, ob der Entwicklermodus an ist und ob alle Apps aus dem App Store signiert sind.</p>
-
-    <div class="figs">
-      <div><b>6.630</b><span>öffentliche Indikatoren abgeglichen (83 Prozessnamen, 6.547 Domains)</span></div>
-      <div><b>712</b><span>Absturzberichte durchsucht</span></div>
-      <div><b>77</b><span>Server im Netzwerk-Mitschnitt, 0 Treffer</span></div>
+    <div class="titel">
+      <h1>Wie ich mein iPhone auf Spyware geprüft habe. <span>Vorgehen, Ergebnis, Grenzen.</span></h1>
     </div>
 
-    <h2>Ein Umweg, den ich gehen musste</h2>
-    <p>Die Version von MVT, die ich hatte, wertet das Diagnosepaket nicht mehr forensisch aus, sie zeigt nur noch Informationen an. Ich habe die Indikatoren deshalb selbst gegen die Dateien abgeglichen. Den Netzwerk-Mitschnitt konnte das Standardwerkzeug nicht lesen, also habe ich die Servernamen mit einem kleinen eigenen Parser herausgezogen.</p>
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Geprüft am <time datetime="2026-10-28">28. Oktober 2026</time></li>
+        <li>Eigenes Gerät, per USB vom Mac aus</li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">Ich wollte wissen, wie man ein Handy auf staatliche Spyware wie Pegasus oder Predator untersucht. Also habe ich es an meinem eigenen iPhone ausprobiert, mit den Werkzeugen, die auch Forschende verwenden.</p>
 
-    <h2>Die Fehlalarme</h2>
-    <p>Ein paar Treffer sahen zuerst verdächtig aus. Bei genauerem Hinsehen waren es normale Systemprozesse von Apple an ihrem üblichen Ort, zufällig passende Zeichenfolgen in Datenmüll oder Einträge aus Apples eigenen Texttabellen. Genau dafür ist das Nachprüfen da: Ein Treffer ist ein Hinweis, kein Beweis.</p>
+        <ul class="take" role="list" aria-label="Das Wichtigste in drei Punkten">
+          <li><b>Werkzeug:</b> <span>die öffentlichen Indikatoren für bekannte Spyware, die das Mobile Verification Toolkit (MVT) von Amnesty International verwendet. Abgeglichen habe ich sie größtenteils selbst, ohne Backup.</span></li>
+          <li><b>Ergebnis:</b> <span>keine Treffer. Ein paar Auffälligkeiten habe ich einzeln nachgeprüft, alle waren Fehlalarme.</span></li>
+          <li><b>Grenze:</b> <span>Das ist ein Abgleich mit bekannten Mustern. Neue oder unbekannte Spyware findet so ein Test nicht.</span></li>
+        </ul>
+      </div>
+    </div>
 
-    <h2>Was der Test nicht kann</h2>
-    <p>MVT erkennt nur, was schon bekannt und beschrieben ist. Hochentwickelte Spyware kann Spuren löschen, und ein vollständiges Backup habe ich mangels Speicherplatz nicht ausgewertet. Das Ergebnis heißt also: keine bekannten Spuren gefunden. Es heißt nicht: Das Handy ist garantiert sauber.</p>
+    <section>
+      <h2>Was ich untersucht habe</h2>
+      <div class="spalte">
+        <p>Absturzberichte und ein Diagnosepaket des Systems, beides per USB ausgelesen. Dazu einen achtminütigen Mitschnitt des Netzwerkverkehrs, damit ich sehe, mit welchen Servern das Handy spricht. Außerdem habe ich nachgesehen, ob Konfigurationsprofile installiert sind, ob der Entwicklermodus an ist und ob alle Apps aus dem App Store signiert sind.</p>
 
-    <h2>Was ich daraus mitnehme</h2>
-    <p>Sicherheit ist zum größten Teil Nachprüfen und sauberes Formulieren. Die ehrliche Aussage ist schwächer als <q>alles sauber</q>, aber sie stimmt. Seitdem prüfe ich auch bei meinen eigenen Projekten zuerst, was ich wirklich belegen kann.</p>
+        <ul class="figs" role="list">
+          <li><b>6.630</b> <span>öffentliche Indikatoren abgeglichen (83 Prozessnamen, 6.547 Domains)</span></li>
+          <li><b>712</b> <span>Absturzberichte durchsucht</span></li>
+          <li><b>77</b> <span>Server im Netzwerk-Mitschnitt, 0 Treffer</span></li>
+        </ul>
+      </div>
+    </section>
 
-    <p class="note">Ich nenne hier bewusst keine Details zu meinen Apps oder Einstellungen. Wer selbst prüfen will, findet MVT und die Anleitung öffentlich.</p>
-    <div class="links">
-      <a href="https://docs.mvt.re/" target="_blank" rel="noopener">MVT-Dokumentation<span class="sr-only"> (neuer Tab)</span></a>
-      <a href="https://github.com/AmnestyTech/investigations" target="_blank" rel="noopener">Öffentliche Indikatoren von Amnesty Tech<span class="sr-only"> (neuer Tab)</span></a>
+    <section>
+      <h2>Ein Umweg, den ich gehen musste</h2>
+      <div class="spalte">
+        <p>Die Version von MVT, die ich hatte, wertet das Diagnosepaket nicht mehr forensisch aus, sie zeigt nur noch Informationen an. Ich habe die Indikatoren deshalb selbst gegen die Dateien abgeglichen. Den Netzwerk-Mitschnitt konnte das Standardwerkzeug nicht lesen, also habe ich die Servernamen mit einem kleinen eigenen Parser herausgezogen.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Die Fehlalarme</h2>
+      <div class="spalte">
+        <p>Ein paar Treffer sahen zuerst verdächtig aus. Bei genauerem Hinsehen waren es normale Systemprozesse von Apple an ihrem üblichen Ort, zufällig passende Zeichenfolgen in Datenmüll oder Einträge aus Apples eigenen Texttabellen. Genau dafür ist das Nachprüfen da: Ein Treffer ist ein Hinweis, kein Beweis.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Was der Test nicht kann</h2>
+      <div class="spalte">
+        <p>MVT erkennt nur, was schon bekannt und beschrieben ist. Hochentwickelte Spyware kann Spuren löschen, und ein vollständiges Backup, das MVT ebenfalls auswerten kann, habe ich mangels Speicherplatz nicht ausgewertet. Meinen kleinen Parser für den Mitschnitt habe ich nicht veröffentlicht; die Prüfung lässt sich also nicht eins zu eins nachmachen. Das Ergebnis heißt also: keine bekannten Spuren gefunden. Es heißt nicht: Das Handy ist garantiert sauber.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Was ich daraus mitnehme</h2>
+      <div class="spalte">
+        <p>Sicherheit ist zum größten Teil Nachprüfen und sauberes Formulieren. Die ehrliche Aussage ist schwächer als <q>alles sauber</q>, aber sie stimmt. Seitdem prüfe ich auch bei meinen eigenen Projekten zuerst, was ich wirklich belegen kann.</p>
+      </div>
+    </section>
+
+    <div class="schluss">
+      <p class="note">Ich nenne hier bewusst keine Details zu meinen Apps oder Einstellungen. Wer selbst prüfen will, findet MVT und die Anleitung öffentlich.</p>
+      <ul class="links" role="list">
+        <li><a href="https://docs.mvt.re/" target="_blank" rel="noopener">MVT-Dokumentation<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (neuer Tab)</span></a></li>
+        <li><a href="https://github.com/AmnestyTech/investigations" target="_blank" rel="noopener">Öffentliche Indikatoren von Amnesty Tech<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (neuer Tab)</span></a></li>
+      </ul>
     </div>
   </article>
+
+  <section id="weiter">
+    <h2>Weiterlesen</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="sicherheit-agenten.html">Fallstudie: Drei Schranken für KI-Agents</a></li>
+        <li><a href="notizen-tests.html">Was mir Tests beigebracht haben</a></li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer><div class="in"><span>© 2026 Stefan Paun</span><a href="index.html">Zur Startseite</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>

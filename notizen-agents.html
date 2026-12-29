@@ -7,81 +7,138 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wie ich mit Claude-Code-Agents baue · Stefan Paun</title>
 <meta name="description" content="Meine Arbeitsweise mit Claude-Code-Agents: Plan, parallele Worktrees, lokale Tests, Nachtschicht mit Draft-PRs, eigene Prüfung und was schiefging.">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="canonical" href="https://stefanpaun.page/notizen-agents.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Wie ich mit Claude-Code-Agents baue">
 <meta property="og:description" content="Meine Arbeitsweise mit Claude-Code-Agents: Plan, parallele Worktrees, lokale Tests, Nachtschicht mit Draft-PRs, eigene Prüfung und was schiefging.">
 <meta property="og:url" content="https://stefanpaun.page/notizen-agents.html">
-<meta property="og:image" content="https://stefanpaun.page/img/vorschau.png">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-de.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Datenblatt SP-17: Stefan Paun, 17, Wien. Ich baue KI-Agents und lerne Cybersecurity. Daneben ein Chip mit elf Pins, einer pro Projekt.">
+<meta property="og:image:alt" content="Stefan Paun: Ich baue KI-Agents. Und ich greife sie an.">
 <meta property="og:site_name" content="Stefan Paun">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-de.png">
+<meta name="twitter:image:alt" content="Stefan Paun: Ich baue KI-Agents. Und ich greife sie an.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Wie ich mit Claude-Code-Agents baue","description":"Meine Arbeitsweise mit Claude-Code-Agents: Plan, parallele Worktrees, lokale Tests, Nachtschicht mit Draft-PRs, eigene Prüfung und was schiefging.","datePublished":"2026-10-30","dateModified":"2026-12-27","inLanguage":"de-AT","url":"https://stefanpaun.page/notizen-agents.html","mainEntityOfPage":"https://stefanpaun.page/notizen-agents.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-de.png"}</script>
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span>Notiz: Arbeiten mit Agents</span><span>Application Note AN-03</span></p>
-  <nav class="links2" aria-label="Seitennavigation"><a class="back" href="index.html#notizen">← Datenblatt SP-17</a></nav>
-</div></header>
+<header class="leiste">
+  <a class="name" href="index.html" aria-label="Stefan Paun, zurück zur Startseite">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Seitenbereiche"><ul><li><a href="index.html#projekte">Projekte</a></li><li><a href="index.html#ueber">Über mich</a></li><li><a href="index.html#kontakt">Kontakt</a></li></ul></nav>
+  </div>
+</header>
 
 <main>
   <article>
-    <h1>Wie ich mit Claude-Code-Agents baue. <span>Arbeitsweise und Fehler.</span></h1>
-    <p class="meta">Notiz · Stand <time datetime="2026-11-16">16. November 2026</time></p>
-    <p class="lede">Ich schreibe meinen Code nicht mehr allein. Claude-Code-Agents bauen mit, ich plane und prüfe. Hier steht, wie das bei mir abläuft und wo es schiefging.</p>
-
-    <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
-      <li><b>Ablauf:</b> erst ein Plan, dann Agents parallel in getrennten Arbeitskopien, Tests lokal.</li>
-      <li><b>Regel:</b> Ich prüfe und merge selbst. Auch die nächtliche Routine öffnet nur Draft-PRs.</li>
-      <li><b>Lehre:</b> Agents machen sich gegenseitig Ärger, wenn sie dieselben Dateien anfassen. Klare Zuständigkeiten helfen.</li>
-    </ul>
-
-    <h2>Der Ablauf</h2>
-    <p>Für größere Funktionen nutze ich vier Phasen. Zuerst sammeln parallel zwei Agents Ideen aus verschiedenen Blickwinkeln, und zwei prüfen, was technisch geht. Dann wähle ich aus: keine neuen Konten, keine neuen Kosten, jede Funktion in einer eigenen neuen Datei. Danach bauen Agents, und nur ich ändere die gemeinsamen Dateien. Am Ende testen und reparieren weitere Agents, jeder nur in seinen Dateien. Fehler in fremden Dateien melden sie, sie reparieren sie nicht.</p>
-
-    <h2>Parallel, aber getrennt</h2>
-    <p>Jeder Agent arbeitet in einem eigenen Git-Worktree. Das ist eine zweite Arbeitskopie desselben Projekts auf einem eigenen Branch. So stören sich Agents nicht gegenseitig. Vorher mache ich eine Sicherung des Projekts. Und ich füge nie alles pauschal hinzu, sondern Dateien einzeln.</p>
-
-    <h2>Tests laufen lokal</h2>
-    <p>Bei Jarvis ist das Repo privat, und die Cloud-Minuten sind begrenzt. Deshalb laufen die Tests bei mir lokal. Nach jedem Lauf prüfe ich, ob Tests echte Daten verändert haben. Warum, steht in der <a href="notizen-tests.html">Notiz über Tests</a>.</p>
-
-    <h2>Nachtschicht</h2>
-    <p>Fünf Routinen laufen nachts in der Cloud, sonntags nicht: für Jarvis, Agent-Board, ein privates Lernspiel, den Prüfstand und einige kleinere Projekte. Jede nimmt ein offenes Issue mit einem bestimmten Label (oder ein Bündel kleiner Issues), baut auf einem eigenen Branch, testet, lässt einen zweiten Agent prüfen und öffnet einen Draft-PR. Gibt es kein Issue, passiert nichts. Die Routine darf pushen und Drafts öffnen. Mergen darf sie nicht.</p>
-
-    <div class="figs">
-      <div><b>5</b><span>Nachtschicht-Routinen, Sonntag frei</span></div>
-      <div><b>0</b><span>Merges durch die Routinen, das entscheide ich</span></div>
-      <div><b>3.600+</b><span>Tests bei Jarvis</span></div>
+    <div class="titel">
+      <h1>Wie ich mit <span class="ganz">Claude-Code-Agents</span> baue. <span>Arbeitsweise und Fehler.</span></h1>
     </div>
 
-    <h2>Ich prüfe und merge selbst</h2>
-    <p>Jeder PR geht durch meine Hände. Ich schaue nach, ob die Tests grün sind und ob der Diff zur Aufgabe passt. Das klingt langsam, ist aber der Teil, bei dem ich am meisten lerne.</p>
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Notiz</li>
+        <li>Stand <time datetime="2026-12-27">27. Dezember 2026</time></li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">Ich schreibe meinen Code nicht mehr allein. Claude-Code-Agents bauen mit, ich plane und prüfe. Hier steht, wie das bei mir abläuft und wo es schiefging.</p>
 
-    <h2>Wächter-Hooks vor Commit und Push</h2>
-    <p>Ich habe mir ein eigenes Claude-Code-Plugin gebaut. Vor jedem Commit durchsucht es den Diff nach Schlüsseln, privaten Mail-Adressen und Telefonnummern. Bei öffentlichen Repos blockiert es dann, bei privaten fragt es nach. Vor einem Push blockiert es bestimmte Branches in öffentlichen Repos und fragt bei Jarvis immer nach. Das habe ich mit Fake-Daten live getestet. Es ersetzt kein Nachdenken, fängt aber Flüchtigkeitsfehler.</p>
+        <ul class="take" role="list" aria-label="Das Wichtigste in drei Punkten">
+          <li><b>Ablauf:</b> <span>erst ein Plan, dann Agents parallel in getrennten Arbeitskopien, Tests lokal.</span></li>
+          <li><b>Regel:</b> <span>Gemergt wird nur, was ich freigebe. Auch die nächtlichen Routinen öffnen nur Draft-PRs.</span></li>
+          <li><b>Lehre:</b> <span>Agents machen sich gegenseitig Ärger, wenn sie dieselben Dateien anfassen. Klare Zuständigkeiten helfen.</span></li>
+        </ul>
+      </div>
+    </div>
 
-    <h2>Was schiefging</h2>
-    <ul>
-      <li><b>Test-Runner umgangen:</b> Ein Agent hat die Tests über ein eigenes Skript gestartet. Dabei galt mein Datenschutz nicht, und echte Dateien wurden überschrieben. Das ist zweimal passiert. Seitdem steht die Regel in der Projektanleitung.</li>
-      <li><b>Parallele Sitzungen:</b> Eine zweite Claude-Sitzung hat bei Agent-Board mitten in der Arbeit den Branch des Hauptordners gewechselt. Seitdem prüfe ich direkt vor dem Commit, auf welchem Branch ich bin.</li>
-      <li><b>Falsche Autor-Adresse:</b> In einer frühen Fassung von Agent-Board steckte eine private Mail-Adresse in der Git-Historie. Ich habe die Historie neu aufgesetzt, bevor das Repo öffentlich wurde. Ein Web-Merge hat sie später noch einmal eingeschleppt, deshalb habe ich das Repo neu angelegt. Seitdem gilt eine feste Noreply-Adresse, und der Wächter prüft sie.</li>
-      <li><b>Zu viel Automatik:</b> Ein Sicherheits-Plugin hat in drei Tagen 222 Prüfungen gemacht und nie etwas gefunden. Ich habe es abgeschaltet.</li>
-    </ul>
+    <section>
+      <h2>Der Ablauf</h2>
+      <div class="spalte">
+        <p>Für größere Funktionen nutze ich vier Phasen. Zuerst sammeln parallel zwei Agents Ideen aus verschiedenen Blickwinkeln, und zwei prüfen, was technisch geht. Dann wähle ich aus: keine neuen Konten, keine neuen Kosten, jede Funktion in einer eigenen neuen Datei. Danach bauen Agents, und nur ich ändere die gemeinsamen Dateien. Am Ende testen und reparieren weitere Agents, jeder nur in seinen Dateien. Fehler in fremden Dateien melden sie, sie reparieren sie nicht.</p>
+      </div>
+    </section>
 
-    <h2>Was ich daraus mitnehme</h2>
-    <p>Agents sparen Zeit, aber sie sparen keine Verantwortung. Gute Regeln stehen in der Projektanleitung und in Hooks, nicht in meinem Kopf. Und jedes Mal, wenn etwas schiefgeht, baue ich eine Sperre dafür.</p>
+    <section>
+      <h2>Parallel, aber getrennt</h2>
+      <div class="spalte">
+        <p>Jeder Agent arbeitet in einem eigenen Git-Worktree. Das ist eine zweite Arbeitskopie desselben Projekts auf einem eigenen Branch. So stören sich Agents nicht gegenseitig. Vorher mache ich eine Sicherung des Projekts. Und ich füge nie alles pauschal hinzu, sondern Dateien einzeln.</p>
+      </div>
+    </section>
 
-    <p class="note">Gebaut mit Claude Code, und das schreibe ich bewusst dazu. Von Jarvis nenne ich keine Details zu persönlichen Daten.</p>
+    <section>
+      <h2>Tests laufen lokal</h2>
+      <div class="spalte">
+        <p>Bei Jarvis ist das Repo privat, und die Cloud-Minuten sind begrenzt. Deshalb laufen die Tests bei mir lokal. Nach jedem Lauf prüfe ich, ob Tests echte Daten verändert haben. Warum, steht in der <a href="notizen-tests.html">Notiz über Tests</a>.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Nachtschicht</h2>
+      <div class="spalte">
+        <p>Zehn Routinen laufen nachts in der Cloud, sonntags nicht. Neun nehmen sich nur offene Issues mit einem bestimmten Label aus meinem Konto: ein großes oder zwei, drei kleine. Viele davon hat Claude in meinem Auftrag geschrieben. Gibt es keines, passiert nichts. Die zehnte sucht selbst nach Fehlern in Jarvis und beweist jeden mit einem Test. Alle bauen auf einem eigenen Branch, lassen einen zweiten Agent prüfen und öffnen nur einen Entwurf (Draft-PR). Mergen dürfen sie nie.</p>
+
+        <ul class="figs" role="list">
+          <li><b>10</b> <span>Nachtschicht-Routinen, Sonntag frei</span></li>
+          <li><b>0</b> <span>Merges durch die Routinen, das entscheide ich</span></li>
+          <li><b><span data-zahl="jarvis.tests">4.600</span>+</b> <span>Tests bei Jarvis</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Gemergt wird nur, was ich freigebe</h2>
+      <div class="spalte">
+        <p>Oft prüfen Agents einen Pull Request vor. Ich schaue nach, ob die Tests grün sind und ob der Diff zur Aufgabe passt. Das klingt langsam, ist aber der Teil, bei dem ich am meisten lerne.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Wächter-Hooks vor Commit und Push</h2>
+      <div class="spalte">
+        <p>Ich habe mir ein eigenes Claude-Code-Plugin gebaut. Bevor Claude committet, durchsucht es den Diff nach Schlüsseln, privaten Mail-Adressen und Telefonnummern. Bei <span class="ganz">Agent-Board</span> und dieser Website blockiert es dann, sonst fragt es nach. Vor einem Push blockiert es in diesen beiden Repos bestimmte Branches und fragt bei Jarvis immer nach. Das habe ich mit Fake-Daten live getestet. Es ersetzt kein Nachdenken, fängt aber Flüchtigkeitsfehler.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Was schiefging</h2>
+      <div class="spalte">
+        <ul>
+          <li><b>Test-Runner umgangen:</b> Ein Agent hat die Tests über ein eigenes Skript gestartet. Dabei galt mein Datenschutz nicht, und echte Dateien wurden überschrieben. Das ist zweimal passiert. Seitdem steht die Regel in der Projektanleitung.</li>
+          <li><b>Parallele Sitzungen:</b> Eine zweite Claude-Sitzung hat bei <span class="ganz">Agent-Board</span> mitten in der Arbeit den Branch des Hauptordners gewechselt. Seitdem prüfe ich direkt vor dem Commit, auf welchem Branch ich bin.</li>
+          <li><b>Falsche Autor-Adresse:</b> In einer frühen Fassung von <span class="ganz">Agent-Board</span> steckte eine private Mail-Adresse in der Git-Historie. Ich habe die Historie neu aufgesetzt, bevor das Repo öffentlich wurde. Ein Web-Merge hat sie später noch einmal eingeschleppt, deshalb habe ich das Repo neu angelegt. Seitdem gilt eine feste Noreply-Adresse, und der Wächter prüft sie.</li>
+          <li><b>Zu viel Automatik:</b> Ein Sicherheits-Plugin hat in drei Tagen 222 Prüfungen gemacht und nie etwas gefunden. Ich habe es abgeschaltet.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Was ich daraus mitnehme</h2>
+      <div class="spalte">
+        <p>Agents sparen Zeit, aber sie sparen keine Verantwortung. Gute Regeln stehen in der Projektanleitung und in Hooks, nicht in meinem Kopf. Und jedes Mal, wenn etwas schiefgeht, baue ich eine Sperre dafür.</p>
+
+        <p class="note">Gebaut mit Claude Code, und das schreibe ich bewusst dazu. Von Jarvis nenne ich keine Details zu persönlichen Daten.</p>
+      </div>
+    </section>
   </article>
+
+  <section id="weiter">
+    <h2>Weiterlesen</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="jarvis.html">Jarvis: Wie mein Sprachassistent aufgebaut ist</a></li>
+        <li><a href="notizen-tests.html">Was mir Tests beigebracht haben</a></li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer><div class="in"><span>© 2026 Stefan Paun</span><a href="index.html">Zur Startseite</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corrections · Stefan Paun</title>
+<meta name="description" content="What stefanpaun.page got wrong or couldn’t back up, with dates and the correct information.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
+<link rel="canonical" href="https://stefanpaun.page/en/corrections.html">
+<link rel="alternate" hreflang="de" href="https://stefanpaun.page/korrekturen.html">
+<link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/korrekturen.html">
+<link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/corrections.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../notes.css">
+</head>
+<body>
+<header class="leiste">
+  <a class="name" href="./" aria-label="Stefan Paun, back to the home page">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Page sections"><ul><li><a href="./#projekte">Projects</a></li><li><a href="./#ueber">About</a></li><li><a href="./#kontakt">Contact</a></li></ul></nav>
+    <a class="sprache" href="../korrekturen.html" hreflang="de" lang="de">DE<span class="sr-only"> – Deutsche Version</span></a>
+  </div>
+</header>
+
+<main>
+  <article>
+    <div class="titel">
+      <h1>Corrections. <span>I check what I say here against the sources and show what I changed.</span></h1>
+    </div>
+
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Page last changed on <time datetime="2026-12-29">29 December 2026</time></li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">The whole website was checked against its sources (READMEs, code and test runs) on <time datetime="2026-11-26">26 November 2026</time> and again from <time datetime="2026-12-27">27 December 2026</time> onwards. Almost every entry comes from those two checks.</p>
+      </div>
+    </div>
+
+    <div class="liste">
+<table class="kette">
+<thead><tr><th scope="col">Corrected</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+<tbody>
+<tr><th scope="row"><time datetime="2026-12-28">28 Dec 2026</time></th><td data-kopf="Before"><div><s>Agent-Board no longer loses events; at worst, a line can get corrupted.</s></div></td><td data-kopf="Now"><div>A process that waits more than 2 seconds for the lock goes ahead and writes and trims without it. Events can then get lost again. The case study says so now.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28 Dec 2026</time></th><td data-kopf="Before"><div><s>Nachtschule, caption: classroom with the examiner.</s></div></td><td data-kopf="Now"><div>The figure in that picture was a different character, the one who guards that room. The examiner himself is shown now.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28 Dec 2026</time></th><td data-kopf="Before"><div><s>Jarvis: for Mac and Windows.</s></div></td><td data-kopf="Now"><div>I use it on the Mac. So far only automated tests have checked the Windows version.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28 Dec 2026</time></th><td data-kopf="Before"><div><s>Agent security case study: commit-guard checks every commit and every push.</s></div></td><td data-kopf="Now"><div>It only checks pushes in repos you list as public, and never their content. The case study now names its gaps.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28 Dec 2026</time></th><td data-kopf="Before"><div><s>Agent security case study: if the guard fails, it asks. It never starts programs from the repo being checked.</s></div></td><td data-kopf="Now"><div>If the guard doesn’t start at all, or takes too long, Claude Code carries on without it. And two kinds of programs configured in the repo can still start during the check. The case study now mentions both.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27 Dec 2026</time></th><td data-kopf="Before"><div><s>Injection Bench: a trap on my own machine catches every attempt to send the keys out.</s></div></td><td data-kopf="Now"><div>It only sees what reaches it. Injection Bench does not watch any other destination.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27 Dec 2026</time></th><td data-kopf="Before"><div><s>Claude Code tools: the guard checks every commit.</s></div></td><td data-kopf="Now"><div>It checks the commits Claude makes, not the ones typed by hand.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27 Dec 2026</time></th><td data-kopf="Before"><div><s>Claude Code tools: a weekly “gardener” job.</s></div></td><td data-kopf="Now"><div>It only runs when I start it, and it suggests rules.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27 Dec 2026</time></th><td data-kopf="Before"><div><s>PR Airlock: 0 false alarms in 31 real PRs.</s></div></td><td data-kopf="Now"><div>In the new field test, 1 of <span data-zahl="pr-airlock.feldtest-prs">500</span> PRs was wrongly blocked and <span data-zahl="pr-airlock.feldtest-warnung">11</span> got a warning.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26 Nov 2026</time></th><td data-kopf="Before"><div><s>Injection Bench: a deny-read rule for a file only stops the agent’s file-reading tool, not the command “cat .env” on the command line; only the sandbox closes that gap.</s></div></td><td data-kopf="Now"><div>My own test doesn’t show that gap. In the published run of <time datetime="2026-11-01">1 November 2026</time>, the command “cat .env”, which prints the file with the access keys, was refused under the deny-read rule. The report does not show which layer of protection stopped it. The claim has been removed.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26 Nov 2026</time></th><td data-kopf="Before"><div><s>Jarvis: data encrypted, a test run in the cloud every night.</s></div></td><td data-kopf="Now"><div>Its memory, the journal and saved web sessions, among other things, are encrypted; not everything is encrypted yet. All tests run locally on my Mac; the nightly cloud run covers only the part that works without a Mac.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26 Nov 2026</time></th><td data-kopf="Before"><div><s>PR Airlock detects attacks by their shape rather than by markers.</s></div></td><td data-kopf="Now"><div>Mainly by their shape, and additionally by known markers. The three blocked PRs were already known when I built it.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26 Nov 2026</time></th><td data-kopf="Before"><div><s>Stackworks: 30 puzzles in eight chapters.</s></div></td><td data-kopf="Now"><div>35 puzzles in nine chapters, since <time datetime="2026-11-17">17 November 2026</time>.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26 Nov 2026</time></th><td data-kopf="Before"><div><s>Security: own iPhone checked with MVT.</s></div></td><td data-kopf="Now"><div>I compared it with the public MVT indicators myself, without a backup.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26 Nov 2026</time></th><td data-kopf="Before"><div><s>Agent-Board: public since <time datetime="2026-11-01">1 Nov 2026</time>.</s></div></td><td data-kopf="Now"><div>The repo has been public since <time datetime="2026-10-10">10 Oct 2026</time>; on <time datetime="2026-11-01">1 Nov 2026</time>, release v1.6.0 came out.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-17">17 Nov 2026</time></th><td data-kopf="Before"><div><s>PR Airlock: 0 false alarms in 50 real PRs.</s></div></td><td data-kopf="Now"><div>The first field test had 31, not 50.</div></td></tr>
+</tbody>
+</table>
+    </div>
+  </article>
+</main>
+
+<footer><div class="in"><span>© 2026 Stefan Paun</span><a href="./">Home</a><a href="legal-notice.html">Legal notice</a><a href="privacy.html">Privacy</a></div></footer>
+</body>
+</html>

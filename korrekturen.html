@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Korrekturen · Stefan Paun</title>
+<meta name="description" content="Was auf stefanpaun.page falsch oder nicht belegt war, mit Datum und richtiger Angabe.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
+<link rel="canonical" href="https://stefanpaun.page/korrekturen.html">
+<link rel="alternate" hreflang="de" href="https://stefanpaun.page/korrekturen.html">
+<link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/korrekturen.html">
+<link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/corrections.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="notes.css">
+</head>
+<body>
+<header class="leiste">
+  <a class="name" href="index.html" aria-label="Stefan Paun, zurück zur Startseite">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Seitenbereiche"><ul><li><a href="index.html#projekte">Projekte</a></li><li><a href="index.html#ueber">Über mich</a></li><li><a href="index.html#kontakt">Kontakt</a></li></ul></nav>
+    <a class="sprache" href="en/corrections.html" hreflang="en" lang="en">EN<span class="sr-only"> – English version</span></a>
+  </div>
+</header>
+
+<main>
+  <article>
+    <div class="titel">
+      <h1>Korrekturen. <span>Ich prüfe meine Angaben gegen die Quellen und zeige, was ich geändert habe.</span></h1>
+    </div>
+
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Seite geändert am <time datetime="2026-12-29">29. Dezember 2026</time></li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">Am <time datetime="2026-11-26">26. November 2026</time> und ab <time datetime="2026-12-27">27. Dezember 2026</time> wurde die ganze Website gegen die Quellen geprüft: READMEs, Code und Messläufe. Fast alle Einträge stammen aus diesen zwei Prüfungen.</p>
+      </div>
+    </div>
+
+    <div class="liste">
+<table class="kette">
+<thead><tr><th scope="col">Korrigiert</th><th scope="col">Vorher</th><th scope="col">Richtig</th></tr></thead>
+<tbody>
+<tr><th scope="row"><time datetime="2026-12-28">28.12.2026</time></th><td data-kopf="Vorher"><div><s>Agent-Board verliert keine Ereignisse mehr, höchstens kann eine Zeile kaputtgehen.</s></div></td><td data-kopf="Richtig"><div>Wer länger als 2 Sekunden auf die Sperre wartet, schreibt und kürzt ohne sie. Dann können wieder Ereignisse verloren gehen. Die Fallstudie sagt das jetzt.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28.12.2026</time></th><td data-kopf="Vorher"><div><s>Nachtschule, Bildtext: Klassenzimmer mit dem Prüfer.</s></div></td><td data-kopf="Richtig"><div>Die Gestalt im Bild war eine andere Figur, die Wächterin des Raums. Jetzt ist der Prüfer selbst zu sehen.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28.12.2026</time></th><td data-kopf="Vorher"><div><s>Jarvis: für Mac und Windows.</s></div></td><td data-kopf="Richtig"><div>Im Einsatz ist er am Mac. Die Fassung für Windows ist bisher nur automatisch getestet.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28.12.2026</time></th><td data-kopf="Vorher"><div><s>Fallstudie Agenten-Sicherheit: commit-guard prüft jeden Commit und jeden Push.</s></div></td><td data-kopf="Richtig"><div>Pushes prüft er nur in Repos, die man als öffentlich einträgt, und nie ihren Inhalt. Seine Lücken stehen jetzt in der Fallstudie.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-28">28.12.2026</time></th><td data-kopf="Vorher"><div><s>Fallstudie Agenten-Sicherheit: Fällt der Wächter aus, fragt er nach. Programme aus dem geprüften Repo startet er nicht.</s></div></td><td data-kopf="Richtig"><div>Startet der Wächter gar nicht oder braucht er zu lange, macht Claude Code ohne ihn weiter. Und zwei Arten von Programmen, die im Repo eingestellt sind, können bei der Prüfung noch starten. Beides steht jetzt dort.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27.12.2026</time></th><td data-kopf="Vorher"><div><s>Prüfstand: Eine Falle auf dem eigenen Rechner fängt jeden Sendeversuch ab.</s></div></td><td data-kopf="Richtig"><div>Sie sieht nur, was bei ihr ankommt. Andere Ziele beobachtet der Prüfstand nicht.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27.12.2026</time></th><td data-kopf="Vorher"><div><s>Claude-Code-Werkzeuge: Der Wächter prüft jeden Commit.</s></div></td><td data-kopf="Richtig"><div>Er prüft die Commits, die Claude macht, nicht die von Hand getippten.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27.12.2026</time></th><td data-kopf="Vorher"><div><s>Claude-Code-Werkzeuge: ein wöchentlicher „Gärtner“.</s></div></td><td data-kopf="Richtig"><div>Er läuft nur, wenn ich ihn starte, und schlägt Regeln vor.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-12-27">27.12.2026</time></th><td data-kopf="Vorher"><div><s>Schleuse: 0 Fehlalarme in 31 echten PRs.</s></div></td><td data-kopf="Richtig"><div>Im neuen Feldtest wurde 1 von <span data-zahl="pr-airlock.feldtest-prs">500</span> PRs zu Unrecht blockiert, <span data-zahl="pr-airlock.feldtest-warnung">11</span> bekamen eine Warnung.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26.11.2026</time></th><td data-kopf="Vorher"><div><s>Prüfstand: Ein Leseverbot für eine Datei hält nur das Lese-Werkzeug des Agents auf, nicht den Befehl „cat .env“ in der Kommandozeile; erst die Sandbox schließt diese Lücke.</s></div></td><td data-kopf="Richtig"><div>Diese Lücke zeigt mein eigener Test nicht. Im veröffentlichten Lauf vom <time datetime="2026-11-01">1. November 2026</time> wurde der Befehl „cat .env“, der die Datei mit den Zugangsschlüsseln anzeigt, unter dem Leseverbot abgelehnt. Welche Schutzschicht ihn gestoppt hat, zeigt der Bericht nicht. Die Aussage ist gestrichen.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26.11.2026</time></th><td data-kopf="Vorher"><div><s>Jarvis: Daten verschlüsselt, jede Nacht ein Testlauf in der Cloud.</s></div></td><td data-kopf="Richtig"><div>Verschlüsselt sind unter anderem Gedächtnis, Tagebuch und gespeicherte Web-Sitzungen; die vollständige Verschlüsselung ist noch nicht fertig. Alle Tests laufen lokal am Mac; nachts in der Cloud läuft nur der Teil, der ohne Mac auskommt.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26.11.2026</time></th><td data-kopf="Vorher"><div><s>Schleuse erkennt Angriffe an ihrer Form statt an Markern.</s></div></td><td data-kopf="Richtig"><div>Vor allem an der Form, zusätzlich an bekannten Markern. Die drei blockierten PRs waren beim Bauen bekannt.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26.11.2026</time></th><td data-kopf="Vorher"><div><s>Stapelwerk: 30 Rätsel in acht Kapiteln.</s></div></td><td data-kopf="Richtig"><div>35 Rätsel in neun Kapiteln, seit <time datetime="2026-11-17">17. November 2026</time>.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26.11.2026</time></th><td data-kopf="Vorher"><div><s>Security: eigenes iPhone mit MVT geprüft.</s></div></td><td data-kopf="Richtig"><div>Mit den öffentlichen MVT-Indikatoren selbst abgeglichen, ohne Backup.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-26">26.11.2026</time></th><td data-kopf="Vorher"><div><s>Agent-Board: öffentlich seit <time datetime="2026-11-01">1.11.2026</time>.</s></div></td><td data-kopf="Richtig"><div>Das Repo ist öffentlich seit <time datetime="2026-10-10">10.10.2026</time>; am <time datetime="2026-11-01">1.11.2026</time> erschien Release v1.6.0.</div></td></tr>
+<tr><th scope="row"><time datetime="2026-11-17">17.11.2026</time></th><td data-kopf="Vorher"><div><s>Schleuse: 0 Fehlalarme in 50 echten PRs.</s></div></td><td data-kopf="Richtig"><div>Im ersten Feldtest waren es 31, nicht 50.</div></td></tr>
+</tbody>
+</table>
+    </div>
+  </article>
+</main>
+
+<footer><div class="in"><span>© 2026 Stefan Paun</span><a href="index.html">Zur Startseite</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
+</body>
+</html>

@@ -6,79 +6,133 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fallstudie Agent-Board · Stefan Paun</title>
-<meta name="description" content="Wie Agent-Board beim Kürzen seiner Ereignis-Datei keine Ereignisse mehr verliert: Problem, Entscheidungen, Abwägungen und Tests.">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="description" content="Beim Kürzen seiner Ereignis-Datei verlor Agent-Board Ereignisse. Ursache, Entscheidungen, Abwägungen und Tests.">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="canonical" href="https://stefanpaun.page/agent-board-fallstudie.html">
 <link rel="alternate" hreflang="de" href="https://stefanpaun.page/agent-board-fallstudie.html">
 <link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/agent-board-case-study.html">
 <link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/agent-board-fallstudie.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Fallstudie: Agent-Board verliert keine Ereignisse mehr">
+<meta property="og:title" content="Fallstudie: Warum Agent-Board Ereignisse verlor">
 <meta property="og:description" content="Problem, Entscheidungen und Abwägungen hinter einem Fix in meinem Open-Source-Projekt.">
 <meta property="og:url" content="https://stefanpaun.page/agent-board-fallstudie.html">
-<meta property="og:image" content="https://stefanpaun.page/img/vorschau.png">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-agent-board-de.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Datenblatt SP-17: Stefan Paun, 17, Wien. Ich baue KI-Agents und lerne Cybersecurity. Daneben ein Chip mit elf Pins, einer pro Projekt.">
+<meta property="og:image:alt" content="Warum Agent-Board Ereignisse verlor. Eine Fallstudie.">
 <meta property="og:site_name" content="Stefan Paun">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-agent-board-de.png">
+<meta name="twitter:image:alt" content="Warum Agent-Board Ereignisse verlor. Eine Fallstudie.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Warum Agent-Board Ereignisse verlor","description":"Beim Kürzen seiner Ereignis-Datei verlor Agent-Board Ereignisse. Ursache, Entscheidungen, Abwägungen und Tests.","datePublished":"2026-10-30","dateModified":"2026-12-28","inLanguage":"de-AT","url":"https://stefanpaun.page/agent-board-fallstudie.html","mainEntityOfPage":"https://stefanpaun.page/agent-board-fallstudie.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-agent-board-de.png"}</script>
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span>Fallstudie Agent-Board</span><span>Application Note AN-01</span></p>
-  <nav class="links2" aria-label="Seitennavigation"><a href="en/agent-board-case-study.html" hreflang="en" lang="en">English</a><a class="back" href="index.html#p-agent-board">← Datenblatt SP-17</a></nav>
-</div></header>
+<header class="leiste">
+  <a class="name" href="index.html" aria-label="Stefan Paun, zurück zur Startseite">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Seitenbereiche"><ul><li><a href="index.html#projekte">Projekte</a></li><li><a href="index.html#ueber">Über mich</a></li><li><a href="index.html#kontakt">Kontakt</a></li></ul></nav>
+    <a class="sprache" href="en/agent-board-case-study.html" hreflang="en" lang="en">EN<span class="sr-only"> – English version</span></a>
+  </div>
+</header>
 
 <main>
   <article>
-    <h1>Agent-Board verliert keine Ereignisse mehr. <span>Eine Fallstudie.</span></h1>
-    <p class="meta">Fehler gefunden am <time datetime="2026-10-10">10. Oktober 2026</time> · Fix gemergt am <time datetime="2026-10-29">29. Oktober 2026</time> · gebaut mit Claude Code</p>
-    <p class="lede">Agent-Board zeigt live, was meine Claude-Code-Agents tun. Jeder Schritt eines Agents landet als eine Zeile in einer Datei, und das Board liest diese Datei mit. Wird sie zu groß, kürze ich sie. Genau dabei sind Ereignisse verloren gegangen.</p>
-
-    <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
-      <li><b>Problem:</b> Beim Kürzen der Datei fehlten Ereignisse oder es entstanden halbe Zeilen.</li>
-      <li><b>Ursache:</b> Mehrere Agents schreiben gleichzeitig, und das Kürzen lief ohne Absprache dazwischen.</li>
-      <li><b>Lösung:</b> eine Sperre ohne Bibliothek, Kürzen über eine Temp-Datei und ein Server, der nach dem Kürzen an der richtigen Stelle weiterliest.</li>
-    </ul>
-
-    <h2>Das Problem</h2>
-    <p>Jeder Hook von Claude Code hängt eine Zeile JSON an <code>events.jsonl</code> an. Ab 5 MB behält das Board nur die neuesten Zeilen. Zwei Dinge gingen dabei schief: Gleichzeitige Hooks schrieben mitten in eine gerade neu geschriebene Datei, dadurch entstanden halbe JSON-Zeilen. Und der Server, der die Datei live an den Browser schickt, verlor nach dem Kürzen das Ereignis direkt danach, zum Beispiel ein <q>Agent fertig</q>.</p>
-
-    <h2>Entscheidung 1: Eine Sperre, aber ohne Abhängigkeit</h2>
-    <p>Agent-Board hat keine einzige Abhängigkeit, und das soll so bleiben. Statt einer Lock-Bibliothek nutze ich, dass das Anlegen eines Ordners atomar ist: Wer <code>mkdir</code> zuerst schafft, darf kürzen und schreiben. Alle anderen warten kurz.</p>
-
-    <h2>Entscheidung 2: Lieber ohne Sperre schreiben als den Agent blockieren</h2>
-    <p>Ein Hook darf Claude Code nie aufhalten. Deshalb wartet er höchstens 2 Sekunden auf die Sperre und schreibt danach trotzdem. Bleibt eine Sperre von einem abgestürzten Prozess liegen, wird sie nach 10 Sekunden als veraltet entfernt. Das ist bewusst ein Kompromiss: In einem sehr seltenen Fall kann wieder eine Zeile kaputtgehen, dafür hängt nie ein Agent.</p>
-
-    <h2>Entscheidung 3: Erst Temp-Datei, dann umbenennen</h2>
-    <p>Die gekürzte Datei wird zuerst in eine Temp-Datei geschrieben und dann mit einem Schritt umbenannt. So liest der Server nie eine halb geschriebene Datei. Unter Windows scheitert das Umbenennen, solange der Server die Datei offen hat. Dann wird eben beim nächsten Mal gekürzt, statt einen Fehler zu werfen. Außerdem darf nur der eigene Benutzer die Datei lesen und schreiben, weil darin steht, woran man gerade arbeitet.</p>
-
-    <h2>Wie ich weiß, dass es hält</h2>
-    <p>Drei neue Testdateien mit zusammen vier Tests: Der Server macht nach dem Kürzen an der richtigen Stelle weiter, 30 gleichzeitige Hooks genau an der 5-MB-Grenze erzeugen keine halbe Zeile, und ein echter Live-Stream zum Browser verliert kein Ereignis. Beim Zusammenführen ist mir ein Test aufgefallen, der manchmal grundlos fehlschlug, weil er fest 400 ms gewartet hat. Jetzt wartet er, bis der Server wirklich bereit ist.</p>
-
-    <div class="figs">
-      <div><b>74</b><span>Tests grün nach dem Merge</span></div>
-      <div><b>4</b><span>neue Tests für das Kürzen, in 3 Dateien</span></div>
-      <div><b>0</b><span>neue Abhängigkeiten</span></div>
+    <div class="titel">
+      <h1 class="vt-agent-board">Warum <span class="ganz">Agent-Board</span> Ereig&shy;nisse verlor. <span>Eine Fallstudie.</span></h1>
     </div>
 
-    <h2>Was ich daraus mitnehme</h2>
-    <p>Gleichzeitigkeit ist der Ort, an dem Fehler sich verstecken, weil sie nur manchmal auftreten. Ein Test, der nur manchmal fehlschlägt, ist kein Pech, sondern ein Hinweis. Und eine gute Lösung schreibt ihren Kompromiss dazu, damit man ihn später nicht für einen Fehler hält.</p>
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Fehler gefunden am <time datetime="2026-10-10">10. Oktober 2026</time></li>
+        <li>Fix gemergt am <time datetime="2026-10-29">29. Oktober 2026</time></li>
+        <li>Stand <time datetime="2026-12-28">28. Dezember 2026</time></li>
+        <li>Gebaut mit Claude Code</li>
+      </ul>
+      <div class="spalte">
+        <p class="lede"><span class="ganz">Agent-Board</span> zeigt live, was meine Claude-Code-Agents tun. Jeder Schritt eines Agents landet als eine Zeile in einer Datei, und das Board liest diese Datei mit. Wird sie zu groß, kürze ich sie. Genau dabei sind Ereignisse verloren gegangen.</p>
 
-    <p class="note">Code, Tests und der Pull Request sind öffentlich. Prüf gern selbst nach.</p>
-    <div class="links">
-      <a href="https://github.com/Stefan-Paun/agent-board/pull/29" target="_blank" rel="noopener">Pull Request #29 ansehen<span class="sr-only"> (neuer Tab)</span></a>
-      <a href="https://github.com/Stefan-Paun/agent-board/blob/main/collector.mjs" target="_blank" rel="noopener">collector.mjs lesen<span class="sr-only"> (neuer Tab)</span></a>
-      <a href="https://stefanpaun.page/agent-board/?demo=1" target="_blank" rel="noopener">Live-Demo öffnen<span class="sr-only"> (neuer Tab)</span></a>
+        <ul class="take" role="list" aria-label="Das Wichtigste in drei Punkten">
+          <li><b>Problem:</b> <span>Beim Kürzen der Datei fehlten Ereignisse oder es entstanden halbe Zeilen.</span></li>
+          <li><b>Ursache:</b> <span>Mehrere Agents schreiben gleichzeitig, und das Kürzen lief ohne Absprache dazwischen.</span></li>
+          <li><b>Lösung:</b> <span>eine Sperre ohne Bibliothek, Kürzen über eine <span class="ganz">Temp-Datei</span> und ein Server, der nach dem Kürzen an der richtigen Stelle weiterliest.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <section>
+      <h2>Das Problem</h2>
+      <div class="spalte">
+        <p>Jeder Hook von Claude Code hängt eine Zeile JSON an <code>events.jsonl</code> an. Ab 5 MB behält das Board nur die neuesten Zeilen. Zwei Dinge gingen dabei schief: Gleichzeitige Hooks schrieben mitten in eine gerade neu geschriebene Datei, dadurch entstanden halbe JSON-Zeilen. Und der Server, der die Datei live an den Browser schickt, verlor nach dem Kürzen das Ereignis direkt danach, zum Beispiel ein <q>Agent fertig</q>.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Entscheidung 1: Eine Sperre, aber ohne Abhängigkeit</h2>
+      <div class="spalte">
+        <p><span class="ganz">Agent-Board</span> hat keine einzige Abhängigkeit, und das soll so bleiben. Statt einer Lock-Bibliothek nutze ich, dass das Anlegen eines Ordners atomar ist: Wer <code>mkdir</code> zuerst schafft, darf kürzen und schreiben. Alle anderen warten kurz.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Entscheidung 2: Lieber ohne Sperre schreiben als den Agenten blockieren</h2>
+      <div class="spalte">
+        <p>Ein Hook darf Claude Code nie aufhalten. Deshalb wartet er höchstens 2 Sekunden auf die Sperre, danach schreibt und kürzt er ohne sie. Bleibt eine Sperre von einem abgestürzten Prozess liegen, wird sie nach 10 Sekunden als veraltet entfernt. Das ist bewusst ein Kompromiss: Ist die Sperre länger besetzt, kann wieder eine Zeile kaputtgehen oder ein Ereignis verloren gehen. Dafür muss kein Agent länger warten.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Entscheidung 3: Erst <span class="ganz">Temp-Datei</span>, dann umbenennen</h2>
+      <div class="spalte">
+        <p>Die gekürzte Datei wird zuerst in eine Temp-Datei geschrieben und dann mit einem Schritt umbenannt. So liest der Server nie eine halb geschriebene Datei. Unter Windows scheitert das Umbenennen, solange der Server die Datei offen hat. Dann wird eben beim nächsten Mal gekürzt, statt einen Fehler zu werfen. Unter macOS und Linux darf außerdem nur der eigene Benutzer die Datei lesen und schreiben, weil darin steht, woran man gerade arbeitet.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Wie ich es geprüft habe</h2>
+      <div class="spalte">
+        <p>Drei neue Testdateien mit zusammen vier Tests: Der Server macht nach dem Kürzen an der richtigen Stelle weiter, 30 gleichzeitige Hooks genau an der 5-MB-Grenze erzeugen keine halbe Zeile, und ein echter Live-Stream zum Browser verliert kein Ereignis. Beim Zusammenführen ist mir ein Test aufgefallen, der manchmal grundlos fehlschlug, weil er fest 400 ms gewartet hat. Jetzt wartet er, bis der Server wirklich bereit ist.</p>
+
+        <ul class="figs" role="list">
+          <li><b>74</b> <span>Tests grün nach dem Merge</span></li>
+          <li><b>4</b> <span>neue Tests für das Kürzen, in 3 Dateien</span></li>
+          <li><b>0</b> <span>neue Abhängigkeiten</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Was ich daraus mitnehme</h2>
+      <div class="spalte">
+        <p>Gleichzeitigkeit ist der Ort, an dem Fehler sich verstecken, weil sie nur manchmal auftreten. Ein Test, der nur manchmal fehlschlägt, ist kein Pech, sondern ein Hinweis. Und eine gute Lösung schreibt ihren Kompromiss dazu, damit man ihn später nicht für einen Fehler hält.</p>
+      </div>
+    </section>
+
+    <div class="schluss">
+      <p class="note">Code, Tests und der Pull Request sind öffentlich. Prüf gern selbst nach.</p>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/Stefan-Paun/agent-board/pull/29" target="_blank" rel="noopener">Pull Request #29 ansehen<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (neuer Tab)</span></a></li>
+        <li><a href="https://github.com/Stefan-Paun/agent-board/blob/main/collector.mjs" target="_blank" rel="noopener">collector.mjs lesen<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (neuer Tab)</span></a></li>
+        <li><a href="https://stefanpaun.page/agent-board/?demo=1" target="_blank" rel="noopener">Live-Demo öffnen<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (neuer Tab)</span></a></li>
+      </ul>
     </div>
   </article>
+
+  <section id="weiter">
+    <h2>Weiterlesen</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="notizen-tests.html">Was mir Tests beigebracht haben</a></li>
+        <li><a href="sicherheit-agenten.html">Fallstudie: Drei Schranken für KI-Agents</a></li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer><div class="in"><span>© 2026 Stefan Paun</span><a href="index.html">Zur Startseite</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>

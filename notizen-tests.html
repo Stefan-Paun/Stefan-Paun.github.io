@@ -7,78 +7,131 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Was mir Tests beigebracht haben · Stefan Paun</title>
 <meta name="description" content="Lehren aus Jarvis und Agent-Board: Warum Tests echte Daten schützen müssen, was wackelnde Tests bedeuten und warum rote Tests nicht gepusht werden.">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="canonical" href="https://stefanpaun.page/notizen-tests.html">
+<link rel="alternate" hreflang="de" href="https://stefanpaun.page/notizen-tests.html">
+<link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/notes-tests.html">
+<link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/notizen-tests.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Was mir Tests beigebracht haben">
 <meta property="og:description" content="Lehren aus Jarvis und Agent-Board: Warum Tests echte Daten schützen müssen, was wackelnde Tests bedeuten und warum rote Tests nicht gepusht werden.">
 <meta property="og:url" content="https://stefanpaun.page/notizen-tests.html">
-<meta property="og:image" content="https://stefanpaun.page/img/vorschau.png">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-de.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Datenblatt SP-17: Stefan Paun, 17, Wien. Ich baue KI-Agents und lerne Cybersecurity. Daneben ein Chip mit elf Pins, einer pro Projekt.">
+<meta property="og:image:alt" content="Stefan Paun: Ich baue KI-Agents. Und ich greife sie an.">
 <meta property="og:site_name" content="Stefan Paun">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-de.png">
+<meta name="twitter:image:alt" content="Stefan Paun: Ich baue KI-Agents. Und ich greife sie an.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Was mir Tests beigebracht haben","description":"Lehren aus Jarvis und Agent-Board: Warum Tests echte Daten schützen müssen, was wackelnde Tests bedeuten und warum rote Tests nicht gepusht werden.","datePublished":"2026-10-30","dateModified":"2026-12-27","inLanguage":"de-AT","url":"https://stefanpaun.page/notizen-tests.html","mainEntityOfPage":"https://stefanpaun.page/notizen-tests.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-de.png"}</script>
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span>Notiz: Tests</span><span>Application Note AN-04</span></p>
-  <nav class="links2" aria-label="Seitennavigation"><a class="back" href="index.html#notizen">← Datenblatt SP-17</a></nav>
-</div></header>
+<header class="leiste">
+  <a class="name" href="index.html" aria-label="Stefan Paun, zurück zur Startseite">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Seitenbereiche"><ul><li><a href="index.html#projekte">Projekte</a></li><li><a href="index.html#ueber">Über mich</a></li><li><a href="index.html#kontakt">Kontakt</a></li></ul></nav>
+    <a class="sprache" href="en/notes-tests.html" hreflang="en" lang="en">EN<span class="sr-only"> – English version</span></a>
+  </div>
+</header>
 
 <main>
   <article>
-    <h1>Was mir Tests beigebracht haben. <span>Lehren aus zwei Projekten.</span></h1>
-    <p class="meta">Notiz · Stand <time datetime="2026-11-16">16. November 2026</time></p>
-    <p class="lede">Tests zu schreiben fand ich zuerst nebensächlich. Dann haben Tests bei mir echten Schaden angerichtet, und ich habe verstanden, warum sie selbst Regeln brauchen.</p>
-
-    <ul class="take" aria-label="Das Wichtigste in drei Sätzen">
-      <li><b>Datenschutz:</b> Tests dürfen nie an echte Daten. Ein Schutz im Code und ein Prüfschritt nach jedem Lauf sichern das ab.</li>
-      <li><b>Wackler:</b> Ein Test, der mal rot und mal grün ist, zeigt oft ein echtes Problem.</li>
-      <li><b>Regel:</b> Rote Tests pushe ich nicht, und ich schaue mir den Exit-Code an, nicht nur die Ausgabe.</li>
-    </ul>
-
-    <div class="figs">
-      <div><b>3.600+</b><span>Tests bei Jarvis</span></div>
-      <div><b>290+</b><span>Unit-Tests bei Agent-Board, dazu Browser-Tests</span></div>
-      <div><b>0</b><span>erlaubte neue Dateien im Datenordner nach einem Lauf</span></div>
+    <div class="titel">
+      <h1>Was mir Tests beigebracht haben. <span>Lehren aus zwei Projekten.</span></h1>
     </div>
 
-    <h2>Ein Testlauf hat echte Daten verändert</h2>
-    <p>Bei Jarvis haben Tests mehrmals Dateien im echten Datenordner geschrieben. Einmal wurde sogar eine Datei überschrieben, die der Assistent im Alltag braucht. Beim zweiten Mal hatte ein Agent die Tests über ein eigenes Skript gestartet. Vermutlich gingen dabei auch echte Testbenachrichtigungen an mein Handy.</p>
-    <p>Die Ursache war einfach: Mein Schutz erkennt einen Testlauf an den Startargumenten. Ein eigenes Skript hat ihn umgangen. Das war meine Lücke, nicht nur die des Agents.</p>
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>Notiz</li>
+        <li>Stand <time datetime="2026-12-27">27. Dezember 2026</time></li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">Tests zu schreiben fand ich zuerst nebensächlich. Dann haben Tests bei mir echten Schaden angerichtet, und ich habe verstanden, warum sie selbst Regeln brauchen.</p>
 
-    <h2>Was ich seitdem mache</h2>
-    <ul>
-      <li>Ein Schutzmodul erkennt Testläufe, leitet die Datenpfade um und sperrt den Datenordner für andere Nutzer.</li>
-      <li>Tests laufen nur noch über den normalen Aufruf. Eigene Runner-Skripte sind tabu und stehen als Regel in der Projektanleitung.</li>
-      <li>Vor jedem Lauf lege ich eine Marker-Datei an. Danach darf es im Datenordner keine neueren Dateien geben. Wenn doch, ist ein Test undicht.</li>
-      <li>Das Benachrichtigungswerkzeug verweigert unter Tests echte Push-Nachrichten.</li>
-      <li>Neue Datenquellen müssen in Tests ersetzt werden.</li>
-    </ul>
+        <ul class="take" role="list" aria-label="Das Wichtigste in drei Punkten">
+          <li><b>Datenschutz:</b> <span>Tests dürfen nie an echte Daten. Ein Schutz im Code und ein Prüfschritt nach jedem Lauf sichern das ab.</span></li>
+          <li><b>Wackler:</b> <span>Ein Test, der mal rot und mal grün ist, zeigt oft ein echtes Problem.</span></li>
+          <li><b>Regel:</b> <span>Rote Tests pushe ich nicht, und ich schaue mir den Exit-Code an, nicht nur die Ausgabe.</span></li>
+        </ul>
 
-    <h2>Wackelnde Tests sind Hinweise</h2>
-    <p>Einige Tests bei Jarvis schlagen unter Last oder wegen der Uhrzeit fehl. Früher habe ich sie neu gestartet und weitergemacht. Ein Fall hat sich als zeitabhängig herausgestellt. Ich habe dafür ein Issue geschrieben, die Korrektur kam als PR. Ein anderer Fund der nächtlichen Testläufe war ein Schreibvorgang, der bei zwei gleichzeitigen Prozessen kollidieren konnte. Ich habe ihn auf atomares Speichern umgestellt.</p>
-    <p>Nicht jeder Wackler hat eine Ursache. Einige bleiben bei mir ungeklärt, und ich schreibe sie dann als „bekannt wacklig“ auf, statt so zu tun, als wüsste ich es. Live-Tests mit Netz und Tests mit echter Hardware sind von Natur aus unzuverlässig.</p>
+        <ul class="figs" role="list">
+          <li><b><span data-zahl="jarvis.tests">4.600</span>+</b> <span>Tests bei Jarvis</span></li>
+          <li><b><span data-zahl="agent-board.tests">310</span>+</b> <span>automatische Tests bei <span class="ganz">Agent-Board</span></span></li>
+          <li><b>0</b> <span>erlaubte neue Dateien im Datenordner nach einem Lauf</span></li>
+        </ul>
+      </div>
+    </div>
 
-    <h2>Rote Tests pushe ich nicht</h2>
-    <p>Bei Agent-Board habe ich einmal gepusht, obwohl zwei Tests rot waren. Ich hatte nur die Ausgabe nach einem Stichwort durchsucht und nicht den Exit-Code geprüft. Seitdem schaue ich auf den Exit-Code. Bei Jarvis fragt mein Wächter vor einem Push außerdem nach, wenn der aktuelle Stand keinen grünen Testlauf hat. Auch ein grüner Lauf auf dem Mac reicht nicht immer: Windows testet die CI, und manche Mac-Tests sieht die Nacht-Cloud nicht.</p>
+    <section>
+      <h2>Ein Testlauf hat echte Daten verändert</h2>
+      <div class="spalte">
+        <p>Bei Jarvis haben Tests mehrmals Dateien im echten Datenordner geschrieben. Einmal wurde sogar eine Datei überschrieben, die der Assistent im Alltag braucht. Beim zweiten Mal hatte ein Agent die Tests über ein eigenes Skript gestartet. Vermutlich gingen dabei auch echte Testbenachrichtigungen an mein Handy.</p>
+        <p>Die Ursache war einfach: Mein Schutz erkennt einen Testlauf an den Startargumenten. Ein eigenes Skript hat ihn umgangen. Das war meine Lücke, nicht nur die des Agents.</p>
+      </div>
+    </section>
 
-    <h2>Ein Test, der nicht echte Daten braucht, ist besser</h2>
-    <p>Wo es geht, ersetze ich echte Dinge durch Attrappen. Das macht Tests schneller und sicherer. Es hat Grenzen: Eine Attrappe kann von der Wirklichkeit abweichen, und dann bleibt der Test grün, obwohl die Funktion kaputt ist.</p>
+    <section>
+      <h2>Was ich seitdem mache</h2>
+      <div class="spalte">
+        <ul>
+          <li>Ein Schutzmodul erkennt Testläufe, leitet die Datenpfade um und sperrt den Datenordner für andere Nutzer.</li>
+          <li>Tests laufen nur noch über den normalen Aufruf. Eigene Runner-Skripte sind tabu und stehen als Regel in der Projektanleitung.</li>
+          <li>Vor jedem Lauf lege ich eine Marker-Datei an. Danach darf es im Datenordner keine neueren Dateien geben. Wenn doch, ist ein Test undicht.</li>
+          <li>Das Benachrichtigungswerkzeug verweigert unter Tests echte Push-Nachrichten.</li>
+          <li>Neue Datenquellen müssen in Tests ersetzt werden.</li>
+        </ul>
+      </div>
+    </section>
 
-    <h2>Was ich mitnehme</h2>
-    <p>Mehr Tests heißen nicht automatisch mehr Sicherheit. Wichtiger ist, dass ich ihnen vertrauen kann. Dazu gehören ein Schutz vor Nebenwirkungen, ein Blick auf Wackler und eine klare Regel, wann gepusht wird.</p>
+    <section>
+      <h2>Wackelnde Tests sind Hinweise</h2>
+      <div class="spalte">
+        <p>Einige Tests bei Jarvis schlagen unter Last oder wegen der Uhrzeit fehl. Früher habe ich sie neu gestartet und weitergemacht. Ein Fall hat sich als zeitabhängig herausgestellt. Ich habe dafür ein Issue geschrieben, die Korrektur kam als PR. Ein anderer Fund der nächtlichen Testläufe war ein Schreibvorgang, der bei zwei gleichzeitigen Prozessen kollidieren konnte. Ich habe ihn auf atomares Speichern umgestellt.</p>
+        <p>Nicht jeder Wackler hat eine Ursache. Einige bleiben bei mir ungeklärt, und ich schreibe sie dann als „bekannt wacklig“ auf, statt so zu tun, als wüsste ich es. Live-Tests mit Netz und Tests mit echter Hardware sind von Natur aus unzuverlässig.</p>
+      </div>
+    </section>
 
-    <p class="note">Gebaut und getestet mit Claude Code. Zu Jarvis nenne ich bewusst keine Details zu den persönlichen Daten.</p>
+    <section>
+      <h2>Rote Tests pushe ich nicht</h2>
+      <div class="spalte">
+        <p>Bei <span class="ganz">Agent-Board</span> habe ich einmal gepusht, obwohl zwei Tests rot waren. Ich hatte nur die Ausgabe nach einem Stichwort durchsucht und nicht den Exit-Code geprüft. Seitdem schaue ich auf den Exit-Code. Außerdem fragt mein Wächter vor einem Push nach, wenn der aktuelle Stand keinen grünen Testlauf hat, bei Jarvis immer. Auch ein grüner Lauf auf dem Mac reicht nicht immer: Windows testet die CI, und manche Mac-Tests sieht die Nacht-Cloud nicht.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Ein Test, der nicht echte Daten braucht, ist besser</h2>
+      <div class="spalte">
+        <p>Wo es geht, ersetze ich echte Dinge durch Attrappen. Das macht Tests schneller und sicherer. Es hat Grenzen: Eine Attrappe kann von der Wirklichkeit abweichen, und dann bleibt der Test grün, obwohl die Funktion kaputt ist.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Was ich mitnehme</h2>
+      <div class="spalte">
+        <p>Mehr Tests heißen nicht automatisch mehr Sicherheit. Wichtiger ist, dass ich ihnen vertrauen kann. Dazu gehören ein Schutz vor Nebenwirkungen, ein Blick auf Wackler und eine klare Regel, wann gepusht wird.</p>
+
+        <p class="note">Gebaut und getestet mit Claude Code. Zu Jarvis nenne ich bewusst keine Details zu den persönlichen Daten.</p>
+      </div>
+    </section>
   </article>
+
+  <section id="weiter">
+    <h2>Weiterlesen</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="jarvis.html">Jarvis: Wie mein Sprachassistent aufgebaut ist</a></li>
+        <li><a href="agent-board-fallstudie.html">Fallstudie: Warum <span class="ganz">Agent-Board</span> Ereignisse verlor</a></li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer><div class="in"><span>© 2026 Stefan Paun</span><a href="index.html">Zur Startseite</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>

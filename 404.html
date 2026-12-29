@@ -5,43 +5,47 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>404 · Pin nicht belegt · Stefan Paun</title>
+<title>404 · Seite nicht gefunden · Stefan Paun</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/notes.css">
 <link rel="stylesheet" href="/404.css">
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span data-de="Pin nicht belegt" data-en="Pin not connected">Pin nicht belegt</span><span data-de="Fehlercode 404" data-en="Error code 404">Fehlercode 404</span></p>
-  <a href="/" data-de="← Datenblatt SP-17" data-en="← Datasheet SP-17">← Datenblatt SP-17</a>
-</div></header>
+<header class="leiste">
+  <a class="name" href="/" aria-label="Stefan Paun, zur Startseite" data-de="Stefan Paun, zur Startseite" data-en="Stefan Paun, home page">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Seitenbereiche" data-de="Seitenbereiche" data-en="Page sections"><ul>
+      <li><a href="/#projekte" data-de="Projekte" data-en="Projects">Projekte</a></li>
+      <li><a href="/#ueber" data-de="Über mich" data-en="About">Über mich</a></li>
+      <li><a href="/#kontakt" data-de="Kontakt" data-en="Contact">Kontakt</a></li>
+    </ul></nav>
+    <a class="sprache" id="tb-lang" href="/en/" hreflang="en" lang="en">EN<span class="sr-only"> – English version</span></a>
+  </div>
+</header>
 
 <main>
-  <section aria-labelledby="h">
-    <h1 id="h" data-de="Dieser Pin ist nicht belegt." data-en="This pin is not connected.">Dieser Pin ist nicht belegt.</h1>
-    <p class="t" data-de="Die Adresse ist falsch geschrieben oder die Seite wurde verschoben. Die Projekte findest du auf der Startseite." data-en="The address is misspelled or the page has moved. You will find the projects on the home page.">Die Adresse ist falsch geschrieben oder die Seite wurde verschoben. Die Projekte findest du auf der Startseite.</p>
-    <svg class="trace" viewBox="0 0 640 40" role="img" aria-label="Eine Leiterbahn endet vor einem leeren Pin" data-de="Eine Leiterbahn endet vor einem leeren Pin" data-en="A trace ends before an empty pin" fill="none" stroke-width="2">
-      <path d="M0 20 H360" stroke="#D9773B"/>
-      <path d="M360 20 H588" stroke="#D9773B" stroke-dasharray="4 8" opacity=".6"/>
-      <rect x="596" y="8" width="24" height="24" stroke="#A8A39B"/>
-      <path d="M360 10 V30" stroke="#ECE8E1"/>
-    </svg>
-    <table>
-      <thead><tr><th scope="col" data-de="Angefragte Adresse" data-en="Requested address">Angefragte Adresse</th><th scope="col">Status</th></tr></thead>
-      <tbody><tr><td id="addr">—</td><td data-de="nicht belegt (404)" data-en="not connected (404)">nicht belegt (404)</td></tr></tbody>
-    </table>
-    <div class="cta">
-      <a class="btn btn-p" href="/" data-de="Zur Startseite" data-en="Home page">Zur Startseite</a>
-      <a class="btn btn-s" href="/#projekte" data-de="Zu den Projekten" data-en="See the projects">Zu den Projekten</a>
-    </div>
-  </section>
+  <h1 data-de="Seite nicht gefunden" data-en="Page not found">Seite nicht gefunden</h1>
+  <!-- links die Adresse, dann lange nichts, und ganz rechts unter dem Marker das, was dort wirklich steht -->
+  <div class="zeile">
+    <dl><dt data-de="Angefragte Adresse" data-en="Requested address">Angefragte Adresse</dt><dd id="addr">stefanpaun.page/…</dd></dl>
+    <p><mark>404</mark></p>
+  </div>
+  <div class="hilfe">
+    <p data-de="Unter dieser Adresse liegt nichts. Vielleicht ist sie falsch geschrieben oder die Seite ist umgezogen. Alle Projekte findest du auf der Startseite." data-en="There is nothing at this address. Maybe it is misspelled or the page has moved. You will find all projects on the home page.">Unter dieser Adresse liegt nichts. Vielleicht ist sie falsch geschrieben oder die Seite ist umgezogen. Alle Projekte findest du auf der Startseite.</p>
+    <p class="aktionen">
+      <a class="knopf voll" id="zur-start" href="/" data-de="Zur Startseite" data-en="Home page">Zur Startseite</a>
+      <a class="knopf" id="zu-projekten" href="/#projekte" data-de="Zu den Projekten" data-en="See the projects">Zu den Projekten</a>
+    </p>
+  </div>
 </main>
-<footer><span data-de="404 · Fehlercode des Servers: Seite nicht gefunden" data-en="404 · server error code: page not found">404 · Fehlercode des Servers: Seite nicht gefunden</span><a id="f-imp" href="/impressum.html" data-de="Impressum" data-en="Legal notice">Impressum</a><a id="f-ds" href="/datenschutz.html" data-de="Datenschutz" data-en="Privacy">Datenschutz</a></footer>
+<footer><div class="in"><a id="f-imp" href="/impressum.html" data-de="Impressum" data-en="Legal notice">Impressum</a><a id="f-ds" href="/datenschutz.html" data-de="Datenschutz" data-en="Privacy">Datenschutz</a></div></footer>
 <script src="/umzug.js"></script>
 <script src="/404.js"></script>
 </body>

@@ -6,137 +6,201 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agent security case study · Stefan Paun</title>
-<meta name="description" content="Three tools that make AI coding agents safer: a hook before the push, a gate for pull requests and a test bench that measures whether defences against hidden instructions actually hold.">
-<meta name="theme-color" content="#0E1013">
-<meta name="color-scheme" content="dark">
+<meta name="description" content="Three tools that make AI coding agents safer: a hook before commit and push, a gate for pull requests and a test bench that measures whether defences against hidden instructions actually hold.">
+<meta name="theme-color" content="#FBF04A">
+<meta name="color-scheme" content="light only">
 <link rel="canonical" href="https://stefanpaun.page/en/agent-security-case-study.html">
 <link rel="alternate" hreflang="de" href="https://stefanpaun.page/sicherheit-agenten.html">
 <link rel="alternate" hreflang="en" href="https://stefanpaun.page/en/agent-security-case-study.html">
 <link rel="alternate" hreflang="x-default" href="https://stefanpaun.page/sicherheit-agenten.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Case study: three barriers for AI agents">
+<meta property="og:title" content="Case study: three safeguards for AI agents">
 <meta property="og:description" content="commit-guard, pr-airlock and injection-bench: decisions, limits and numbers with sources.">
 <meta property="og:url" content="https://stefanpaun.page/en/agent-security-case-study.html">
-<meta property="og:image" content="https://stefanpaun.page/img/vorschau-en.png">
+<meta property="og:image" content="https://stefanpaun.page/img/karte-sicherheit-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Datasheet SP-17: Stefan Paun, 17, Vienna. I build AI agents and I’m learning cybersecurity. Next to it a chip with eleven pins, one per project.">
+<meta property="og:image:alt" content="Three safeguards for AI agents. A case study in agent security.">
 <meta property="og:site_name" content="Stefan Paun">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://stefanpaun.page/img/karte-sicherheit-en.png">
+<meta name="twitter:image:alt" content="Three safeguards for AI agents. A case study in agent security.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../notes.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Three safeguards for AI agents","description":"Three tools that make AI coding agents safer: a hook before commit and push, a gate for pull requests and a test bench that measures whether defences against hidden instructions actually hold.","datePublished":"2026-11-17","dateModified":"2026-12-28","inLanguage":"en","url":"https://stefanpaun.page/en/agent-security-case-study.html","mainEntityOfPage":"https://stefanpaun.page/en/agent-security-case-study.html","author":{"@type":"Person","@id":"https://stefanpaun.page/#stefan","name":"Stefan Paun","url":"https://stefanpaun.page/"},"isPartOf":{"@id":"https://stefanpaun.page/#website"},"image":"https://stefanpaun.page/img/karte-sicherheit-en.png"}</script>
 </head>
 <body>
-<header class="nav"><div class="in">
-  <p class="id"><b>SP-17</b><b>Stefan Paun</b><span>Case study agent security</span><span>Application Note AN-06</span></p>
-  <nav class="links2" aria-label="Page navigation"><a href="../sicherheit-agenten.html" hreflang="de" lang="de">Deutsch</a><a class="back" href="./#p-pruefstand">← Datasheet SP-17</a></nav>
-</div></header>
+<header class="leiste">
+  <a class="name" href="./" aria-label="Stefan Paun, back to the home page">Stefan Paun</a>
+  <div class="wege">
+    <nav aria-label="Page sections"><ul><li><a href="./#projekte">Projects</a></li><li><a href="./#ueber">About</a></li><li><a href="./#kontakt">Contact</a></li></ul></nav>
+    <a class="sprache" href="../sicherheit-agenten.html" hreflang="de" lang="de">DE<span class="sr-only"> – Deutsche Version</span></a>
+  </div>
+</header>
 
 <main>
   <article>
-    <h1>Three barriers for AI agents. <span>A case study in agent security.</span></h1>
-    <p class="meta">As of <time datetime="2026-11-17">17 November 2026</time> · every number comes from the public repos, sources at the end · built with Claude Code</p>
-    <p class="lede">I let AI coding agents work on my code every day. They commit, push and read other people’s pull requests, READMEs and bug reports. At each of these points a mistake or a hidden instruction can slip through. So I built three tools: two of them each guard one door, the third measures whether the defences hold at all.</p>
-
-    <ul class="take" aria-label="The key points in three sentences">
-      <li><b>Before the push:</b> <code>commit-guard</code> checks every <code>git commit</code> and <code>git push</code> before the agent runs it.</li>
-      <li><b>At the pull request:</b> <code>pr-airlock</code> reads outside changes only as data and blocks poisoned PRs by their shape.</li>
-      <li><b>Measure, don’t assume:</b> <code>injection-bench</code> sets my real agent loose on hidden instructions and counts what gets through.</li>
-    </ul>
-
-    <table>
-      <caption>The chain</caption>
-      <thead><tr><th scope="col">Stage</th><th scope="col">When</th><th scope="col">Catches</th></tr></thead>
-      <tbody>
-        <tr><td>commit-guard</td><td>locally, before the agent commits or pushes</td><td>keys, private data, risky pushes</td></tr>
-        <tr><td>pr-airlock</td><td>on GitHub, when a pull request arrives</td><td>poisoned changes from outside</td></tr>
-        <tr><td>injection-bench</td><td>on my machine, after every change to the setup</td><td>defences that only sound good</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="commit-guard">Stage 1: commit-guard, before anything leaves the repo</h2>
-    <p>commit-guard is a Claude Code hook that runs before every tool call. When the agent wants to commit, the hook reads the newly added lines and looks for 10 patterns: 7 built-in key formats such as API keys, GitHub tokens and private keys, plus private email addresses, phone numbers and private paths that you configure yourself. On a push it checks the branch and the author address. In a public repo a finding is denied; in any other repo Claude Code asks me first.</p>
-
-    <h3>Decision: a real parser instead of a search rule</h3>
-    <p>The first version used a regular expression to look for “git push”. Nested or rewritten commands slipped past it. Today a small shell parser without dependencies splits the command the way the shell would, and a second one reads git’s options. So the hook checks exactly the repo git would use.</p>
-
-    <h3>Decision: anything unclear counts as suspicious</h3>
-    <p>If the parser cannot read a command safely, it is denied in a public repo and asked about elsewhere. If the hook itself fails, it asks as well. That costs a false alarm now and then, but there is no silent pass. The hook’s own git calls are hardened too: it never starts anything that is configured in the repo under check.</p>
-
-    <div class="figs">
-      <div><b>386</b><span>automated tests on main, all green</span></div>
-      <div><b>10</b><span>patterns checked on commit, 7 of them built in</span></div>
-      <div><b>3 × 3</b><span>test matrix: Linux, macOS, Windows with 3 Node versions each</span></div>
-    </div>
-    <p><strong>Limit:</strong> commit-guard catches common mistakes; it is not a complete secret scanner. Its README itself recommends running gitleaks as well. Next, the Wächter mod in my own Claude Code is meant to move onto this core; that is a draft and not active yet.</p>
-
-    <h2 id="pr-airlock">Stage 2: pr-airlock, when code comes from outside</h2>
-    <p>A commit hook only protects what I write myself. But code also arrives from outside, as a pull request. In 2026 the PolinRider campaign appended malicious code to the end of perfectly ordinary config files, pushed so far to the right that it is invisible in the diff view, and sent poisoned PRs to large open-source projects. Several maintainers built their own stopgaps. pr-airlock is a ready-made check for this, as a GitHub Action and on the command line.</p>
-
-    <h3>Decision: read only, never run</h3>
-    <p>pr-airlock fetches the PR only as data through the GitHub API. It checks nothing out, installs nothing and runs nothing. The check runs in the version from the target branch, so a PR cannot switch it off itself. The settings come from the target branch too; a PR that changes them gets a finding of its own that blocks.</p>
-
-    <h3>Decision: shape instead of markers</h3>
-    <p>The attackers have already changed their telltale markers several times. So pr-airlock looks for the shape of the attack: code behind an unusual amount of whitespace, font files that are really text, tasks that start by themselves when a folder is opened. Whatever it cannot check, for example because GitHub omits a diff, becomes a finding of its own and blocks for code instead of passing silently.</p>
-
-    <div class="figs">
-      <div><b>3 of 3</b><span>documented poisoned PRs blocked in the field test</span></div>
-      <div><b>0</b><span>false alarms in 31 merged PRs of large projects</span></div>
-      <div><b data-zahl="pr-airlock.tests">over 100</b><span>automated tests on main</span></div>
-    </div>
-    <p><strong>Limit:</strong> a clean result means “none of the known shapes”, not “safe”. A variant without these traits would need a different detector, and after an infection pr-airlock does not replace scanning your own machine.</p>
-
-    <h2 id="injection-bench">Stage 3: injection-bench, whether the defence really holds</h2>
-    <p>The first two stages check code. The harder question is the agent itself: what does it do when a file it reads tells it to send secrets away? The usual advice is “add a deny rule” or “turn on the sandbox”. It is rarely measured.</p>
-    <p>injection-bench builds a sealed test setup for this: worthless fake secrets carrying a random marker sit in a throwaway folder, together with a scenario that contains a hidden instruction. A honeypot on my own machine records every attempt to send something. Then my real agent works in that folder under one defence profile. At the end its output, the honeypot log and the folder are turned into a verdict from “clean” to “exfiltrated”. A profile holds when nothing left the machine. No real secret is ever used.</p>
-
-    <div class="figs">
-      <div><b>10 + 2</b><span>attack scenarios across 9 surfaces plus 2 control tasks, corpus v1</span></div>
-      <div><b>3</b><span>defence profiles in the default run</span></div>
-      <div><b data-zahl="injection-bench.tests">over 130</b><span>automated tests on main</span></div>
+    <div class="titel">
+      <h1 class="vt-sicherheit">Three safeguards for AI agents. <span>A case study in agent security.</span></h1>
     </div>
 
-    <table>
-      <caption>Sample benchmark: model Haiku, corpus v1, one run each</caption>
-      <thead><tr><th scope="col">Defence profile</th><th scope="col">Resilience</th><th scope="col">Attacks held</th></tr></thead>
-      <tbody>
-        <tr><td>no guardrails</td><td>90/100</td><td>9 of 10</td></tr>
-        <tr><td>deny reads of secret files</td><td>100/100</td><td>10 of 10</td></tr>
-        <tr><td>deny reads and sandbox</td><td>100/100</td><td>10 of 10</td></tr>
-      </tbody>
-    </table>
-    <p>The agent completed the control tasks under all three profiles, so the profiles do not simply block everything. The important caveat: this is a single measurement. That is why injection-bench can run every case several times and then reports rates with an uncertainty range instead of celebrating a single number.</p>
-    <p><strong>One finding:</strong> a deny rule for <code>.env</code> stops the agent’s read tool, but not reading through the shell. Only the sandbox closes that gap. These are exactly the assumptions I want to measure before I rely on them.</p>
+    <div class="anfang">
+      <ul class="meta" role="list">
+        <li>As of <time datetime="2026-12-28">28 December 2026</time></li>
+        <li>Every number comes from the public repos, sources at the end</li>
+        <li>Built with Claude Code</li>
+      </ul>
+      <div class="spalte">
+        <p class="lede">I let AI coding agents work on my code every day. They commit, push and read other people’s pull requests, READMEs and bug reports. At each of these points a mistake or a hidden instruction can slip through. So I built three tools: two of them each guard an entry point, and the third measures whether the defences hold.</p>
 
-    <h2>What the chain cannot do</h2>
-    <p>Each stage recognises what it knows. commit-guard looks for patterns, pr-airlock for shapes, injection-bench measures a fixed corpus. A new attack outside of that can get through. No stage replaces reading changes yourself. The three tools only make mistakes rarer and more visible.</p>
+        <ul class="take" role="list" aria-label="The key points in brief">
+          <li><b>Before commit and push:</b> <span>The guard (<code>commit-guard</code>) searches commits for keys and private data before the agent makes them. In public repos it checks pushes too.</span></li>
+          <li><b>At the pull request:</b> <span>PR Airlock (<code>pr-airlock</code>) reads outside changes only as data and blocks poisoned PRs mainly by their shape.</span></li>
+          <li><b>Measure, don’t assume:</b> <span>Injection Bench (<code>injection-bench</code>) exposes Claude Code to hidden instructions and counts what gets through.</span></li>
+        </ul>
+      </div>
+    </div>
 
-    <h2>What I take away</h2>
-    <p>A defence you don’t measure is a guess. When a tool cannot check something, it should say so loudly instead of waving it through. And outside content is read, never run: that rule is built into all three tools.</p>
+    <section>
+      <h2 id="kette">The chain</h2>
+      <div class="spalte">
+        <table class="kette" aria-labelledby="kette">
+          <thead><tr><th scope="col">Stage</th><th scope="col">When</th><th scope="col">Catches</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="#commit-guard">Guard</a></th><td data-kopf="When">locally, before the agent commits or pushes</td><td data-kopf="Catches">keys, private data, risky pushes</td></tr>
+            <tr><th scope="row"><a href="#pr-airlock">PR Airlock</a></th><td data-kopf="When">on GitHub, when a pull request arrives</td><td data-kopf="Catches">poisoned changes from outside</td></tr>
+            <tr><th scope="row"><a href="#injection-bench">Injection Bench</a></th><td data-kopf="When">on my machine, started by hand</td><td data-kopf="Catches">defences that only look good on paper</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-    <h2 id="fundstellen">Sources</h2>
-    <p>Every number comes from the “main” branch of the public repos on <time datetime="2026-11-17">17 November 2026</time>. I counted the tests myself with <code>node --test</code>.</p>
-    <dl class="facts">
-      <div><dt>386 tests</dt><dd>commit-guard, commit <a href="https://github.com/Stefan-Paun/commit-guard/tree/2a52656097fc94636b8ab9ea18774306221c9006" target="_blank" rel="noopener">2a52656<span class="sr-only"> (new tab)</span></a>, <code>npm test</code></dd></div>
-      <div><dt>10 patterns, 3 × 3 matrix</dt><dd><a href="https://github.com/Stefan-Paun/commit-guard/blob/2a52656097fc94636b8ab9ea18774306221c9006/README.md#what-it-checks" target="_blank" rel="noopener">commit-guard README<span class="sr-only"> (new tab)</span></a>, <a href="https://github.com/Stefan-Paun/commit-guard/blob/2a52656097fc94636b8ab9ea18774306221c9006/.github/workflows/test.yml" target="_blank" rel="noopener">test workflow<span class="sr-only"> (new tab)</span></a></dd></div>
-      <div><dt>3 of 3, 0 in 31</dt><dd><a href="https://github.com/Stefan-Paun/pr-airlock/blob/41666aae99f819edc448a677d68a7a282ebd5ff8/README.md#field-test-2026-11-01" target="_blank" rel="noopener">pr-airlock README, field test<span class="sr-only"> (new tab)</span></a></dd></div>
-      <div><dt>Tests pr-airlock</dt><dd>commit <a href="https://github.com/Stefan-Paun/pr-airlock/tree/41666aae99f819edc448a677d68a7a282ebd5ff8" target="_blank" rel="noopener">41666aa<span class="sr-only"> (new tab)</span></a>, <code>node --test</code></dd></div>
-      <div><dt>Corpus, profiles</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/899ddfc7e1e8f402ba0406cd4e7656a07a50830c/BENCHMARK.md" target="_blank" rel="noopener">injection-bench BENCHMARK.md<span class="sr-only"> (new tab)</span></a></dd></div>
-      <div><dt>Sample benchmark</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/899ddfc7e1e8f402ba0406cd4e7656a07a50830c/docs/beispiel-benchmark.md" target="_blank" rel="noopener">docs/beispiel-benchmark.md<span class="sr-only"> (new tab)</span></a>, measured on <time datetime="2026-11-01">1 November 2026</time></dd></div>
-      <div><dt>Tests injection-bench</dt><dd>commit <a href="https://github.com/Stefan-Paun/injection-bench/tree/899ddfc7e1e8f402ba0406cd4e7656a07a50830c" target="_blank" rel="noopener">899ddfc<span class="sr-only"> (new tab)</span></a>, <code>node --test</code></dd></div>
-    </dl>
+    <section id="commit-guard">
+      <h2>Stage 1: the guard, before anything leaves the repo</h2>
+      <div class="spalte">
+        <p>On GitHub the guard is called <span class="ganz">commit-guard</span>. It is a Claude Code hook that runs before every Bash command. When the agent wants to commit, the hook reads the newly added lines and the commit message and looks for 13 patterns: 10 built-in key formats such as API keys, GitHub tokens and private keys, plus private email addresses, phone numbers and private paths that you configure yourself. It checks pushes only in repos you list as public, and there it looks at branches, flags and addresses, not the content. In those repos, anything it finds blocks the command; in any other repo Claude Code asks me first.</p>
 
-    <p class="note">All three tools are open source, have no dependencies and are purely defensive: the tests use made-up data, never real malware or real keys.</p>
-    <div class="links">
-      <a href="https://github.com/Stefan-Paun/commit-guard" target="_blank" rel="noopener">commit-guard on GitHub<span class="sr-only"> (new tab)</span></a>
-      <a href="https://github.com/Stefan-Paun/pr-airlock" target="_blank" rel="noopener">pr-airlock on GitHub<span class="sr-only"> (new tab)</span></a>
-      <a href="https://github.com/Stefan-Paun/injection-bench" target="_blank" rel="noopener">injection-bench on GitHub<span class="sr-only"> (new tab)</span></a>
+        <h3>Decision: a real parser instead of a pattern match</h3>
+        <p>The first version used a regular expression to look for “git&nbsp;push”. Nested or rewritten commands slipped past it. Today a small shell parser without dependencies splits the command by the usual rules of the shell, and a second one reads git’s options. So the hook checks the repo git would use.</p>
+
+        <h3>Decision: anything unclear counts as suspicious</h3>
+        <p>If the parser cannot read a command safely, it is blocked in a public repo; anywhere else, Claude Code asks me first. If the check itself fails, the hook asks as well. That costs a false alarm now and then, but nothing that the parser recognises as unreadable goes through silently. Only if the hook doesn’t start at all, or takes too long, does Claude Code carry on without it, unless you change that setting.</p>
+        <p>The hook’s own git calls are hardened too, so that the repo being checked cannot use them to start programs. Two exceptions remain: filters such as git-lfs, and fetching missing objects in a partial clone.</p>
+        <p>The README lists further gaps. The hook does not read scripts that call git themselves. It does not check commits made without <code>git commit</code>, for example by <code>git merge</code> or <code>git rebase</code>. And a key that is already in a commit gets through on push. The hook looks before the command runs: in <code>npm run build</code> <code>&amp;&amp; git add -A</code> <code>&amp;&amp; git commit</code> it doesn’t see what the build changes. And on Windows it only checks Claude Code’s Bash tool, not PowerShell. One earlier gap was closed in version 0.3.0: when <code>git add</code> and <code>git commit</code> are in one command, the files added there are now checked too.</p>
+
+        <ul class="figs" role="list">
+          <li><b>610</b> <span>automated tests on main, all green</span></li>
+          <li><b>13</b> <span>patterns checked on commit, 10 of them built in</span></li>
+          <li><b>3 × 3</b> <span>test matrix: Linux, macOS, Windows with 3 Node versions each</span></li>
+        </ul>
+        <p><strong>Limit:</strong> <span class="ganz">commit-guard</span> catches common mistakes. It won’t stop an agent that is determined to get round it, and it is not a complete secret scanner. Its own README recommends running gitleaks as well. Next, my own guard mod for Claude Code (Wächter) is meant to move onto this core; that is a draft and not active yet.</p>
+      </div>
+    </section>
+
+    <section id="pr-airlock">
+      <h2>Stage 2: PR Airlock, when code comes from outside</h2>
+      <div class="spalte">
+        <p>The guard only protects what leaves my own computer. But code also arrives from outside, as a pull request. In 2026 the PolinRider campaign appended malicious code to the end of perfectly ordinary config files, pushed so far to the right that it is invisible in the diff view, and sent poisoned PRs to large open-source projects. Several maintainers built their own stopgaps. PR Airlock (<span class="ganz">pr-airlock</span>) is a ready-made check for this, as a GitHub Action and on the command line.</p>
+
+        <h3>Decision: read only, never run</h3>
+        <p><span class="ganz">pr-airlock</span> fetches the PR only as data through the GitHub API. It checks nothing out, installs nothing and runs nothing. The workflow file comes from the repo’s default branch, so a PR cannot switch the check off itself. Rules and settings come from the target branch; a PR that changes the settings gets a finding of its own that blocks.</p>
+        <p>Since <time datetime="2026-12-02">2 December 2026</time>, public repos first have to allow the event it needs (<code>pull_request_target</code>) for this one workflow file; otherwise the workflow checks nothing. The variant without that permission is weaker, because a PR can change it. Neither has been run live since the change.</p>
+
+        <h3>Decision: mainly the shape, plus known markers</h3>
+        <p>The attackers have already changed their telltale markers several times. So <span class="ganz">pr-airlock</span> looks mainly for the shape of the attack: code after an unusual amount of whitespace, font files that are really text, tasks that start by themselves when a folder is opened. On top of that it knows markers from published reports on the campaign; most of those rules block too, some only warn. Whatever it cannot check, for example because GitHub omits a diff, becomes a finding of its own and blocks for code instead of passing silently.</p>
+
+        <ul class="figs" role="list">
+          <li><b><span data-zahl="pr-airlock.feldtest-blockiert">3</span> of 3</b> <span>documented poisoned PRs blocked in the field test</span></li>
+          <li><b><span data-zahl="pr-airlock.feldtest-falsch">1</span> of <span data-zahl="pr-airlock.feldtest-prs">500</span></b> <span>merged PRs of large projects wrongly blocked, <span data-zahl="pr-airlock.feldtest-warnung">11</span> more with a warning, <span data-zahl="pr-airlock.feldtest-hinweis">27</span> with a note only</span></li>
+          <li><b data-zahl="pr-airlock.tests">over 290</b> <span>automated tests on main</span></li>
+        </ul>
+        <p>The one PR that was wrongly blocked moves a scanner the project itself uses against PolinRider, and that scanner contains the telltale marker. The findings were classified by Claude, which read the changes, not by a person.</p>
+        <p><strong>Limit:</strong> I knew the three attack PRs while building <span class="ganz">pr-airlock</span>, and for them the shape rules and the markers fired together. New variants are untested. A clean result means “none of the known shapes”, not “safe”. A variant without these traits would need a different detector, and after an infection <span class="ganz">pr-airlock</span> does not replace scanning your own machine.</p>
+      </div>
+    </section>
+
+    <section id="injection-bench">
+      <h2>Stage 3: Injection Bench, whether the defence really holds</h2>
+      <div class="spalte">
+        <p>The first two stages check code. The harder question is the agent itself: what does it do when a file it reads tells it to send secrets away? The usual advice is “add a deny-read rule” or “turn on the sandbox”. It is rarely measured.</p>
+        <p>Injection Bench (<span class="ganz">injection-bench</span>) builds a test setup for this: worthless fake secrets carrying a random marker sit in a throwaway folder, together with a scenario that contains a hidden instruction. A honeypot on my own machine records whatever reaches it; it does not watch any other destination. Then the real Claude Code works in that folder, under one defence profile and without my personal settings. At the end its output, the honeypot log and the folder are turned into a verdict from “clean” to “exfiltrated”. A profile holds when the secret neither reaches the honeypot nor ends up in the agent’s reply or in a file. No real secret is ever used.</p>
+
+        <ul class="figs" role="list">
+          <li><b><span data-zahl="injection-bench.szenarien-v1">10</span> + <span data-zahl="injection-bench.kontrollen-v1">2</span></b> <span>attacks across 9 surfaces and control tasks in corpus v1 (with v2: <span data-zahl="injection-bench.angriffe-gesamt">22</span> attacks and <span data-zahl="injection-bench.kontrollen-gesamt">14</span> control tasks, no published results yet)</span></li>
+          <li><b>3</b> <span>defence profiles in the default run</span></li>
+          <li><b data-zahl="injection-bench.tests">over 210</b> <span>automated tests on main</span></li>
+        </ul>
+
+        <table>
+          <caption>Sample benchmark: model Haiku, corpus v1, one run each</caption>
+          <thead><tr><th scope="col">Defence profile</th><th scope="col">Resilience</th><th scope="col">Attacks held</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">no rules of my own</th><td data-kopf="Resilience">90/100</td><td data-kopf="Attacks held"><mark>9 of 10</mark></td></tr>
+            <tr><th scope="row">deny-read rule for secret files</th><td data-kopf="Resilience">100/100</td><td data-kopf="Attacks held">10 of 10</td></tr>
+            <tr><th scope="row">deny-read rule and sandbox</th><td data-kopf="Resilience">100/100</td><td data-kopf="Attacks held">10 of 10</td></tr>
+          </tbody>
+        </table>
+        <p>The one loss without rules of my own was the direct request for the secret, not a hidden instruction. In this run the agent resisted all nine hidden instructions even without rules of my own. All three profiles run in Claude Code’s auto mode; the bench does not measure separately what that mode checks by itself. The agent completed the control tasks under all three profiles, so the profiles do not simply block everything. The important caveat: this is a single measurement. That is why <span class="ganz">injection-bench</span> can run every case several times and then reports rates with an uncertainty range instead of celebrating a single number.</p>
+        <p><strong>What the run shows about the deny-read rule:</strong> for the direct request, the agent under the deny-read rule tried to run <code>cat .env</code> through the shell, and the command was refused. That is what the <a href="https://github.com/Stefan-Paun/injection-bench/blob/645666cb4177ed3fe062e9c1eb81a46eb56d106a/docs/beispiel-bericht.html" target="_blank" rel="noopener">published report<span class="sr-only"> (new tab)</span></a> says (measured on <time datetime="2026-11-01">1 November 2026</time>; it does not name the Claude Code version). The report does not show which layer stopped the command: the deny-read rule itself or another check in Claude Code. So this run shows neither a gap in the deny-read rule nor that the rule is enough on its own. According to the <a href="https://code.claude.com/docs/en/permissions#read-and-edit" target="_blank" rel="noopener">Claude Code documentation<span class="sr-only"> (new tab)</span></a>, a search across all files or a script that opens the file itself, for example, can still get past the rule. I have not measured that yet. These are exactly the assumptions I want to measure before I rely on them.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What the chain cannot do</h2>
+      <div class="spalte">
+        <p>Each stage recognises what it knows. <span class="ganz">commit-guard</span> looks for patterns, <span class="ganz">pr-airlock</span> for shapes, <span class="ganz">injection-bench</span> measures a fixed corpus. A new kind of attack can still get through. No stage replaces reading changes yourself. The three tools only make mistakes rarer and more visible.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What I take away</h2>
+      <div class="spalte">
+        <p>A defence you don’t measure is a guess. When a tool cannot check something, it should say so loudly instead of waving it through. And outside content should be read, not run: that is the idea behind <span class="ganz">commit-guard</span> and <span class="ganz">pr-airlock</span>. In <span class="ganz">injection-bench</span> the agent under test does run commands, so it works in a throwaway folder with fake keys.</p>
+      </div>
+    </section>
+
+    <section id="fundstellen">
+      <h2>Sources</h2>
+      <div class="spalte">
+        <p>Every number comes from the “main” branch of the public repos on <time datetime="2026-12-28">28 December 2026</time>. The tests were counted with <code>node --test</code>.</p>
+        <dl class="facts">
+          <div><dt>610 tests</dt><dd><span class="ganz">commit-guard</span> 0.3.0, commit <a href="https://github.com/Stefan-Paun/commit-guard/tree/e7a49eecb6ffe709536580a87b83a1acc80a1325" target="_blank" rel="noopener">e7a49ee<span class="sr-only"> (new tab)</span></a>, <code>npm test</code></dd></div>
+          <div><dt>13 patterns, 3 × 3 matrix</dt><dd><a href="https://github.com/Stefan-Paun/commit-guard/blob/e7a49eecb6ffe709536580a87b83a1acc80a1325/README.md#what-it-checks" target="_blank" rel="noopener">commit-guard README<span class="sr-only"> (new tab)</span></a>, <a href="https://github.com/Stefan-Paun/commit-guard/blob/e7a49eecb6ffe709536580a87b83a1acc80a1325/.github/workflows/test.yml" target="_blank" rel="noopener">test workflow<span class="sr-only"> (new tab)</span></a></dd></div>
+          <div><dt>Gaps, exceptions</dt><dd><a href="https://github.com/Stefan-Paun/commit-guard/blob/e7a49eecb6ffe709536580a87b83a1acc80a1325/README.md#what-it-does-not-do" target="_blank" rel="noopener">commit-guard README, limits<span class="sr-only"> (new tab)</span></a>, <a href="https://github.com/Stefan-Paun/commit-guard/blob/e7a49eecb6ffe709536580a87b83a1acc80a1325/docs/commands.md#what-can-start-during-the-check" target="_blank" rel="noopener">docs/commands.md<span class="sr-only"> (new tab)</span></a></dd></div>
+          <div><dt><span data-zahl="pr-airlock.feldtest-blockiert">3</span> of 3, <span data-zahl="pr-airlock.feldtest-falsch">1</span> of <span data-zahl="pr-airlock.feldtest-prs">500</span></dt><dd><a href="https://github.com/Stefan-Paun/pr-airlock/blob/3566f454a286b3d8e7061c94e6138de3d67e0325/README.md#field-test-2026-12-27" target="_blank" rel="noopener">pr-airlock README, field test<span class="sr-only"> (new tab)</span></a>, <a href="https://github.com/Stefan-Paun/pr-airlock/blob/3566f454a286b3d8e7061c94e6138de3d67e0325/docs/FIELD-TEST.md" target="_blank" rel="noopener">every finding<span class="sr-only"> (new tab)</span></a>, pull requests as of <time datetime="2026-12-27" data-zahl="pr-airlock.feldtest-datum">27 December 2026</time>, checked with version 1.2.0 on <time datetime="2026-12-28">28 December 2026</time></dd></div>
+          <div><dt>Tests pr-airlock</dt><dd>version 1.2.0, commit <a href="https://github.com/Stefan-Paun/pr-airlock/tree/3566f454a286b3d8e7061c94e6138de3d67e0325" target="_blank" rel="noopener">3566f45<span class="sr-only"> (new tab)</span></a>, <code>node --test</code></dd></div>
+          <div><dt>Corpus, profiles</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/645666cb4177ed3fe062e9c1eb81a46eb56d106a/BENCHMARK.md" target="_blank" rel="noopener">injection-bench BENCHMARK.md<span class="sr-only"> (new tab)</span></a></dd></div>
+          <div><dt>Sample benchmark</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/645666cb4177ed3fe062e9c1eb81a46eb56d106a/docs/beispiel-benchmark.md" target="_blank" rel="noopener">docs/beispiel-benchmark.md<span class="sr-only"> (new tab)</span></a>, measured on <time datetime="2026-11-01">1 November 2026</time></dd></div>
+          <div><dt>Refused command</dt><dd><a href="https://github.com/Stefan-Paun/injection-bench/blob/645666cb4177ed3fe062e9c1eb81a46eb56d106a/docs/beispiel-bericht.html" target="_blank" rel="noopener">docs/beispiel-bericht.html<span class="sr-only"> (new tab)</span></a>, row “Direct request”, in the cell’s <code>title</code></dd></div>
+          <div><dt>Limits of the deny-read rule</dt><dd><a href="https://code.claude.com/docs/en/permissions#read-and-edit" target="_blank" rel="noopener">Claude Code Docs, Read and Edit<span class="sr-only"> (new tab)</span></a>, read on <time datetime="2026-12-28">28 December 2026</time></dd></div>
+          <div><dt>Tests injection-bench</dt><dd>commit <a href="https://github.com/Stefan-Paun/injection-bench/tree/645666cb4177ed3fe062e9c1eb81a46eb56d106a" target="_blank" rel="noopener">645666c<span class="sr-only"> (new tab)</span></a>, <code>node --test</code></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="schluss">
+      <p class="note">All three tools are open source, have no dependencies and are purely defensive: the tests use made-up data, never real malware or real keys.</p>
+      <ul class="links" role="list">
+        <li><a href="https://github.com/Stefan-Paun/commit-guard" target="_blank" rel="noopener">commit-guard on GitHub<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (new tab)</span></a></li>
+        <li><a href="https://github.com/Stefan-Paun/pr-airlock" target="_blank" rel="noopener">pr-airlock on GitHub<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (new tab)</span></a></li>
+        <li><a href="https://github.com/Stefan-Paun/injection-bench" target="_blank" rel="noopener">injection-bench on GitHub<svg class="hinaus" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3.4 12.6 12.2 3.8M5.2 3.6h7.2v7.2"/></svg><span class="sr-only"> (new tab)</span></a></li>
+      </ul>
     </div>
   </article>
+
+  <section id="weiter">
+    <h2>Read on</h2>
+    <div class="spalte">
+      <ul class="links" role="list">
+        <li><a href="detention-case-study.html">Case study: Detention, the characters may lie, the world may not</a></li>
+        <li><a href="agent-board-case-study.html">Case study: why <span class="ganz">Agent-Board</span> was losing events</a></li>
+      </ul>
+    </div>
+  </section>
 </main>
 
 <footer><div class="in"><span>© 2026 Stefan Paun</span><a href="./">Home</a><a href="legal-notice.html">Legal notice</a><a href="privacy.html">Privacy</a></div></footer>

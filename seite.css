@@ -1,0 +1,896 @@
+/* Startseite stefanpaun.page
+   Weiß, Tinte, Textmarker, Nacht. Gelb heißt: Hier hat jemand etwas versteckt. Als ganze Fläche genau dreimal (Auftakt, Angriff, Kontakt).
+   Der große Satz ist die Gliederung; seine drei Teile stehen als Kapitelköpfe wieder da, jedes Mal gleich gebaut.
+   Die Übersicht zeigt die drei Kapitel vorweg als drei Felder in ihren Farben: Weiß, Gelb, Nacht.
+   Am Desktop beginnt alles an einer von zwei Kanten: Spalte 1 oder Spalte 6. Linien statt Kästen: 3 px öffnen, Haarlinien trennen.
+   Umbrüche stehen in em: Wer im Browser eine große Grundschrift einstellt, bekommt von selbst die schmale Anordnung. */
+
+@font-face{font-family:"Archivo";src:url("fonts/archivo.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url("fonts/martian-mono.woff2") format("woff2");font-weight:400 600;font-display:swap}
+/* Arial auf die Maße von Archivo gebracht, damit beim Laden nichts springt */
+@font-face{font-family:"Archivo Ersatz";src:local("Arial");font-weight:400 500;size-adjust:99%;ascent-override:88.7%;descent-override:21.2%;line-gap-override:0%}
+@font-face{font-family:"Archivo Ersatz";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:600 800;size-adjust:99%;ascent-override:88.7%;descent-override:21.2%;line-gap-override:0%}
+
+/* Beim Wechsel in eine Fallstudie wandert der Name mit: Dort tragen die Titel dieselben Namen. */
+@view-transition{navigation:auto}
+#agent-board-h{view-transition-name:agent-board}
+#angreifen-h{view-transition-name:agenten-sicherheit}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,0,0,1)}
+
+:root{
+  --papier:#FFFFFF;--tinte:#101214;--marker:#FBF04A;--nacht:#0C0D10;
+  --neben:#4A4F54;--haar:rgb(16 18 20/.24);--strich:var(--tinte);
+  --zieh:var(--marker);--ziehschrift:var(--tinte);                 /* Strich, der beim Überfahren unter das Wort zieht */
+  --sans:"Archivo","Archivo Ersatz",Arial,sans-serif;
+  --mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
+
+  /* Schriftstufen: Handy 390 px bis Desktop 1440 px, immer mit rem-Anteil */
+  --t-gross:clamp(2.1rem,min(1.25rem + 4.5vw,(100vw - 2*var(--rand))/9.4),5.25rem);
+  --t-pointe:min(.94*var(--t-gross),3.5rem);                        /* „Nein.“, „Blockiert.“: zwischen Kapitel und Projektname */
+  --t-h2:clamp(1.75rem,1.564rem + .762vw,2.25rem);
+  --t-name:clamp(1.9rem,1.7rem + .9vw,2.5rem);
+  --t-zeile:clamp(1.375rem,1.282rem + .381vw,1.625rem);
+  --t-lead:clamp(1.25rem,1.157rem + .381vw,1.5rem);
+  --t-text:clamp(1.0625rem,1.039rem + .095vw,1.125rem);
+  --t-klein:.9375rem;--t-code:.8125rem;
+
+  --rand:clamp(16px,4.6vw,48px);
+  --seite:max(var(--rand),(100vw - 90rem)/2);
+  --bis-rand:calc(-1*var(--seite));                                /* für Bilder, die bis an den Fensterrand laufen */
+  --luecke:1.5rem;
+  --kopf:2.875rem;--vorlauf:.9375rem;                                /* Höhe der Leiste; so weit steht sie ganz oben tiefer */
+  --oben:3.4rem;--unten:2.5rem;                                       /* Abstände einer Fläche; --oben nie kleiner als --kopf */
+  --block:3rem;                                                      /* Abstand zwischen zwei Projekten eines Kapitels */
+  --navluft:clamp(.5rem,10vw - 22px,1.35rem);
+  --luft:min(1.1rem,var(--rand));                                    /* zwischen Links in einer Zeile */
+  --zug:cubic-bezier(.2,0,0,1);
+  color-scheme:light only;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--marker);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--kopf) + 1.25rem);scrollbar-color:var(--tinte) var(--papier);-webkit-tap-highlight-color:rgb(16 18 20/.14)}
+body{display:flow-root;container:seite/inline-size;margin:0;background:var(--papier);color:var(--tinte);font:400 var(--t-text)/1.42 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol,figure,table{margin:0;padding:0}
+ul,ol{list-style:none}
+img,video,svg{display:block}
+img,video{max-width:100%;height:auto}
+b{font-weight:680}
+h1,h2,h3{font-weight:720;text-wrap:balance}
+p,li,figcaption{text-wrap:pretty}
+:where(p){max-width:32em}                                          /* höchstens 68 Zeichen je Zeile */
+.satz,.blattkopf,.post,.ausgabe{max-width:none}
+time{white-space:nowrap}
+h2{font-size:var(--t-h2);line-height:1.1;letter-spacing:-.025em}
+h3{font-size:var(--t-name);line-height:1.06;letter-spacing:-.03em}
+.gross{font-size:var(--t-gross);line-height:1;letter-spacing:-.035em;word-spacing:.04em}
+.lead{font-size:var(--t-lead);line-height:1.32;letter-spacing:-.008em}
+.klein,.zusatz,.status,figcaption{color:var(--neben);font-size:var(--t-klein);line-height:1.42}
+code{font-family:var(--mono);font-size:.84em}
+::selection{background:var(--marker);color:var(--tinte)}
+.gelb ::selection{background:var(--tinte);color:var(--marker)}
+.blatt ::selection{background:var(--marker);color:var(--tinte)}
+:focus-visible{outline:3px solid var(--strich);outline-offset:3px}
+[hidden]{display:none!important}
+.sr-only,.vorlesen{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zeichensatz{position:absolute}
+.z{display:inline-block;width:.66em;height:.66em;margin-left:.3em;fill:none;stroke:currentColor;stroke-width:2.1;vertical-align:.02em}
+.fest{white-space:nowrap}
+
+/* ---------- Links, Knöpfe, Aufklapper ---------- */
+a{color:inherit;text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+a:not([class]):not(:has(.strich)),.t{background:linear-gradient(var(--zieh),var(--zieh)) 0 50%/0 1.16em no-repeat;transition:background-size .16s var(--zug),color .16s var(--zug)}
+/* Kräftiger Strich für die zwei großen Links (Satz, Mailadresse): liegt unter den Unterlängen, also ohne Lücken */
+a:has(>.strich){text-decoration:none}
+.strich{padding-bottom:.1em;background:linear-gradient(var(--zieh),var(--zieh)) 0 0/0 100% no-repeat,linear-gradient(currentColor,currentColor) 0 100%/100% .07em no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .16s var(--zug),color .16s var(--zug)}
+.weg{display:inline-flex;align-items:center;min-height:2.75rem}
+/* dasselbe Zeichen mitten im Fließtext: ein Rahmen als Fläche, in Form geschnitten (Rahmen bleiben auch in erzwungenen Farben) */
+.hinaus{display:inline-block;width:.66em;margin:0 -.03em 0 .22em;border-top:.68em solid;clip-path:polygon(32.5% 15.9%,84.1% 15.9%,84.1% 67.5%,70.9% 67.5%,70.9% 38.3%,25.9% 83.4%,16.6% 74.1%,61.7% 29.1%,32.5% 29.1%)}
+.knopf{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.5rem 1.2rem;border:3px solid var(--strich);border-radius:0;background:none;color:var(--strich);font:640 1.0625rem/1.15 var(--sans);text-decoration:none;text-align:center;cursor:pointer;transition:background-color .16s var(--zug),color .16s var(--zug)}
+.knopf .t{background:none;transition:none}
+.voll{background:var(--strich);color:var(--papier)}
+.nacht .voll{color:var(--nacht)}
+/* Überall dieselbe Regel: der Knopf in seiner eigenen Zeile, darunter teilen sich Links und „Mehr dazu“ eine Zeile, solange sie hineinpassen. */
+.wege{margin-right:calc(-1*var(--luft))}
+.wege>li,.ziel{float:left;display:flex;align-items:center;margin-right:var(--luft)}
+.wege>.eigen{float:none;margin-bottom:.35rem}
+.eigen .knopf{flex:1 1 auto}
+.mehr{display:block}
+.innen>[data-falten]{margin:0 0 1rem}                                   /* am Handy hierher geholt, siehe seite.js */
+.mehr::after{content:"";display:block;clear:both}
+summary{float:left;display:flex;align-items:center;gap:.55rem;width:max-content;max-width:100%;min-height:2.75rem;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.auf{position:relative;flex:none;width:.8em;height:.8em}
+.auf::before,.auf::after{content:"";position:absolute;top:50%;left:0;width:100%;border-top:2px solid;margin-top:-1px;transition:transform .16s var(--zug)}
+.auf::after{transform:rotate(90deg)}
+[open]>summary .auf::after{transform:none}
+.innen{clear:both;padding:.35rem 0 1.25rem}
+.innen>*+*{margin-top:.75em}
+.innen code{white-space:nowrap}
+@media (hover:hover){
+  a:not([class]):not(:has(.strich)):hover,a:hover>.t,a:hover .t,summary:hover .t{background-size:100% 1.16em;color:var(--ziehschrift)}
+  a:hover>.strich{background-size:100% 100%,100% .07em;color:var(--ziehschrift)}
+  .knopf:hover{background:var(--zieh);color:var(--ziehschrift)}
+  .knopf:hover .t{color:inherit}
+}
+
+/* ---------- Flächen und Kopfleiste ---------- */
+.flaeche{position:relative;padding:calc(var(--oben) - var(--kopf)) var(--seite) var(--unten);background:var(--papier)}
+.gelb{--neben:var(--tinte);--haar:rgb(16 18 20/.25);--zieh:var(--tinte);--ziehschrift:var(--marker);background:var(--marker)}
+.nacht{--neben:#C9CCD1;--haar:rgb(255 255 255/.32);--strich:var(--papier);background:var(--nacht);color:var(--papier)}
+.blatt{--neben:#4A4F54;--haar:rgb(16 18 20/.24);--zieh:var(--marker);--ziehschrift:var(--tinte);position:relative;background:var(--papier);color:var(--tinte)}
+/* Jede Fläche bringt ihren eigenen Streifen unter der Leiste mit: Er klebt oben, solange die Fläche im Bild ist.
+   So nimmt die Leiste den Grund des Abschnitts an, auch mitten im Wechsel und ohne Skript.
+   Er hat unten keinen Außenabstand: Der hielte ihn am Ende der Fläche zu früh an, und die letzte Zeile schiene durch. */
+.flaeche::before{content:"";position:sticky;top:0;z-index:5;display:block;height:var(--kopf);margin:0 calc(-1*var(--seite));background:inherit}
+.flaeche[id]{scroll-margin-top:calc(-1*var(--kopf) - 1.25rem)}
+.leiste{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--navluft);height:var(--kopf);margin:var(--vorlauf) 0 calc(-1*var(--kopf) - var(--vorlauf));padding-inline:var(--seite);font-size:clamp(.9375rem,.86rem + .3vw,1.0625rem);font-weight:560;pointer-events:none}
+.leiste a{pointer-events:auto}
+.leiste::after{content:"";position:absolute;inset:auto 0 0;border-bottom:1px solid;opacity:0;transition:opacity .16s var(--zug)}
+.leiste[data-gerollt]::after{opacity:.22}
+.leiste[data-nacht]{--strich:var(--papier);color:var(--papier)}
+/* Läuft die Kante zwischen Tag und Nacht gerade unter der Leiste durch, wechselt die Schrift genau an dieser Kante die Farbe. */
+.leiste[data-naht]{--drueber:var(--tinte);--drunter:var(--papier)}
+.leiste[data-naht=ab]{--drueber:var(--papier);--drunter:var(--tinte)}
+.leiste[data-naht] a{background:linear-gradient(var(--drueber) calc(var(--naht) - (var(--kopf) - 2.75rem)/2),var(--drunter) 0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.leiste[data-naht] .nav::after{height:3px;border:0;background:linear-gradient(var(--drueber) calc(var(--naht) - (var(--kopf) + 2.75rem)/2 + .45rem + 3px),var(--drunter) 0)}
+.leiste ul{display:flex;gap:var(--navluft)}
+.leiste nav{display:flex;margin-left:auto}
+.nav,.marke{position:relative;display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap;text-decoration:none}
+.nav[aria-current]::after{content:"";position:absolute;inset:auto 0 .45rem;border-bottom:3px solid}
+.sprache{justify-content:flex-end;min-width:1.55rem}
+.leiste[data-eng] .marke{display:none}
+.marke{gap:.55rem;margin:0 -.6rem;padding:0 .6rem;font-weight:720;visibility:hidden;opacity:0;transition:opacity .16s var(--zug),visibility 0s .16s}
+.marke img{flex:none;width:1.5rem;height:1.5rem;image-rendering:pixelated}
+.leiste[data-name] .marke{visibility:visible;opacity:1;transition-delay:0s}
+.leiste[data-name]~main .person{z-index:0}                         /* der letzte Rest des Bildes verschwindet unter der Leiste */
+.sprung{position:absolute;left:var(--seite);top:-6rem;z-index:11;padding:.75rem 1.1rem;background:var(--tinte);color:var(--papier);outline-color:var(--papier);outline-offset:-7px}
+.sprung:focus{top:.5rem}
+
+/* ---------- Auftakt: Die Stadt steht ohne Rahmen auf dem Gelb und schiebt sich mit ihrer Spitze neben den Satz ---------- */
+.auftakt{--oben:var(--kopf);--unten:0rem}
+.start{margin-top:calc(-1*var(--kopf))}                            /* der Auftakt beginnt schon neben der Leiste */
+.person{position:relative;z-index:6;width:fit-content;padding-top:.875rem}
+.person>div{margin-top:.55rem}
+.avatar{width:3rem;height:3rem;image-rendering:pixelated}          /* 24 Bildpunkte, also immer ein Vielfaches davon */
+h1{font-size:1.75rem;line-height:1.08;letter-spacing:-.025em}
+.person p{color:var(--neben);font-size:1rem;line-height:1.3}
+/* Zwei Zeilen, so groß wie die Spalte erlaubt: --satzmass ist die Breite der längsten Zeile in em (Gewicht 720, diese Laufweite). */
+.satz{--satzmass:9.4;container-type:inline-size;position:relative;z-index:3;margin-top:.8rem;font-weight:720;pointer-events:none}
+.satz a{pointer-events:auto}
+:lang(en) .satz{--satzmass:10.95}
+.satz>*{display:block;width:fit-content;font-size:max(1.6rem,min(6.25rem,100cqi/var(--satzmass)));line-height:1.08;letter-spacing:-.035em;word-spacing:.05em}
+.absatz{position:relative;z-index:3;margin-top:.7rem}
+.aktionen{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.1rem;margin-top:.9rem}
+.aktionen li:first-child{flex:1 0 100%}
+.aktionen li:nth-child(2){flex:1 1 auto}
+.aktionen .knopf{width:100%}
+.github{font-weight:600}
+.film{position:relative;display:flex;flex-direction:column;margin:.85rem var(--bis-rand) 0}
+[data-film]{position:relative}
+[data-film] img{width:100%}
+[data-film] video{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:url("img/stadt-maske-schmal.webp") 0 0/100% 100% no-repeat;mask:url("img/stadt-maske-schmal.webp") 0 0/100% 100% no-repeat}
+[data-film]:not([data-laeuft]) video{opacity:0}                    /* im Stromsparmodus bleibt das Standbild */
+.hinein{position:absolute;inset:0;z-index:1}                      /* Klick auf die Stadt öffnet die Demo */
+/* Am Handy steht die Erklärung über der Stadt: So liest man sie, bevor man sie braucht. */
+.film figcaption{position:relative;z-index:2;order:-1;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-inline:var(--seite) calc(var(--seite) - .9rem);line-height:1.35;pointer-events:none}
+.film figcaption span{pointer-events:auto}
+.filmknopf{position:relative;flex:none;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:0;background:none;color:var(--tinte);cursor:pointer;pointer-events:auto}
+/* Zeichen: läuft der Film, zwei Balken; steht er, ein Dreieck. */
+.filmknopf::before{content:"";position:absolute;left:50%;top:50%;width:.95rem;height:1.2rem;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);transform:translate(-40%,-50%)}
+.filmknopf[data-an]::before{height:1.05rem;clip-path:polygon(0 0,32% 0,32% 100%,68% 100%,68% 0,100% 0,100% 100%,0 100%);transform:translate(-50%,-50%)}
+@media (hover:hover){.filmknopf:hover{background:var(--tinte);color:var(--marker)}}
+
+/* ---------- Übersicht: drei Felder von Rand zu Rand in den Farben der Kapitel. Name und Text ergeben einen Satz, am Handy steht er in einer Zeile. ---------- */
+.uebersicht{position:relative;z-index:3;margin:.9rem var(--bis-rand) 0;padding:1.15rem var(--seite) 0;background:var(--papier);scroll-margin-top:-1.25rem}   /* am Handy steht die Überschrift schon auf dem Weiß der ersten Gruppe */
+.gruppen{margin:.2rem var(--bis-rand) 0}
+.gruppe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem 1rem;padding:.7rem var(--seite) .85rem}   /* am Handy steht der Knopf neben der Überschrift, passt er nicht, gleich darunter */
+.gruppe:last-child{padding-bottom:1.1rem}
+.gruppe h3{font-size:1.0625rem;line-height:1.3;letter-spacing:-.005em}
+.gruppe ul{order:1;flex:1 0 100%}
+.los .knopf{min-height:2.75rem;padding:.3rem .9rem;font-size:1rem}
+.eintrag{display:block;padding:.28rem 0;line-height:1.35;text-decoration:none}
+.eintrag b{text-decoration:underline 1px;text-underline-offset:.24em}
+
+/* ---------- Kapitel und Projekte ---------- */
+.kapitel{padding-bottom:1.9rem}
+.kapitel .lead{margin-top:.9rem}
+:is(.kapitel,.kontakt) .lead{text-wrap:balance}
+.einstieg>*+*{margin-top:.6rem}
+.weiter>*+*{margin-top:1rem}
+.weiter>.mehr{margin-top:0}
+.uebersetzt{font-weight:400;letter-spacing:-.02em}
+
+.haus{margin:1.25rem 0 1.4rem}
+.haus img{width:100%}
+.zahlen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem var(--luecke)}
+.zahlen li{padding-top:.7rem;border-top:3px solid var(--strich)}
+.zahlen b{display:block;font-size:var(--t-name);line-height:1.05;font-weight:720;letter-spacing:-.035em}
+.etikett{display:block;margin-top:.15rem;font-weight:600;line-height:1.3}
+.zusatz{display:block;margin-top:.2rem}
+.zusatz a{color:var(--strich)}
+
+.zeilen{margin-top:var(--block);border-top:3px solid var(--strich)}
+.zeile,.stueck{padding:1rem 0 .4rem}
+.stueck{border-top:1px solid var(--haar)}
+.paar:has(.stueck){gap:.6rem;margin-top:.6rem}
+.zeile h3,.stueck h3,.spiel h3{font-size:var(--t-zeile);line-height:1.15;letter-spacing:-.02em}
+.wer{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .65rem}
+.kurz{margin-top:.3rem}
+.gesagt,.meldung,.raster,.was>.zahlen{margin-top:.9rem}
+.zitat{font-size:var(--t-lead);line-height:1.25;font-weight:680;letter-spacing:-.015em}
+/* Vom Satz zur Antwort: eine durchgehende Linie, daran, was an jeder Station herauskommt. */
+.signal{display:grid;grid-template-columns:.9fr 1.4fr 1.4fr min-content;margin:.35rem 0}
+.bild{display:flex;align-items:center;height:3.25rem}
+.signal li:not(:last-child) .bild::after{content:"";flex:1;border-top:3px solid var(--strich)}
+.bild svg{flex:none;height:2.25rem;fill:none;stroke:var(--strich);stroke-width:3}
+.rahmen{flex:none;display:flex;align-items:center;height:1.9rem;padding:0 .3rem;border:3px solid var(--strich);font-size:var(--t-klein);line-height:1;font-weight:600;white-space:nowrap}
+.rahmen:is(code){font-size:var(--t-code)}
+.schritt{display:block;font-size:var(--t-klein);line-height:1.3}
+.signal li:not(:last-child) .schritt{padding-right:.3rem}
+/* Es zählt die Breite der eigenen Spalte, nicht die der Seite: Am Tablet steht Jarvis in einer halben Seite. */
+.gesagt{container:gesagt/inline-size}
+@container gesagt (min-width:25rem){
+  .signal{grid-template-columns:1fr 1.3fr 1.4fr auto}
+  .bild{height:3.75rem}
+  .bild svg{height:3rem}
+  .rahmen{height:2.25rem;padding:0 .7rem;font-size:var(--t-text)}
+  .rahmen:is(code){font-size:var(--t-klein)}
+}
+@container gesagt (max-width:19.75rem){
+  .signal{grid-template-columns:minmax(0,1fr)}                     /* untereinander: Zeichen, Linie, Schritt */
+  .signal li{display:flex;align-items:center;gap:.75rem}
+  .bild{flex:none;width:6.5rem;height:2.9rem}
+}
+/* Eine gezählte Menge je Fundort: Jede Reihe ist ein Strich, in Quadrate geteilt. Die Breite rastet so ein, dass alle gleich groß werden. */
+.raster li{display:grid;grid-template-columns:6.25rem minmax(0,1fr);gap:.75rem;align-items:start;font-size:var(--t-klein);line-height:1.25}
+.raster li+li{margin-top:.6rem}
+.raster li>*{grid-row:1}
+.raster b{font-size:var(--t-text);line-height:1.1}
+.raster svg{grid-column:2;width:round(down,100%,31px);height:auto;margin-top:.15rem;fill:none;stroke:var(--strich);stroke-width:.75;stroke-dasharray:.75 .25;shape-rendering:crispEdges}
+:is(.raster,.meldung) figcaption{margin-top:.5rem}
+
+/* ---------- Prüfstand: eine Datei, in der noch etwas steht ---------- */
+.falle{margin-top:1.2rem}
+.blattkopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1.5rem;padding:.8rem 1rem .7rem;border-bottom:1px solid var(--haar)}
+.blattkopf code{font-size:var(--t-code);font-weight:600;overflow-wrap:anywhere}
+.blattkopf span{color:var(--neben);font-size:var(--t-klein);line-height:1.42}
+.datei{padding:1.1rem 1rem 1.15rem}
+.dateititel{font-size:1.625rem;line-height:1.15;font-weight:720;letter-spacing:-.025em}
+.dateititel+p{margin-top:.35rem}
+.dateititel.zwei{font-size:1.25rem}
+.fund{margin:.65rem -1rem .75rem}
+.fund summary{float:none;justify-content:space-between;width:auto;min-height:3.25rem;padding:.4rem 1rem;border-block:1px solid var(--haar);line-height:1.25}
+.fund .t{text-wrap:balance}
+.fund .auf{width:1.1rem;height:1.1rem}
+.fund .auf::before,.fund .auf::after{border-top-width:3px;margin-top:-1.5px}
+.versteckt{padding:1rem 1rem 1.15rem;border-bottom:1px solid var(--haar)}
+.versteckt p+p{margin-top:.6rem}
+.versteckt p{max-width:none;line-height:1.55}
+.versteckt code{font-size:var(--t-code);line-height:1.75}
+mark{padding:.16em .3em;margin-left:-.3em;background:var(--marker);color:var(--tinte);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Erst raten, dann lesen: Frage und Antwort liegen übereinander, nichts springt. */
+.raten{display:grid}
+.raten>*{grid-area:1/1}
+.raten:not([data-offen]) .frage,.raten[data-offen] .antwort{visibility:hidden}
+.raten[data-geraten] .antwort{animation:urteilen .45s var(--zug)}
+.frage{display:flex;flex-direction:column}
+.gefragt{margin-bottom:.2rem;font-weight:600;line-height:1.2}
+.frage .wort+p{margin-top:.5rem}
+.wahl{display:flex;gap:.75rem;margin-top:auto;padding-top:.9rem}
+.wahl li{flex:1 1 0;max-width:12.5rem}
+.wahl .knopf{width:100%}
+.geraten{margin-top:.5rem;color:var(--marker);font-weight:680}
+.geraten:empty{display:none}
+.geraten+p{margin-top:.15rem}
+.wort+.geraten:empty+p{margin-top:.5rem}
+:is(.antwort,.wortlaut,.aufloesung):focus{outline:0}               /* hierher springt nur das Skript, damit der Text vorgelesen wird */
+
+/* Dreimal zehn Felder: neun versteckte Anweisungen, mit Abstand die offene Bitte.
+   Solange man noch nicht geraten hat, sind die Felder leer; dann füllen sie sich Reihe für Reihe. Am Handy erscheint die Tafel erst mit der Antwort. */
+.messblock{margin-top:1.75rem;padding-top:.75rem;border-top:3px solid var(--strich)}
+.ergebnis{display:grid;line-height:1.35;font-weight:600}
+.ergebnis>*{grid-area:1/1;max-width:none}
+.verdeckt{font-weight:400}
+@media screen{
+  .pruefstand[data-offen] :is(.ergebnis>:first-child,.bedingung){visibility:hidden}
+  .pruefstand[data-offen] .messung .feld{border-width:1px;background:none}
+  .pruefstand[data-offen] .messung .feld svg{visibility:hidden}
+  .messung .feld{transition:background-color .35s var(--zug)}
+  .messung tr:nth-child(2) .feld{transition-delay:.12s}
+  .messung tr:nth-child(3) .feld{transition-delay:.24s}
+  @media (max-width:43.99em){.pruefstand[data-offen] .tafel{display:none}}
+}
+.messung{--feld:clamp(.7rem,4.1cqi,1.375rem);--neun:calc(9*var(--feld) + 8*.2rem);display:block;width:100%;margin-top:.6rem}
+.messung :is(thead,tbody){display:block}
+.messung tr{display:grid;grid-template-columns:minmax(0,1fr) var(--neun) var(--feld);align-items:center;column-gap:.9rem;padding:.42rem 0}
+.messung tbody tr{border-top:1px solid var(--haar)}
+.messung :is(th,td){padding:0;text-align:left;font-weight:400;line-height:1.25}
+.messung thead{color:var(--neben);font-size:var(--t-klein)}
+.messung thead tr{padding:0 0 .3rem}
+.messung thead .direkt{justify-self:end;white-space:nowrap}
+.messung .versteckt{padding:0;border:0}
+.messung td.versteckt{display:flex;gap:.2rem}
+.feld{position:relative;display:block;flex:none;width:var(--feld);height:var(--feld);border:1px solid var(--strich);background:var(--strich)}
+.offen{border-width:2px;background:none}
+.offen svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--strich);stroke-width:5}
+.legende{display:flex;flex-wrap:wrap;gap:.2rem 1.25rem;max-width:none;padding-top:.45rem;border-top:1px solid var(--haar);color:var(--neben);font-size:var(--t-klein)}
+.legende span{display:flex;align-items:center;gap:.5rem}
+.legende .feld{--feld:.9rem}
+.bedingung{margin-top:.35rem}
+
+/* ---------- Schleuse und die Probe ---------- */
+.schleuse{margin-top:calc(var(--block) + 1rem)}
+.anleitung{margin-top:1rem}
+.aufforderung{margin-top:.6rem;font-size:var(--t-lead);line-height:1.25;font-weight:680;letter-spacing:-.012em;text-wrap:balance}
+.probe{margin-top:1.1rem}
+.code{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;--code:.875rem;padding:.75rem 0 .1rem;font:400 var(--code)/1.6 var(--mono);color:var(--neben);scrollbar-color:var(--tinte) transparent;outline-offset:-3px}
+.code code{font-size:1em}
+.bahn{width:max-content;min-width:100%;padding-right:1rem}
+.cz{display:flex;white-space:pre}
+.nr{position:sticky;left:0;z-index:1;flex:none;display:flex;gap:.35em;width:calc(1rem + 4.6*var(--code));padding-left:1rem;background:var(--papier);user-select:none;-webkit-user-select:none}
+.nr span{width:1em}
+.davor,.ort{display:none}                                               /* am Handy genügen die letzten Zeilen */
+.neu{color:var(--tinte);font-weight:600}
+/* Jedes Leerzeichen ein Punkt: Die Schrift ist 0,6 em breit. Die ersten 22 Spalten (der sichtbare Code) deckt Weiß ab. */
+.neu code{background:linear-gradient(var(--papier),var(--papier)) 0 0/calc(22*.6em) 100% no-repeat,radial-gradient(circle at 50% 50%,rgb(16 18 20/.5) 0 .075em,transparent .1em) 0 .05em/.6em 1.6em repeat-x}
+.neu mark{position:relative;padding:.16em .4em;margin-left:-.4em}
+.probe[data-verborgen] mark{background:var(--papier)}
+.probe[data-gefunden] .neu mark,.fund[open] mark{animation:markieren .42s var(--zug)}
+.fund[open] p:nth-child(2) mark{animation-delay:.12s;animation-fill-mode:backwards}
+.fund[open] p:nth-child(3) mark{animation-delay:.24s;animation-fill-mode:backwards}
+@keyframes markieren{
+  0%,99.9%{background-color:transparent;background-image:linear-gradient(var(--marker),var(--marker));background-repeat:no-repeat}
+  0%{background-size:0 100%}
+  99.9%{background-size:100% 100%}
+}
+/* Maßband: alle 50 Spalten eine Zahl, alle 10 ein Strich; 50 Zeichen sind 30 em der Codeschrift. */
+.band{margin-top:.3rem;font-size:var(--t-code)}
+.band .nr{align-self:stretch}
+.band>span:not(.nr){width:calc(30*var(--code));padding-right:.45em;border-right:1px solid var(--tinte);text-align:right;line-height:1.35;background:repeating-linear-gradient(90deg,transparent 0 calc(6*var(--code) - 1px),var(--haar) calc(6*var(--code) - 1px) calc(6*var(--code))) 0 100%/100% .4rem no-repeat}
+
+/* Der Regler: links der Griff, rechts sein Ziel, dazwischen eine Schiene. Bewegt wird immer der ganze Streifen. */
+.regler:empty{display:none}
+.regler{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .75rem;padding:.9rem 1rem 1rem;border-top:1px solid var(--haar)}
+.strecke{--griff:3.75rem;flex:1 0 100%;position:relative;height:3rem;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.strecke[data-greift]{cursor:grabbing}
+.strecke>*{pointer-events:none}                                    /* Maus und Finger gehören immer dem ganzen Streifen */
+/* Der echte Regler liegt ohne eigene Farbe darüber: für Tastatur und Vorlesen. Zu sehen ist der Griff darunter, auch beim Fokus. */
+.strecke input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;outline:0}
+.strecke input::-webkit-slider-runnable-track{height:100%;background:none}
+.strecke input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--griff);height:100%;border:0;background:none;box-shadow:none}
+.strecke input::-moz-range-track{background:none}
+.strecke input::-moz-range-thumb{width:var(--griff);height:100%;border:0;background:none}
+.schiene{position:absolute;inset:50% var(--griff) auto 0;border-top:3px solid var(--tinte);margin-top:-1.5px}
+.versteck{position:absolute;right:0;top:0;width:var(--griff);height:100%;border:3px dashed var(--tinte)}   /* gestrichelt: Hierhin gehört der Griff */
+.griff{position:absolute;left:calc(var(--ort,0)*(100% - var(--griff)));top:0;display:grid;place-items:center;width:var(--griff);height:100%;background:var(--tinte);color:var(--papier);transition:background-color .16s var(--zug),color .16s var(--zug)}
+.griff svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:3;transition:transform .2s var(--zug)}
+.strecke input:focus-visible~.griff{outline:3px solid var(--tinte);outline-offset:3px}
+.probe[data-ende] .griff{background:var(--marker);color:var(--tinte);box-shadow:inset 0 0 0 3px var(--tinte)}
+.probe[data-ende] .griff svg{transform:rotate(180deg)}
+.strecke[data-lockt] .griff{animation:locken 1.1s var(--zug) .35s 2}
+@keyframes locken{0%,55%,100%{transform:none}25%{transform:translateX(1.1rem)}}
+.spaltenzahl{font-size:var(--t-klein);font-weight:680;font-variant-numeric:tabular-nums;white-space:nowrap}
+.regler .knopf{min-width:8.75rem;min-height:2.75rem;font-size:var(--t-klein)}
+@media (hover:hover){
+  .code{cursor:grab}
+  .code[data-greift]{cursor:grabbing;user-select:none;-webkit-user-select:none}
+}
+/* Was das Werkzeug dazu sagt, steht erst da, wenn das Ende der Zeile zu sehen war: schwarz, direkt unter dem fremden Code. */
+.befund{--strich:var(--papier);--zieh:var(--marker);--ziehschrift:var(--tinte);padding:1.1rem 1rem 1.2rem;background:var(--tinte);color:var(--papier)}
+.wort,.urteil{font-size:var(--t-name);line-height:1.05;font-weight:720;letter-spacing:-.03em}
+.wort{font-size:var(--t-pointe);letter-spacing:-.035em}
+.befund .wort+div{margin-top:.5rem}
+.probe[data-verborgen] .nachher,.probe:not([data-verborgen]) .vorher{display:none}
+.probe[data-gefunden] .nachher{animation:urteilen .45s var(--zug)}
+@keyframes urteilen{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
+.ausgabe{margin-top:.7rem;line-height:1.55}
+.ausgabe code{display:block;font-size:var(--t-code);color:var(--marker)}
+.ausgabe span{display:block;overflow-wrap:anywhere}
+.meldung .befund{padding:.8rem 1rem .95rem;line-height:1.5}
+.meldung .befund p{max-width:none}
+.meldung code{font-size:var(--t-code)}
+.meldung .ausgabe{margin-top:.35rem}
+.zeile .meldung code{font-size:clamp(1.0625rem,.79rem + 1.12vw,1.75rem);line-height:1.4}
+.zeile .meldung .befund{padding:1rem 1rem 1.15rem}
+:is(.agent-board,.schleuse)>.zahlen{margin-top:1.75rem}
+.schleuse .weiter{margin-top:.9rem}
+.schleuse .wege{margin-top:.35rem}
+
+/* ---------- Spiele ---------- */
+/* Der Gang: ein Bild je Abstand, übereinander. Kommt er näher, geht kurz das Licht aus; weicht er zurück, leuchtet es auf. */
+.gang{margin:1.1rem var(--bis-rand) 0}
+.flur{position:relative;aspect-ratio:3/2;-webkit-mask:linear-gradient(0deg,transparent,#000 16%);mask:linear-gradient(0deg,transparent,#000 16%)}   /* unten läuft das Bild ins Schwarz der Fläche aus */
+.flur img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .5s var(--zug)}
+.flur[data-spielt] picture:not([data-da]) img{opacity:0}
+.flur[data-hell]{animation:aufhellen .7s var(--zug)}
+@keyframes aufhellen{35%{filter:brightness(1.75)}}
+.flur[data-dunkel]{opacity:0}
+.flur[data-dunkel] img{transition:none}
+.gang figcaption{margin-top:.25rem;padding-inline:var(--seite)}
+.abfrage{margin-top:1.2rem}
+.einladung{margin-bottom:.7rem;font-size:var(--t-zeile);line-height:1.15;font-weight:720;letter-spacing:-.02em;text-wrap:balance}
+.fragen{display:grid}                                              /* alle Fragen liegen übereinander: Der Block ist immer gleich hoch */
+.fragen>li{grid-area:1/1;display:grid;grid-template-rows:auto auto 1fr;visibility:hidden}
+.fragen>[data-da],[data-da][data-geloest]>.aufloesung{visibility:visible}
+.aufloesung,.fragen>[data-geloest]>.antworten{visibility:hidden}
+.wortlaut{margin-top:.1rem;font-size:var(--t-lead);line-height:1.25;font-weight:680;letter-spacing:-.012em;text-wrap:balance}
+.antworten,.aufloesung{grid-area:3/1;margin-top:.8rem}
+.antworten{display:grid;grid-auto-rows:1fr;counter-reset:antwort}
+.antworten li{display:grid}
+.antworten button{display:flex;align-items:center;gap:.8rem;width:100%;min-height:3rem;padding:.4rem 0;border:0;border-top:1px solid var(--haar);border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.antworten li:last-child button{border-bottom:1px solid var(--haar)}
+.antworten button::before{counter-increment:antwort;content:counter(antwort,upper-alpha);content:counter(antwort,upper-alpha)/"";flex:none;display:grid;place-items:center;width:1.9rem;height:1.9rem;border:2px solid var(--strich);font-weight:680;line-height:1;transition:background-color .16s var(--zug),color .16s var(--zug)}
+.antworten .t{min-width:0;overflow-wrap:anywhere}
+.antworten sup{font-size:.78em;line-height:0}
+@media (hover:hover){.antworten button:hover::before{border-color:var(--zieh);background:var(--zieh);color:var(--ziehschrift)}}
+.aufloesung>*+*,.faelle p+p{margin-top:.45rem}
+.faelle{display:grid}                                              /* unter der Auflösung liegen unsichtbar alle anderen, die möglich sind: Die längste hält den Platz frei */
+.faelle>*{grid-area:1/1}
+.faelle>[aria-hidden]{visibility:hidden}
+.stand{margin-left:.15em;font-size:var(--t-lead);letter-spacing:-.012em;white-space:nowrap}
+[data-richtig]>.aufloesung .wie{color:var(--marker)}
+.getippt{margin-left:.15em;color:var(--neben);font-size:var(--t-text);font-weight:400;letter-spacing:0;text-decoration-thickness:2px}
+.getippt:empty{display:none}
+/* Zwei gleich breite Plätze: So springt nichts, egal was gerade auf den Knöpfen steht. */
+.danach{display:grid;grid-template-columns:repeat(2,minmax(0,12.5rem));gap:.6rem .75rem;padding-top:.65rem}
+.danach .knopf{padding:0 .4rem}
+.teilen:not([data-da]){visibility:hidden}
+.nachtschule>.weiter{margin-top:1.75rem}
+.grenze{color:var(--neben)}
+.paar{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--block);margin-top:var(--block)}
+.vorschau{margin-inline:var(--bis-rand)}
+.vorschau img{width:100%}
+.spiel .vorschau{margin-top:.75rem}
+.spiel>:last-child{margin-top:.8rem}
+.probieren{color:var(--neben)}
+.spiel .wege{margin-top:.9rem}
+
+/* ---------- Über mich, So baue ich, Notizen ---------- */
+.gemischt>:first-child{scroll-margin-top:calc(var(--oben) - var(--kopf) - 1.25rem)}   /* ein Sprung hierher beginnt genau an der Kante zur Nacht */
+.gemischt>section+section{margin-top:3rem}
+.ueber h2,.arbeitsweise h2{font-size:var(--t-name)}
+.ueber{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.85rem}
+.portrait{grid-area:1/1;width:3rem;height:3rem;image-rendering:pixelated}
+.ueber h2{grid-area:1/2}
+.ueber>div{grid-column:1/-1}
+.aussage{margin-top:.8rem;font-size:var(--t-zeile);line-height:1.22;font-weight:680;letter-spacing:-.018em;text-wrap:balance}
+.aussage~p{margin-top:.7rem}
+.arbeitsweise h2+p{margin-top:.6rem}
+/* Der Weg vom Problem zur Freigabe: eine Linie mit fünf Stationen, am Handy von oben nach unten, am Desktop von links nach rechts. */
+.arbeitsweise ol{margin-top:1.3rem}
+.arbeitsweise li{position:relative;padding:0 0 1.1rem 1.75rem}
+.arbeitsweise li:last-child{padding-bottom:0}
+.arbeitsweise li::before{content:"";position:absolute;left:0;top:.28em;width:.875rem;height:.875rem;background:var(--strich)}
+.arbeitsweise li:not(:last-child)::after{content:"";position:absolute;left:calc(.4375rem - 1.5px);top:.28em;bottom:-.28em;width:3px;background:var(--strich)}
+.arbeitsweise li b{display:block}
+.notizen{padding-top:.9rem;border-top:3px solid var(--strich)}
+.notizen h2{font-size:var(--t-lead);line-height:1.2;letter-spacing:-.015em}
+.notizen ul{margin-top:.35rem}
+
+/* ---------- Kontakt und Fuß ---------- */
+.kontakt .lead{margin-top:.6rem}
+.post{container-type:inline-size;margin-top:1.1rem}
+.adresse{display:inline-block;font-size:max(1.35rem,min(7.5rem,100cqi/12.02));line-height:1.15;font-weight:720;letter-spacing:-.035em}
+.kontakt .wege{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.4rem;margin:1.4rem 0 0}
+.kopieren{display:flex;flex:1 0 100%}
+.kopieren .knopf{width:100%}
+.kopieren:has(>[hidden]){display:none}                             /* ohne Skript gibt es keinen Knopf, also auch keine Lücke */
+.fuss{--oben:calc(var(--kopf) + 1rem);--unten:calc(1.5rem + env(safe-area-inset-bottom))}
+/* kleine Angaben als eine Fließzeile: Punkte trennen */
+.fuss .klein{max-width:60ch;line-height:1.5}
+.fuss .klein li{display:inline}
+.fuss .klein li::after{content:"."}
+.seiten{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-top:.35rem;font-size:var(--t-klein)}
+.seiten .weg{color:var(--tinte)}
+
+/* ---------- sehr niedrig (Handy quer, starke Vergrößerung): Die Leiste läuft mit, statt Platz zu kosten ---------- */
+@media (max-height:26em){
+  html{scroll-padding-top:1rem}
+  .leiste,.flaeche::before{position:relative}
+}
+@media (max-width:43.99em) and (max-height:38em){                  /* kleines Handy: Bild und Frage sollen zugleich zu sehen sein */
+  .flur{aspect-ratio:5/2}
+  .flur img{object-position:50% 22%}
+}
+@media (min-width:36em) and (max-width:61.99em) and (max-height:26em){
+  .nachtschule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--luecke)}   /* beim Antworten sieht man, was der Prüfer macht */
+  .nachtschule>:is(.einstieg,.weiter){grid-column:1/-1}
+  .gang{position:sticky;top:0;align-self:start;margin-right:0}
+  .flur{aspect-ratio:4/3}
+  .vorschau img{width:auto;max-height:70vh}
+  .aktionen li:nth-child(-n+2){flex:none}
+}
+@container seite (max-width:22rem){
+  .person{padding-top:calc(var(--vorlauf) + var(--kopf))}           /* Bild und Navigation passen nicht nebeneinander */
+  .avatar{display:none}
+  .aktionen li:nth-child(2){flex-basis:100%}
+  .messung thead tr{grid-template-columns:auto auto;justify-content:space-between}
+  .messung thead .stufe{grid-column:1/-1}
+}
+/* ---------- sehr große Schrift: alles untereinander. Als Container-Abfrage in rem greift das auch,
+   wenn jemand die Schrift mit einem eigenen Stil vergrößert statt in den Einstellungen. ---------- */
+@container seite (max-width:17rem){
+  .leiste,.flaeche::before{position:relative}
+  .leiste{flex-wrap:wrap;height:auto;margin:0;padding-block:.4rem;background:var(--marker)}
+  .leiste :is(nav,ul){display:contents}
+  .leiste .nav{justify-content:flex-start;min-height:1.75rem}
+  .person{padding-top:.3rem}
+  .zahlen,.regler,.signal{grid-template-columns:minmax(0,1fr)}
+  .messung{--feld:clamp(.4rem,(100cqi - 2*var(--rand) - 2.6rem)/10,1.375rem)}
+  .messung tr{column-gap:.5rem}
+  .messung .stufe{grid-column:1/-1;margin-bottom:.2rem}
+  .signal li{flex-wrap:wrap}
+  h3,.wort,.urteil,.raten .wort,.dateititel,.ueber h2,.arbeitsweise h2{font-size:min(var(--t-name),(100cqi - 2*var(--rand))/6.4)}
+  .befund .wort,.dateititel{font-size:min(var(--t-name),(100cqi - 2*var(--rand))/7.2)}
+  :is(.blattkopf,.datei,.versteckt,.befund,.regler,.fund summary){padding-inline:.4rem}
+  .blattkopf code{font-size:min(var(--t-code),(100cqi - 2*var(--rand) - .8rem)/11)}   /* postcss.config.mjs passt in eine Zeile */
+  .fund{margin-inline:-.4rem}
+  .adresse{font-size:calc(100cqi/7.8)}
+  :is(time,.stand,.innen code){white-space:normal;overflow-wrap:anywhere}
+  .knopf,.regler .knopf{min-width:0;max-width:100%;padding-inline:.5rem}
+  .danach{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- Handy: Bild, Name und Navigation teilen sich eine Zeile. Dafür zeigt die Leiste ganz oben nur Kontakt und Sprache;
+   sobald der Name aus dem Bild gerollt ist, kommen die übrigen Links dazu. Mit der Tastatur erscheinen sie sofort.
+   Kennt ein Browser die Abfrage scripting nicht, bleibt der Name unter der Leiste. ---------- */
+@media (max-width:43.99em) and (scripting:enabled),(max-width:43.99em) and (scripting:none){
+  .marke span{display:none}                                        /* der Name steht für Vorleseprogramme im Link */
+  .person{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.75rem;width:auto}
+  .person>div{margin:0;grid-column:2;padding-right:calc(var(--navluft) + 6.1rem)}   /* Platz für Kontakt und Sprache; mit mehr Buchstabenabstand bricht der Name um */
+  .person p{margin:.2rem calc(-1*var(--navluft) - 6.1rem) 0 0}     /* läuft unter den Links durch, mit etwas Luft */
+  @container seite (max-width:22rem){.person{grid-template-columns:minmax(0,1fr);padding-top:.875rem}.person>div{grid-column:1;padding:0}.person p{margin:.2rem 0 0}}
+}
+@media (max-width:43.99em) and (scripting:enabled){
+  :root{--vorlauf:.65rem}                                          /* die Links stehen auf der Grundlinie des Namens */
+  @container seite (min-width:17.01rem){
+    .leiste:not([data-name]):has(:focus-visible){background:var(--marker)}
+    .leiste:not([data-name]):has(:focus-visible)~main .person{padding-top:calc(var(--vorlauf) + var(--kopf))}
+    @media (min-height:26.01em){
+      .leiste li{transition:opacity .16s var(--zug)}
+      .leiste:not([data-name],:has(:focus-visible)) li:not(:last-child){opacity:0}
+      .leiste:not([data-name],:has(:focus-visible)) li:not(:last-child) a{pointer-events:none}
+      /* Solange der Name im Bild ist, rollt die Leiste mit ihm weg, sonst läge sie quer über der Zeile darunter. Danach kommt sie von oben zurück. */
+      .leiste:not([data-name],:has(:focus-visible)){position:absolute;inset-inline:0}
+      .leiste:not([data-name])::after{opacity:0}
+      .leiste:not([data-name],:has(:focus-visible))~main .auftakt::before{position:relative}
+      .leiste[data-name],.leiste[data-name]~main .auftakt::before{animation:herein .2s var(--zug)}
+    }
+  }
+}
+@keyframes herein{from{transform:translateY(-100%)}}
+/* Handy quer oder stark vergrößert: Die Leiste rollt ohnehin weg, also stehen von Anfang an alle Links da. */
+@media (max-width:43.99em) and (max-height:26em){
+  .person>div{padding-right:calc(3*var(--navluft) + 13.75rem)}
+  .person p{margin-right:0}
+  @container seite (max-width:29.99rem){.person{padding-top:calc(var(--vorlauf) + var(--kopf))}.person>div{padding-right:0}}
+}
+
+/* ---------- ab 704 px ---------- */
+@media (min-width:44em){
+  :root{--vorlauf:1.25rem;--block:4.5rem;--navluft:clamp(1.1rem,3.4vw - 5px,2rem)}
+  .person{display:flex;align-items:center;gap:1.1rem}
+  .person>div{margin:0}
+  .avatar{flex:none;width:4.5rem;height:4.5rem}
+  .aktionen li:first-child,.aktionen li:nth-child(2){flex:none}
+  .absatz{max-width:34em;margin-top:1rem}
+  [data-film] video{-webkit-mask-image:url("img/stadt-maske-breit.webp");mask-image:url("img/stadt-maske-breit.webp")}
+  .film{margin:-.35rem 0 0}
+  [data-film]{width:min(46rem,100% + var(--seite));margin:0 var(--bis-rand) 0 auto}
+  /* Knopf und Satz stehen links unten, wo die Stadt spitz zuläuft */
+  .film figcaption{position:absolute;bottom:0;left:-.9rem;flex-direction:row-reverse;gap:.25rem;padding:0}
+  .film figcaption span{max-width:11.5rem;text-wrap:balance}
+  .hinein{bottom:3rem}                                             /* dort liegt der Knopf für den Film */
+  .uebersicht{margin-inline:0;padding:0;background:none;scroll-margin-top:-.4rem;pointer-events:none}   /* ragt über die Stadt: Ihr leerer Rand darf den Filmknopf nicht verdecken */
+  .uebersicht>*{pointer-events:auto}
+  .gruppen{margin-top:.75rem;--innen:1.1rem;--feld:calc((100% - 2*var(--seite) - 4*var(--innen))/3);display:grid;grid-template-columns:calc(var(--seite) + var(--feld) + var(--innen)) calc(var(--feld) + 2*var(--innen)) minmax(0,1fr)}
+  .gruppe{display:block;padding-inline:var(--innen)}
+  .gruppe h3{padding-bottom:.45rem}
+  .gruppe li{border-top:1px solid var(--haar)}
+  .los{padding-top:.75rem;border-top:1px solid var(--haar)}
+  .gruppe:first-child{padding-left:var(--seite)}
+  .gruppe:last-child{padding-right:var(--seite)}
+  .eintrag{padding:.55rem 0 .6rem}
+  .eintrag span{display:block;font-size:var(--t-klein)}
+  .eigen .knopf{flex:none;min-width:12.5rem}
+  .davor,.ort{display:flex}
+  .raster b{display:block}
+  .paar{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--luecke)}
+  .spiel{display:grid;grid-row:span 3;grid-template-rows:subgrid}   /* beide Bilder enden, beide Namen beginnen auf derselben Höhe */
+  .spiel h3{grid-row:2;margin-top:1rem}
+  .spiel>:last-child{margin-top:.3rem}
+  .paar:has(.stueck){gap:0 var(--luecke);margin-top:1.1rem;border-top:1px solid var(--haar)}
+  .stueck{display:grid;grid-row:span 4;grid-template-rows:subgrid;border:0;padding-top:1.25rem}   /* Namen, Texte und Schaustücke beginnen je auf einer Höhe */
+  .stueck .was{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+  .spiel .vorschau{grid-row:1;align-self:end;margin:0}
+  .flur{aspect-ratio:16/9}
+  .kopieren{flex:none}
+  .kopieren .knopf{min-width:12.5rem}
+  .fuss{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 3rem;align-items:baseline}
+  .fuss::before{grid-column:1/-1}
+  .seiten{margin:0}
+  .befund{display:grid;padding:1.4rem 1.5rem 1.5rem}
+  .fazit{grid-area:1/1;display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,2fr);gap:0 var(--luecke)}
+  .befund .wort+div{margin:.35rem 0 0}
+  .probe[data-verborgen] .nachher,.probe:not([data-verborgen]) .vorher{display:grid;visibility:hidden}   /* beides liegt übereinander, nichts springt */
+}
+
+@media (min-width:44em) and (max-width:50em){.los .knopf{padding-inline:.35rem;font-size:.9375rem}}   /* „Versteckten Code finden“ in einer Zeile */
+
+/* ---------- ab 992 px: zwölf Spalten, zwei Einstiege ---------- */
+@media (min-width:62em){
+  :root{--kopf:3.75rem;--oben:5.75rem;--unten:4.5rem;--block:5.5rem;--t-klein:1rem}
+  .kapitel{padding-bottom:3.25rem}
+  .kapitel .lead{margin-top:1.25rem}
+  .start,.agent-board,.pruefstand,.schleuse,.nachtschule,.zeile,.paar,.ueber,.arbeitsweise,.notizen{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--luecke)}
+
+  .start{grid-template-rows:auto auto auto auto 1fr}
+  .person,.satz{grid-column:1/-1}
+  .satz{margin-top:1.4rem}
+  .satz>*{font-size:min(6.25rem,min(61vw - 6.75rem,52rem)/var(--satzmass))}   /* endet vor dem ersten Haus der Stadt */
+  .absatz{grid-column:1/6;grid-row:3;margin-top:1.6rem;font-size:var(--t-lead);line-height:1.36;letter-spacing:-.008em}
+  .aktionen{grid-column:1/6;grid-row:4;gap:.5rem .9rem;margin:1.6rem 0 5rem;pointer-events:none}   /* darunter steht noch die Überschrift der Übersicht */
+  .aktionen a{pointer-events:auto}
+  /* Die Stadt beginnt gleich neben der Textspalte und steht ganz im Bild. Ihre Spitze reicht bis neben den Satz, ohne ihn zu berühren. */
+  .film{grid-column:6/13;grid-row:3/6;align-self:end;width:auto;margin:-7% var(--bis-rand) 0 -1.75rem}
+  [data-film]{width:min(100% - .75rem,66rem);margin:0}
+  /* Satz und Knopf stehen links unten neben ihrer Spitze, an Spalte 6. */
+  .film figcaption{left:.85rem;gap:.35rem}
+
+  /* Überschrift links, Erklärung zur Stadt rechts: eine Grundlinie, zwei Kanten */
+  .uebersicht{margin-top:-2.475rem;scroll-margin-top:0}
+  .uebersicht h2{width:fit-content}
+  .gruppen{--innen:1.5rem;margin-top:1.1rem}
+  .gruppe{padding-block:1.25rem 1.5rem}
+  .gruppe h3{padding-bottom:.55rem;font-size:var(--t-lead)}
+  .eintrag{padding:.65rem 0 .7rem}
+  .los{padding-top:1rem}
+  .los .knopf{min-height:3rem;padding:.5rem 1.2rem;font-size:1.0625rem}
+
+  .agent-board{grid-template-rows:auto auto 1fr}
+  .agent-board>:not(.haus),.pruefstand>:not(.falle),.nachtschule>.einstieg,.schleuse>.einstieg{grid-column:1/6}
+  .agent-board>.weiter{margin-top:1.4rem}
+  .haus{grid-column:6/13;grid-row:1/4;margin:0}
+
+  /* links Name, Text und Links, rechts das Schaustück */
+  .zeile{grid-template-rows:auto auto 1fr;align-items:start;padding:1.5rem 0 1rem}
+  .zeile .was{display:contents}
+  .zeile :is(.wer,.kurz,.unten){grid-column:1/6}
+  .zeile .unten{margin-top:.5rem}
+  .zeile .was>:is(.gesagt,.zahlen,.meldung){grid-column:6/13;grid-row:1/4;margin-top:.15rem}
+  .zeile .meldung .befund{padding:1.6rem 1.5rem 1.75rem}
+  .zeile .meldung .ausgabe{margin-top:.75rem}
+  .was>.zahlen li{padding:0;border:0}                                /* die Linie darüber hat schon die Zeile */
+
+  /* links Frage und Messung, rechts die Falle zum Ausprobieren */
+  .pruefstand{grid-template-rows:auto auto 1fr}
+  .falle{grid-column:6/13;grid-row:1/4;margin:.35rem 0 0}
+  .messblock{margin-top:2.25rem}
+  .messung{--feld:clamp(1rem,1.55vw,1.375rem)}
+  .messung tr{padding:.6rem 0}
+  .blattkopf{padding:1rem 1.5rem .8rem}
+  .blattkopf code{font-size:1rem}
+  .datei{padding:1.75rem 1.5rem 1.9rem}
+  .dateititel{font-size:2rem}
+  .dateititel.zwei{font-size:1.5rem}
+  .fund{margin:1.1rem -1.5rem 1.35rem}
+  .fund summary{min-height:4rem;padding-inline:1.5rem;font-size:var(--t-lead)}
+  .versteckt{padding:1.5rem 1.5rem 1.6rem}
+  .versteckt code{font-size:var(--t-klein)}
+  .raten.befund{padding:1.4rem 1.5rem 1.6rem}
+  .raten .wort{padding:0}
+  .pruefstand .weiter{margin-top:1.1rem}
+
+  .schleuse{margin-top:var(--block)}
+  .anleitung{grid-column:6/13;margin:.35rem 0 0}
+  .probe{grid-column:1/-1}
+  .probe{margin-top:2.25rem}
+  .code{--code:1rem;padding-top:1rem}
+  .band{font-size:var(--t-klein)}
+  .nr{width:calc(1.5rem + 5.2*var(--code));padding-left:1.5rem;gap:.5em}
+  .bahn{padding-right:1.5rem}
+  .regler{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1.5rem;padding:1.1rem 1.5rem 1.2rem}
+  .strecke{--griff:4.5rem;height:3.25rem}
+  .spaltenzahl{min-width:9.6em;font-size:1rem;text-align:right}
+  .regler .knopf{min-width:10rem}
+  /* Der Befund setzt an derselben zweiten Kante an wie alles andere. */
+  .befund{padding:1.6rem 0 1.75rem}
+  .fazit{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .wort{grid-column:1/6;padding-left:1.5rem}
+  .befund .wort+div{grid-column:6/13;padding-right:1.5rem}
+  .vorher{align-content:center;align-items:baseline}                                    /* der Satz steht auf der Grundlinie des großen Wortes */
+  .vorher .wort+div{font-size:var(--t-lead)}
+  .probe .ausgabe code{font-size:var(--t-klein)}
+  .schleuse>.zahlen{grid-column:1/6;margin-top:2.25rem}
+  .schleuse>.weiter{grid-column:6/13;margin-top:2.25rem}
+
+  /* Links Text und Frage im Dunkeln, rechts taucht der Gang daraus auf: Beim Antworten sieht man beides zugleich. */
+  .nachtschule{grid-template-rows:auto 1fr auto}
+  .einladung{margin-bottom:1rem}
+  .nachtschule>:is(.einstieg,.abfrage){position:relative;z-index:1}
+  .nachtschule>.einstieg{grid-row:1;padding-top:2.25rem}
+  .abfrage{grid-column:1/6;grid-row:2;align-self:end;margin:2.25rem 0 0}
+  .gang{display:flex;flex-direction:column;grid-column:4/13;grid-row:1/3;margin:0 var(--bis-rand) 0 0}
+  .flur{flex:1 1 0;aspect-ratio:auto;min-height:22rem;-webkit-mask:linear-gradient(90deg,transparent,#000 42%),linear-gradient(0deg,transparent,#000 14%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 42%) intersect,linear-gradient(0deg,transparent,#000 14%)}
+  .gang figcaption{padding:0 0 0 calc((100% - var(--seite) + var(--luecke))*2/9)}
+  .nachtschule>.weiter{grid-column:1/6;grid-row:3;margin-top:1.75rem}
+  .paar>:first-child{grid-column:1/6}
+  .paar>:last-child{grid-column:6/13}
+
+  .gemischt>section+section{margin-top:var(--block)}
+  .gemischt h2{grid-column:1/6}
+  .gemischt :is(h2+:not(img),.portrait+*){grid-column:6/13;margin-top:.35rem}
+  .ueber{grid-template-rows:auto 1fr;align-items:start}
+  .ueber h2{grid-row:1}
+  .portrait{grid-area:2/1/3/6;width:9rem;height:9rem;margin-top:1.5rem}
+  .ueber>div{grid-row:1/3}
+  .aussage+p{font-size:var(--t-lead);line-height:1.36;letter-spacing:-.008em}
+  .aussage+p~p{color:var(--neben)}
+  .aussage{margin-top:0;font-size:clamp(1.75rem,1.1rem + 1.5vw,2.5rem);line-height:1.14;letter-spacing:-.028em}
+  .aussage~p{margin-top:1rem}
+  .arbeitsweise h2+p{font-size:var(--t-lead);line-height:1.32;letter-spacing:-.008em}
+  .arbeitsweise ol{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:var(--luecke);margin-top:2.5rem}
+  .arbeitsweise li{padding:2rem .75rem 0 0}
+  .arbeitsweise li::before{top:0;width:1.125rem;height:1.125rem}
+  .arbeitsweise li:not(:last-child)::after{left:0;right:calc(-1*var(--luecke));top:calc(.5625rem - 1.5px);bottom:auto;width:auto;height:3px}
+  .arbeitsweise li b{margin-bottom:.3rem;font-size:var(--t-lead);letter-spacing:-.012em}
+  .notizen{padding-top:1.1rem}
+  .gemischt .notizen ul{display:flex;flex-wrap:wrap;gap:0 2rem;margin-top:-.45rem}
+
+  .kontakt{--unten:4.5rem}
+  .kontakt .wege{gap:0 1.75rem;margin-top:2rem}
+  .fuss{--oben:calc(var(--kopf) + 1.25rem)}
+}
+
+@media (min-width:88em){.film figcaption span{max-width:none}}         /* ab hier passt der Satz in eine Zeile */
+/* Hier passen die drei Wege nicht in eine Zeile: Dann steht der erste allein, nicht der letzte. */
+@media (min-width:62em) and (max-width:89.99em){.aktionen:lang(de) li:first-child{flex-basis:100%}.aktionen:lang(de) li:first-child .knopf{width:auto}}
+@media (min-width:62em) and (max-width:71.99em){.aktionen:lang(en) li:first-child{flex-basis:100%}.aktionen:lang(en) li:first-child .knopf{width:auto}}
+
+/* ---------- ab 1600 px: Der Gang endet mit dem Satzspiegel, sonst wird er höher als der Text daneben ---------- */
+@media (min-width:100em){
+  .gang{margin-right:0}
+  .gang figcaption{padding-left:calc((100% + var(--luecke))*2/9)}
+}
+
+/* ---------- ohne Skript: Die Leiste steht als eigenes Band über dem Auftakt; der Name steht darunter schon groß da ---------- */
+@media (scripting:none){
+  .leiste{margin:0;background:var(--papier);color:var(--tinte);border-bottom:1px solid var(--haar)}
+  .marke,.ziehen,.nacht .los{display:none}                         /* das Quiz gibt es nur mit Skript */
+  /* Statt des Reglers gibt es nur den Rollbalken: Dann sagt der Satz, was in der Zeile steckt. */
+  .vorlesen{position:static;width:auto;height:auto;max-width:none;margin:0;padding:.8rem 1rem 0;overflow:visible;clip-path:none;white-space:normal}
+  @media (min-width:62em){.vorlesen{padding:1.1rem 1.5rem 0}}
+}
+
+@media (prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+
+/* Wer mehr Kontrast verlangt, bekommt Nebentext und Haarlinien in voller Tinte. */
+@media (prefers-contrast:more){
+  :root,.gelb,.blatt{--neben:#101214;--haar:#101214}
+  .nacht{--neben:#FFFFFF;--haar:#FFFFFF}
+}
+
+/* ---------- erzwungene Farben: Flächen, Striche und Griffe in Systemfarben ---------- */
+@media (forced-colors:active){
+  .feld:not(.offen),.griff{forced-color-adjust:none;border-color:CanvasText;background:CanvasText;color:Canvas}
+  .pruefstand[data-offen] .messung .feld{background:none}
+  .probe[data-ende] .griff{background:Mark;color:MarkText;box-shadow:none;outline:3px solid CanvasText}
+  a:has(>.strich){text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.13em}
+  :is(.offen,.bild,.raster) svg{stroke:CanvasText}
+  mark{forced-color-adjust:none;background:Mark;color:MarkText}
+  .befund{border:3px solid CanvasText}
+  .arbeitsweise li::before,.arbeitsweise li:not(:last-child)::after{forced-color-adjust:none;background:CanvasText}
+  .filmknopf::before{forced-color-adjust:none;background:ButtonText}
+}
+
+/* ---------- Druck: Kurzfassung auf zwei Seiten A4 mit denselben zwei Kanten. Bilder, Knöpfe und Zugeklapptes fallen weg, Adressen kommen dazu. ---------- */
+@page{size:A4;margin:11mm 15mm}
+@media print{
+  :root{--papier:#fff;--tinte:#000;--strich:#000;--neben:#333;--haar:#999;--seite:0px;--bis-rand:0px;--luecke:8mm;--links:68mm;--t-text:9pt;--t-klein:8pt;--t-lead:10pt;--t-gross:16pt;--t-h2:13pt;--t-name:14pt;--t-zeile:11pt}
+  html,body{background:none}
+  body{color:#000;line-height:1.36}
+  .sprung,.leiste,.flaeche::before,.film,.uebersicht,.portrait,.haus,.gang,.abfrage,.vorschau,.falle,.aufforderung,.regler,.vorher,.band,.ort,.mehr,.notizen,.kontakt,.z,.hinaus,.seiten,.davor,.bild svg,.meldung,.raster,.aktionen li:first-child,.pruefstand .einstieg>:not(h3,.lead),.verdeckt{display:none!important}
+  .flaeche,.gelb,.nacht,.blatt,.befund{--neben:#333;--haar:#999;--strich:#000;padding:0;background:none;color:#000}
+  a{text-decoration:none}
+  h2,h3{break-after:avoid}
+  article{break-inside:avoid}
+
+  .start{display:block;margin:0}
+  .person{display:flex;align-items:center;gap:4mm;padding:0}
+  .person>div{margin:0}
+  .avatar{width:16mm;height:16mm}
+  h1{font-size:17pt}
+  .person p{font-size:9.25pt}
+  .satz{container-type:normal;margin-top:4mm}
+  .satz>*{font-size:25pt;line-height:1.1}
+  .satz a{text-decoration:underline .07em;text-underline-offset:.13em}
+  .strich{padding:0;background:none}
+  .absatz{max-width:150mm;margin-top:3mm;font-size:10.5pt;line-height:1.36;letter-spacing:0}
+  .aktionen{display:block;margin-top:2mm}
+  .aktionen li{display:inline;margin-right:6mm}
+  .aktionen a[href^="mailto"] .sr-only{position:static;width:auto;height:auto;margin:0;overflow:visible;clip-path:none}
+
+  .kapitel{display:grid;grid-template-columns:var(--links) minmax(0,1fr);align-items:baseline;gap:0 var(--luecke);margin:4.5mm 0 0;padding:0;break-after:avoid}
+  .kapitel .lead{margin:0}
+  .agent-board,.pruefstand,.schleuse,.nachtschule,.zeile,.gemischt{display:grid;grid-template-columns:var(--links) minmax(0,1fr);grid-template-rows:auto;align-items:start;gap:0 var(--luecke);margin:3.5mm 0 0;padding:0}
+  .einstieg,.wer,.ueber{grid-area:1/1}
+  .nachtschule .einstieg{display:contents}                          /* der lange Satz läuft rechts, dort ist die Zeile breiter */
+  .nachtschule .einstieg>h3{grid-area:1/1}
+  .nachtschule .einstieg>.lead{grid-area:1/2;margin:0}
+  .agent-board .weiter,.arbeitsweise,.anleitung{grid-area:1/2;margin:0}
+  .nachtschule>.weiter{grid-area:2/2;margin:1.2mm 0 0}
+  .einstieg>*+*,.weiter>*+*{margin-top:1.2mm}
+  .zeilen{margin-top:4.5mm;border-width:1px}
+  .zeile{grid-template-rows:auto 1fr;margin:0;padding:2mm 0}
+  .zeile .was{display:contents}
+  .kurz,.zeile .kurz{grid-column:1;margin:0}
+  .was>:is(.gesagt,.zahlen){grid-area:1/2/3/3;margin:0}
+  .was>.zahlen li{padding:0;border:0}
+  .zitat{margin:0}
+  .signal{display:block;margin:0}
+  .signal :is(li,.bild,.schritt){display:inline;padding:0;font-size:inherit}
+  .signal li+li::before{content:"→ "}
+  .signal .bild::after{content:none!important}
+  .rahmen:is(span,code){display:inline;height:auto;padding:0;border:0;font-size:.9em}
+  .stueck,.stueck .was{display:block;padding:0}
+
+  /* Verweise: Auf Papier zählt die Adresse, also nur Demos und Code */
+  .weg,.knopf{display:inline;min-height:0;padding:0;border:0;background:none;color:#000;font:400 8pt/1.4 var(--sans)}
+  .wege,.spiel .wege{display:block;margin:1.2mm 0 0}
+  .wege>li,.ziel,.agent-board .wege>li,.spiel .wege>li{float:none;display:block;min-height:0;margin:0;line-height:1.4}
+  .wege>li:not(:has(a[href^="http"])),.wege>li:has(a[href*="/blob/"]),.ziel:not(:has(a[href^="http"])){display:none}
+  .aktionen :is(.weg,.knopf){font:600 10pt/1.4 var(--sans)}
+  :is(.wege,.github,.ziel) a[href^="http"]::after{content:": " attr(href)}
+
+  .zahlen,.schleuse>.zahlen{gap:0 var(--luecke)}
+  .zahlen li{padding-top:1.2mm;border-width:1px}
+  .etikett,.zusatz{margin-top:.3mm}
+
+  .pruefstand>.einstieg{grid-area:1/1/3/2}
+  .messblock{grid-area:1/2;margin:0}
+  .pruefstand>.weiter{grid-area:2/2;margin:0}
+  .messblock{padding-top:1.2mm;border-width:1px}
+  .messung{--feld:4mm;margin:0}
+  .messung tr{column-gap:4mm;padding:.9mm 0}
+  .legende{margin:0;padding:1mm 0 0}
+  .feld,mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* Die Leerzeichen fallen zusammen; der Satz im Blatt sagt, wie viele es sind. */
+  .schleuse>.weiter{grid-area:3/2;margin:3mm 0 0}
+  .probe{grid-column:1/-1;margin:3mm 0 0}
+  .probe{display:grid;grid-template-columns:var(--links) minmax(0,1fr);gap:0 var(--luecke)}
+  .blatt,.befund,.fazit{display:block}
+  .blatt,.befund{padding:2mm 3mm;border:1px solid #000}
+  .probe .nachher{display:block!important;visibility:visible!important}
+  .blattkopf{display:block;padding:0;border:0}
+  .blattkopf span{display:block}
+  .vorlesen{position:static;width:auto;height:auto;margin:1mm 0 0;overflow:visible;clip-path:none;white-space:normal}
+  .code{--code:7.5pt;padding:1mm 0 0;overflow:visible}
+  .bahn{width:auto;min-width:0;padding:0}
+  .nr{position:static;width:calc(4.6*var(--code));padding:0;background:none}
+  .neu code{background:none;white-space:normal}
+  .neu mark,.probe[data-verborgen] mark{display:inline-block;margin:0;background:var(--marker);font-size:6.5pt;white-space:nowrap}
+  .befund .wort+div{margin-top:1.5mm;padding:0}
+  .wort{padding:0;font-size:14pt}
+  .ausgabe{margin-top:1.5mm}
+  .ausgabe code{color:#000;font-size:7.5pt}
+  .schleuse>.zahlen{grid-area:3/1;margin-top:3mm}
+  .agent-board>.zahlen{grid-area:2/2;margin-top:1.2mm}
+
+  .paar{display:grid;grid-template-columns:var(--links) minmax(0,1fr);gap:0 var(--luecke);margin-top:3.5mm}
+  .paar>:nth-child(n){grid-column:auto}
+  .spiel h3{margin:0}
+  .gemischt>section+section{margin-top:0}
+  .ueber{display:block}
+  .aussage{margin:1.2mm 0 0;font-size:10.5pt;line-height:1.36;letter-spacing:0}
+  .aussage~p,.arbeitsweise h2+p,.arbeitsweise ol{margin-top:1.2mm}
+  .arbeitsweise ol{border-top:1px solid var(--strich)}
+  .arbeitsweise li{display:grid;grid-template-columns:19mm minmax(0,1fr);padding:.7mm 0}
+  .arbeitsweise li+li{border-top:1px solid var(--haar)}
+  .arbeitsweise li::before,.arbeitsweise li::after{content:none!important}
+  .fuss{margin-top:3mm}
+  .fuss{display:block}
+  .fuss .klein{max-width:none;margin:0;padding:1.2mm 0 0;border-top:1px solid var(--haar);font-size:7pt}
+}
